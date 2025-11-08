@@ -1,0 +1,188 @@
+\appendix
+
+\chapter{Conjunto de Instrucciones RV32I}
+\label{apendice:riscv_instructions}
+
+Este apéndice presenta la tabla completa de instrucciones del conjunto base RV32I implementado en el procesador.
+
+\section{Formato de Instrucciones}
+
+\subsection{Tipo R (Register-Register)}
+
+\begin{verbatim}
+ 31      25 24   20 19   15 14  12 11    7 6      0
++----------+-------+-------+------+-------+--------+
+|  funct7  |  rs2  |  rs1  |funct3|  rd   | opcode |
++----------+-------+-------+------+-------+--------+
+\end{verbatim}
+
+\subsection{Tipo I (Immediate)}
+
+\begin{verbatim}
+ 31               20 19   15 14  12 11    7 6      0
++-------------------+-------+------+-------+--------+
+|    imm[11:0]      |  rs1  |funct3|  rd   | opcode |
++-------------------+-------+------+-------+--------+
+\end{verbatim}
+
+\subsection{Tipo S (Store)}
+
+\begin{verbatim}
+ 31      25 24   20 19   15 14  12 11    7 6      0
++----------+-------+-------+------+-------+--------+
+|imm[11:5] |  rs2  |  rs1  |funct3|imm[4:0]opcode |
++----------+-------+-------+------+-------+--------+
+\end{verbatim}
+
+\subsection{Tipo B (Branch)}
+
+\begin{verbatim}
+ 31   30     25 24   20 19   15 14  12 11   8 7   6      0
++----+--------+-------+-------+------+------+----+--------+
+|imm |imm[10:5|  rs2  |  rs1  |funct3|imm[4:|imm  | opcode |
+|[12]|        |       |       |      |   1] |[11]|        |
++----+--------+-------+-------+------+------+----+--------+
+\end{verbatim}
+
+\subsection{Tipo U (Upper Immediate)}
+
+\begin{verbatim}
+ 31                              12 11    7 6      0
++----------------------------------+-------+--------+
+|          imm[31:12]              |  rd   | opcode |
++----------------------------------+-------+--------+
+\end{verbatim}
+
+\subsection{Tipo J (Jump)}
+
+\begin{verbatim}
+ 31   30      21 20   19      12 11    7 6      0
++----+----------+----+-----------+-------+--------+
+|imm |imm[10:1] |imm |imm[19:12] |  rd   | opcode |
+|[20]|          |[11]|           |       |        |
++----+----------+----+-----------+-------+--------+
+\end{verbatim}
+
+\section{Tabla de Instrucciones RV32I}
+
+\begin{longtable}{@{}llllp{5cm}@{}}
+\caption{Instrucciones RV32I implementadas} \\
+\toprule
+\textbf{Instrucción} & \textbf{Tipo} & \textbf{Opcode} & \textbf{Funct3/7} & \textbf{Descripción} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Instrucción} & \textbf{Tipo} & \textbf{Opcode} & \textbf{Funct3/7} & \textbf{Descripción} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\textit{Continúa en la siguiente página}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+
+% Instrucciones aritméticas y lógicas R-type
+ADD   & R & 0110011 & 000/0000000 & rd = rs1 + rs2 \\
+SUB   & R & 0110011 & 000/0100000 & rd = rs1 - rs2 \\
+SLL   & R & 0110011 & 001/0000000 & rd = rs1 $<<$ rs2[4:0] \\
+SLT   & R & 0110011 & 010/0000000 & rd = (rs1 $<$ rs2) ? 1 : 0 (signed) \\
+SLTU  & R & 0110011 & 011/0000000 & rd = (rs1 $<$ rs2) ? 1 : 0 (unsigned) \\
+XOR   & R & 0110011 & 100/0000000 & rd = rs1 XOR rs2 \\
+SRL   & R & 0110011 & 101/0000000 & rd = rs1 $>>$ rs2[4:0] (logical) \\
+SRA   & R & 0110011 & 101/0100000 & rd = rs1 $>>$ rs2[4:0] (arithmetic) \\
+OR    & R & 0110011 & 110/0000000 & rd = rs1 OR rs2 \\
+AND   & R & 0110011 & 111/0000000 & rd = rs1 AND rs2 \\
+
+% Instrucciones I-type aritméticas
+ADDI  & I & 0010011 & 000 & rd = rs1 + imm \\
+SLTI  & I & 0010011 & 010 & rd = (rs1 $<$ imm) ? 1 : 0 (signed) \\
+SLTIU & I & 0010011 & 011 & rd = (rs1 $<$ imm) ? 1 : 0 (unsigned) \\
+XORI  & I & 0010011 & 100 & rd = rs1 XOR imm \\
+ORI   & I & 0010011 & 110 & rd = rs1 OR imm \\
+ANDI  & I & 0010011 & 111 & rd = rs1 AND imm \\
+SLLI  & I & 0010011 & 001 & rd = rs1 $<<$ imm[4:0] \\
+SRLI  & I & 0010011 & 101/0000000 & rd = rs1 $>>$ imm[4:0] (logical) \\
+SRAI  & I & 0010011 & 101/0100000 & rd = rs1 $>>$ imm[4:0] (arithmetic) \\
+
+% Instrucciones de carga
+LB    & I & 0000011 & 000 & rd = SignExt(Mem[rs1+imm][7:0]) \\
+LH    & I & 0000011 & 001 & rd = SignExt(Mem[rs1+imm][15:0]) \\
+LW    & I & 0000011 & 010 & rd = Mem[rs1+imm][31:0] \\
+LBU   & I & 0000011 & 100 & rd = ZeroExt(Mem[rs1+imm][7:0]) \\
+LHU   & I & 0000011 & 101 & rd = ZeroExt(Mem[rs1+imm][15:0]) \\
+
+% Instrucciones de almacenamiento
+SB    & S & 0100011 & 000 & Mem[rs1+imm][7:0] = rs2[7:0] \\
+SH    & S & 0100011 & 001 & Mem[rs1+imm][15:0] = rs2[15:0] \\
+SW    & S & 0100011 & 010 & Mem[rs1+imm][31:0] = rs2[31:0] \\
+
+% Instrucciones de salto condicional
+BEQ   & B & 1100011 & 000 & if (rs1 == rs2) PC = PC + imm \\
+BNE   & B & 1100011 & 001 & if (rs1 != rs2) PC = PC + imm \\
+BLT   & B & 1100011 & 100 & if (rs1 $<$ rs2) PC = PC + imm (signed) \\
+BGE   & B & 1100011 & 101 & if (rs1 $>=$ rs2) PC = PC + imm (signed) \\
+BLTU  & B & 1100011 & 110 & if (rs1 $<$ rs2) PC = PC + imm (unsigned) \\
+BGEU  & B & 1100011 & 111 & if (rs1 $>=$ rs2) PC = PC + imm (unsigned) \\
+
+% Instrucciones de salto incondicional
+JAL   & J & 1101111 & - & rd = PC + 4; PC = PC + imm \\
+JALR  & I & 1100111 & 000 & rd = PC + 4; PC = (rs1 + imm) AND NOT 1 \\
+
+% Instrucciones U-type
+LUI   & U & 0110111 & - & rd = imm $<<$ 12 \\
+AUIPC & U & 0010111 & - & rd = PC + (imm $<<$ 12) \\
+
+% Instrucciones del sistema
+ECALL & I & 1110011 & 000 & System call \\
+EBREAK& I & 1110011 & 000 & Breakpoint \\
+FENCE & I & 0001111 & 000 & Memory fence \\
+
+\end{longtable}
+
+\section{Instrucciones de la Extensión M}
+
+\begin{table}[H]
+\centering
+\caption{Instrucciones de multiplicación y división (RV32M)}
+\begin{tabular}{@{}llllp{5cm}@{}}
+\toprule
+\textbf{Instrucción} & \textbf{Tipo} & \textbf{Opcode} & \textbf{Funct3/7} & \textbf{Descripción} \\
+\midrule
+MUL   & R & 0110011 & 000/0000001 & rd = (rs1 * rs2)[31:0] \\
+MULH  & R & 0110011 & 001/0000001 & rd = (rs1 * rs2)[63:32] (signed) \\
+MULHSU& R & 0110011 & 010/0000001 & rd = (rs1 * rs2)[63:32] (signed*unsigned) \\
+MULHU & R & 0110011 & 011/0000001 & rd = (rs1 * rs2)[63:32] (unsigned) \\
+DIV   & R & 0110011 & 100/0000001 & rd = rs1 / rs2 (signed) \\
+DIVU  & R & 0110011 & 101/0000001 & rd = rs1 / rs2 (unsigned) \\
+REM   & R & 0110011 & 110/0000001 & rd = rs1 MOD rs2 (signed) \\
+REMU  & R & 0110011 & 111/0000001 & rd = rs1 MOD rs2 (unsigned) \\
+\bottomrule
+\end{tabular}
+\label{tab:riscv_m_extension}
+\end{table}
+
+\section{Convenciones de Registros}
+
+\begin{table}[H]
+\centering
+\caption{Convenciones de uso de registros RISC-V}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Registro} & \textbf{ABI Name} & \textbf{Uso} & \textbf{Preservado} \\
+\midrule
+x0  & zero & Constante cero & N/A \\
+x1  & ra   & Return address & No \\
+x2  & sp   & Stack pointer & Sí \\
+x3  & gp   & Global pointer & - \\
+x4  & tp   & Thread pointer & - \\
+x5-x7 & t0-t2 & Temporales & No \\
+x8  & s0/fp & Saved / Frame pointer & Sí \\
+x9  & s1   & Saved register & Sí \\
+x10-x11 & a0-a1 & Argumentos/retorno & No \\
+x12-x17 & a2-a7 & Argumentos & No \\
+x18-x27 & s2-s11 & Saved registers & Sí \\
+x28-x31 & t3-t6 & Temporales & No \\
+\bottomrule
+\end{tabular}
+\label{tab:riscv_registers}
+\end{table}

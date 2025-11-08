@@ -1,0 +1,26 @@
+\chapter*{Resumen}
+\addcontentsline{toc}{chapter}{Resumen}
+
+Este trabajo de grado presenta el diseño e implementación de un procesador RISC-V de 32 bits con arquitectura segmentada de cinco etapas (IF, ID, EX, MEM, WB), descrito en SystemVerilog y sintetizado en la FPGA DE1-SoC de Terasic. El procesador implementa el conjunto de instrucciones base RV32I y la extensión M para operaciones de multiplicación y división enteras.
+
+La principal contribución de este proyecto es la integración de una pantalla de visualización que funciona sobre la propia FPGA para mostrar en tiempo real los estados internos del pipeline, los contenidos de los registros interetapa, las señales de control relevantes, las posiciones del PC y el mapeo entre instrucciones en ensamblador y palabras de memoria. Esta herramienta tiene un objetivo pedagógico específico: permitir que estudiantes y evaluadores puedan observar y comprender la dinámica de ejecución superpuesta y el comportamiento de los mecanismos de resolución de hazards.
+
+
+\vspace{0.5cm}
+
+\noindent\textbf{Palabras clave:} RISC-V, Procesador Segmentado, Pipeline, FPGA, SystemVerilog, Hazards, Visualización, DE1-SoC, Arquitectura de Computadores.
+
+\newpage
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This thesis presents the design and implementation of a 32-bit RISC-V processor with a five-stage pipelined architecture (IF, ID, EX, MEM, WB), described in SystemVerilog and synthesized on the Terasic DE1-SoC FPGA. The processor implements the RV32I base instruction set and the M extension for integer multiplication and division operations.
+
+The main contribution of this project is the integration of a real-time visualization console that allows observing the pipeline execution dynamics, displaying the internal state of each stage, the contents of inter-stage registers, relevant control signals, the program counter (PC), and the mapping between assembly language instructions and corresponding memory words.
+
+This pedagogical tool facilitates the understanding of fundamental computer architecture concepts, such as instruction-level parallelism, types of hazards (data, control, and structural), and the implemented resolution mechanisms (forwarding, dependency detection, and branch handling).
+
+\vspace{0.5cm}
+
+\noindent\textbf{Keywords:} RISC-V, Pipelined Processor, Pipeline, FPGA, SystemVerilog, Hazards, Visualization, DE1-SoC, Computer Architecture.

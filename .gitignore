@@ -1,0 +1,78 @@
+# Archivo .gitignore para el proyecto RISC-V Pipeline
+
+# Archivos de compilación de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.pdf
+!docs/*.pdf
+
+# Archivos de Quartus
+quartus/db/
+quartus/incremental_db/
+quartus/output_files/
+quartus/.qsys_edit/
+quartus/greybox_tmp/
+quartus/simulation/
+*.rpt
+*.summary
+*.smsg
+*.qws
+*.sof
+*.pof
+*.jdi
+*.stp
+
+# Archivos de ModelSim/QuestaSim
+work/
+transcript
+vsim.wlf
+*.mpf
+*.mti
+*.vcd
+*.wlf
+
+# Archivos de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+.venv/
+venv/
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Archivos de backup
+*.bak
+*.backup
+*~
+
+# Archivos de logs
+*.log
+
+# IDEs
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Build artifacts
+build/
+dist/
+*.o
+*.elf
+*.bin
+*.hex

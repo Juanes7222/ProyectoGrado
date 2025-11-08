@@ -1,0 +1,171 @@
+\chapter{Introducción}
+\label{ch:introduccion}
+
+\section{Contexto y Motivación}
+
+
+
+La arquitectura RISC-V, como conjunto de instrucciones abierto y libre, ha ganado popularidad en entornos académicos e industriales debido a su simplicidad, extensibilidad y ausencia de restricciones de licenciamiento. Esta característica la convierte en una plataforma ideal para proyectos educativos y de investigación en el campo de la arquitectura de computadores.
+
+Las FPGAs (Field-Programmable Gate Arrays) proporcionan una plataforma flexible para la implementación de diseños digitales complejos, permitiendo la prototipación rápida y la validación de arquitecturas de procesadores. La FPGA DE1-SoC de Terasic, con sus recursos de visualización integrados y su capacidad de procesamiento, representa una plataforma adecuada para implementar no solo el procesador sino también herramientas de visualización interactivas.
+
+\section{Planteamiento del Problema}
+
+En la enseñanza de la arquitectura de computadores es frecuente que los conceptos de pipeline y resolución de hazards se presenten en un nivel altamente abstracto, lo que dificulta su comprensión por parte de los estudiantes \parencite{Porter2013,Mariotti2022}. Numerosos estudios reportan que los alumnos tienden a dominar problemas algorítmicos paso a paso, pero fallan en preguntas de alto nivel como "¿cómo mejora el rendimiento la segmentación?" \parencite{Mariotti2022}. Esta brecha entre teoría y práctica puede obstaculizar el aprendizaje efectivo de conceptos fundamentales en arquitectura de computadores. Esta brecha cognitiva se atribuye a la falta de herramientas prácticas, ya que los flujos internos de datos y señales del pipeline permanecen ocultos tras diagramas estáticos \parencite{Giorgi2025}. En consecuencia, la enseñanza tradicional dificulta un entendimiento real del funcionamiento del procesador. Por ello, se plantea el problema de desarrollar un procesador (RISC-V RV32IM en FPGA) con una consola que muestre en tiempo real los estados internos, de modo que los estudiantes puedan observar y entender directamente cómo se ejecutan y se superponen las instrucciones.
+
+
+\subsection{Antecedentes}
+\label{sec:Antecedentes}
+
+En los últimos años se han propuesto diversas iniciativas para acercar la arquitectura de procesadores a los estudiantes mediante prácticas interactivas. Por ejemplo, WebRISC-V es una herramienta web educativa que permite simular en detalle la ejecución segmentada de programas según la especificación RV64IM; muestra ciclo a ciclo el flujo de instrucciones y permite identificar detenidamente los stalls y hazards del pipeline \parencite{Mariotti2022}. \textcite{Mariotti2022} desarrollaron también un simulador educativo (SoftwareX, WebRISC-V) que enfatiza la enseñanza del pipeline, señalando que "el concepto de pipeline se ilustra en la gran mayoría de los cursos universitarios, pero su impacto real suele estar subestimado o incluso desconocido, a pesar de ser una fuente muy importante de aceleración" \parencite{Giorgi2025}. En contraste, las clases tradicionales basadas solo en teoría no logran estos beneficios. Por otro lado, \textcite{Mustafa2009} desarrolló un simulador de CPU con pipeline integrado y evaluaciones internas indicaron que más del 95\% de los estudiantes lo consideraron una herramienta educativa útil y efectiva. Estos antecedentes evidencian que el uso de simuladores visuales y proyectos prácticos es clave para resolver la dificultad de comprensión del pipeline.
+
+
+%================================
+\subsection{Causas}
+\label{sec:Causas}
+
+\begin{itemize}
+    \item La segmentación de instrucciones es un concepto esencial, pero se explica principalmente con diagramas estáticos. Sin simuladores, los estudiantes no ven cómo los datos fluyen entre etapas. Como resultado, "la ejecución en pipeline se mantiene en un nivel abstracto que no se visualiza claramente en el aula" \parencite{Mariotti2022}.
+    \item Faltan plataformas didácticas ampliamente usadas que permitan introducir código y seguir el progreso instrucción a instrucción. Plataformas existentes (por ejemplo, Jaumain et al., 2007) demuestran que los alumnos se benefician de escribir instrucciones y rastrear señales paso a paso \parencite{Dogan2024}
+    \item La resolución de dependencias y los hazards de datos y control añaden complejidad. Sin visualización, los alumnos no perciben cuándo y por qué el procesador debe introducir retrasos o forwarding, por lo que el tema queda reducido a fórmulas aisladas. Mariotti y Giorgi (2022) señalan que “los estudiantes pueden encontrar dificultades para entender la lógica y la implementación interna del procesador” debido a estos conceptos abstractos \parencite{Mariotti2022}.
+    \item Los cursos todavía dependen de explicaciones teóricas y ejercicios de papel. Porter et al. (2013) encontraron que, aunque los estudiantes responden bien preguntas algorítmicas, tienen enormes dificultades con preguntas de alto nivel como “¿por qué la segmentación mejora el rendimiento?” \parencite{Porter2013}
+\end{itemize}
+
+
+%================================
+\subsection{Definición del problema}
+\label{sec:Definicion}
+
+
+La enseñanza de la arquitectura de computadores suele presentar grandes dificultades para los estudiantes, ya que muchos de los conceptos clave, como la segmentación de instrucciones, los hazards de datos y control o la forma en que el procesador resuelve dependencias, permanecen en un nivel abstracto que no se logra visualizar con claridad en el aula. Esta falta de herramientas prácticas dificulta la comprensión profunda del funcionamiento real de un procesador \parencite{Mariotti2022,Dogan2024}.
+
+
+
+%================================
+\subsection{Causas}
+\label{sec:Causas}
+
+Si este problema persiste, los estudiantes seguirán teniendo una comprensión superficial de la arquitectura de computadores, lo que repercutirá negativamente en su formación. Además, es probable que disminuya la motivación; \textcite{Dogan2024} muestran que la enseñanza práctica incrementa notablemente el interés y conocimiento de los alumnos, por lo que sin ella se podría generar aburrimiento o frustración. En última instancia, no aprovechar herramientas didácticas probadas (un simulador que el 95\% de los estudiantes consideró útil) significa desaprovechar una vía efectiva de aprendizaje.
+
+
+
+
+\section{Objetivos}
+
+\subsection{Objetivo General}
+
+ Desarrollar en FPGA una microarquitectura RISC-V RV32IM segmentada en cinco etapas, acompañada de una pantalla que permita la visualización paso a paso de los estados internos del pipeline.
+
+\subsection{Objetivos Específicos}
+
+\begin{enumerate}
+    \item Definir la microarquitectura pipeline de cinco etapas (IF, ID, EX, MEM, WB) y su especificación en SystemVerilog con módulos claramente separados.
+    
+    \item Desarrollar una pantalla de visualización que muestre en tiempo real los registros interetapa, señales de control, PC y traza de instrucciones, ejecución continua orientadas al uso docente.
+    
+    \item Construir un conjunto de testbenches y un banco de pruebas que verifiquen funcionalmente el conjunto RV32IM, incluyendo casos de hazards, saltos y operaciones M.
+\end{enumerate}
+
+\section{Pregunta de Investigación}
+
+¿La implementación de una microarquitectura RISC-V RV32IM segmentada en cinco etapas sobre FPGA mejora el rendimiento, en términos de throughput y frecuencia, frente a un procesador monociclo equivalente, manteniendo la corrección funcional?
+
+\section{Alcance del Proyecto}
+
+Este proyecto contempla:
+
+\begin{itemize}
+    \item Implementación del conjunto de instrucciones base RV32I completo
+    \item Implementación de la extensión M (multiplicación y división enteras)
+    \item Pipeline de cinco etapas con forwarding completo
+    \item Detección y resolución de hazards de datos y control
+    \item Pantalla de visualización integrada en la FPGA
+    \item Memoria de instrucciones y datos integradas
+    \item Interfaz de usuario mediante periféricos de la DE1-SoC (switches, botones, displays)
+\end{itemize}
+
+% El proyecto \textbf{no} contempla:
+
+% \begin{itemize}
+%     \item Implementación de extensiones de punto flotante (F, D)
+%     \item Sistema de memoria cache
+%     \item Modo privilegiado o sistema operativo
+%     \item Manejo de interrupciones y excepciones completo
+%     \item Periféricos externos complejos
+%     \item Predicción de saltos avanzada
+% \end{itemize}
+
+\section{Metodología}
+
+El desarrollo del proyecto seguirá una metodología de diseño descendente (top-down) con las siguientes fases:
+
+\begin{enumerate}
+    \item \textbf{Fase de análisis y especificación:}
+    \begin{itemize}
+        \item Estudio detallado de la especificación RISC-V
+        \item Análisis de la arquitectura segmentada
+        \item Definición de especificaciones funcionales
+    \end{itemize}
+    
+    \item \textbf{Fase de diseño:}
+    \begin{itemize}
+        \item Diseño de la arquitectura general del procesador
+        \item Diseño detallado de cada etapa del pipeline
+        \item Diseño de las unidades de control y detección de hazards
+        \item Diseño de la interfaz de visualización
+    \end{itemize}
+    
+    \item \textbf{Fase de implementación:}
+    \begin{itemize}
+        \item Codificación en SystemVerilog de cada módulo
+        \item Desarrollo de testbenches para verificación
+        \item Integración progresiva de componentes
+    \end{itemize}
+    
+    \item \textbf{Fase de verificación:}
+    \begin{itemize}
+        \item Simulación funcional de cada módulo
+        \item Simulación del sistema integrado
+        \item Verificación con programas de prueba
+    \end{itemize}
+    
+    \item \textbf{Fase de síntesis e implementación:}
+    \begin{itemize}
+        \item Síntesis del diseño para la FPGA
+        \item Análisis de timing y recursos
+        \item Optimización del diseño
+        \item Programación de la FPGA
+    \end{itemize}
+    
+    \item \textbf{Fase de validación:}
+    \begin{itemize}
+        \item Pruebas en hardware real
+        \item Validación de la funcionalidad
+        \item Pruebas de casos extremos y hazards
+    \end{itemize}
+    
+    \item \textbf{Fase de documentación:}
+    \begin{itemize}
+        \item Documentación técnica del diseño
+        \item Manual de usuario
+        \item Análisis de resultados
+    \end{itemize}
+\end{enumerate}
+
+\section{Estructura del Documento}
+
+El presente documento se organiza de la siguiente manera:
+
+\begin{itemize}
+    \item \textbf{Capítulo 2 - Marco Teórico:} Presenta los conceptos fundamentales sobre arquitectura RISC-V, procesadores segmentados, hazards, FPGAs y SystemVerilog.
+    
+    \item \textbf{Capítulo 3 - Análisis y Diseño:} Describe la arquitectura propuesta, el diseño de cada etapa del pipeline, las unidades de control y la consola de visualización.
+    
+    \item \textbf{Capítulo 4 - Implementación:} Detalla la implementación en SystemVerilog de los diferentes módulos, la integración del sistema y la síntesis en la FPGA.
+    
+    \item \textbf{Capítulo 5 - Pruebas y Resultados:} Presenta los casos de prueba utilizados, los resultados obtenidos en simulación y en hardware, y el análisis de desempeño.
+    
+    \item \textbf{Capítulo 6 - Conclusiones y Trabajo Futuro:} Resume los logros del proyecto, las conclusiones obtenidas y propone posibles extensiones futuras.
+    
+    \item \textbf{Apéndices:} Incluyen código fuente relevante, diagramas adicionales, tablas de instrucciones y manuales de usuario.
+\end{itemize}
