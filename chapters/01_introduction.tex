@@ -1,0 +1,10 @@
+\chapter{Introducción}
+\label{sec:introduccion}
+
+
+La literatura reciente recoge numerosas implementaciones de procesadores RISC-V RV32I y RV32IM en FPGAs, tanto en variantes de ciclo único como con pipeline de cinco etapas, con resultados de frecuencia máxima, CPI y rendimiento en benchmarks debidamente cuantificados. Sin embargo, la mayoría de estos trabajos evalúan únicamente una de las arquitecturas o utilizan plataformas y metodologías heterogéneas, de modo que no existe evidencia empírica directa que compare, bajo condiciones experimentales controladas, un procesador RV32IM monociclo y su variante segmentada implementados en la misma FPGA.
+
+El presente proyecto aborda esta brecha mediante el diseño e implementación en SystemVerilog de un procesador RISC-V RV32IM en dos microarquitecturas alternativas (monociclo y pipeline de cinco etapas) sobre la tarjeta DE1-SoC, incorporando técnicas de resolución de hazards de datos y de control y utilizando suites de prueba estandarizadas y un modelo de referencia funcional para garantizar la corrección respecto a la especificación de la ISA. A partir de estas implementaciones se realiza una comparación experimental cuantitativa que incluye métricas como frecuencia máxima, CPI efectivo, throughput y rendimiento por MHz, así como la utilización de recursos lógicos y bloques DSP de la FPGA.
+
+El objetivo general del trabajo es determinar, en un entorno educativo concreto, en qué medida la microarquitectura pipeline RV32IM implementada en FPGA mejora el rendimiento frente a un procesador monociclo equivalente y cuál es el coste asociado en términos de área y complejidad. De forma más específica, se plantean metas como la especificación modular de ambas microarquitecturas en SystemVerilog, la verificación funcional exhaustiva del conjunto de instrucciones RV32IM y la definición de un protocolo de medición homogéneo que permita comparar de manera rigurosa y reproducible los \emph{trade-offs} reales entre las dos arquitecturas estudiadas.
+
