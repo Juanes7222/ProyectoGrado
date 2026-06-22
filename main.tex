@@ -1,161 +1,49 @@
-\documentclass[12pt,letterpaper,oneside]{report}
+\documentclass[12pt, letterpaper, twoside, openright]{book}
 
-% Paquetes esenciales
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{textcomp}
-\usepackage[spanish,es-tabla]{babel}
-\usepackage{geometry}
-\usepackage{graphicx}
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{float}
-\usepackage{caption}
-\usepackage{subcaption}
-\usepackage{hyperref}
-\usepackage{listings}
-\usepackage{xcolor}
-\usepackage{tikz}
-\usepackage{circuitikz}
-\usepackage{fancyhdr}
-\usepackage{setspace}
-\usepackage{enumitem}
-\usepackage{booktabs}
-\usepackage{multirow}
-\usepackage{longtable}
-\usepackage{csquotes}
-
-% Configuración de bibliografía en formato APA 7
-\usepackage[
-    style=apa,
-    backend=biber,
-    sorting=nyt,
-    maxbibnames=99,
-    uniquename=init,
-    uniquelist=true
-]{biblatex}
-\DeclareLanguageMapping{spanish}{spanish-apa}
-\addbibresource{references.bib}
-
-% Configuración de geometría
-\geometry{
-    left=3cm,
-    right=2cm,
-    top=2.5cm,
-    bottom=2.5cm
-}
-
-% Configuración de listings para código SystemVerilog
-\lstdefinelanguage{SystemVerilog}{
-    keywords={module, endmodule, input, output, reg, wire, logic, always_ff, always_comb, 
-              if, else, case, endcase, for, while, parameter, localparam, typedef, enum,
-              struct, packed, union, interface, modport, clocking, program, package,
-              import, export, function, task, return, assign, posedge, negedge},
-    keywordstyle=\color{blue}\bfseries,
-    commentstyle=\color{green!60!black}\itshape,
-    stringstyle=\color{red},
-    morecomment=[l]{//},
-    morecomment=[s]{/*}{*/},
-    morestring=[b]",
-    sensitive=true
-}
-
-\lstset{
-    language=SystemVerilog,
-    basicstyle=\ttfamily\small,
-    numbers=left,
-    numberstyle=\tiny\color{gray},
-    stepnumber=1,
-    numbersep=8pt,
-    backgroundcolor=\color{gray!10},
-    showspaces=false,
-    showstringspaces=false,
-    showtabs=false,
-    frame=single,
-    rulecolor=\color{black},
-    tabsize=2,
-    captionpos=b,
-    breaklines=true,
-    breakatwhitespace=false,
-    escapeinside={(*@}{@*)},
-}
-
-% Configuración de hyperref
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    filecolor=magenta,      
-    urlcolor=cyan,
-    citecolor=blue,
-    pdftitle={Procesador RISC-V Segmentado con Visualización de Pipeline},
-    pdfauthor={Tu Nombre},
-}
-
-% Encabezados y pies de página
-\setlength{\headheight}{15.5pt}
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\leftmark}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.5pt}
-
-% Interlineado
-\onehalfspacing
-
-% Información del documento
-\title{Diseño e Implementación de un Procesador RISC-V de 32 bits con Arquitectura Segmentada y Consola de Visualización de Pipeline}
-\author{Juan Esteban Cardona Blandón}
-\date{\today}
+\input{config/preamble}
 
 \begin{document}
 
-% Title page
-\input{chapters/title_page}
+\frontmatter
 
-% Preliminary pages
-\pagenumbering{roman}
+\input{chapters/00_frontpage.tex}
+% \input{chapters/00_contraportada}
 
-% Approval page (optional)
-% \input{chapters/approval_page}
+\cleardoublepage
+\input{chapters/00_abstract.tex}
 
-% Dedication (optional)
-% \input{chapters/dedication}
-
-% Acknowledgements (optional)
-% \input{chapters/acknowledgements}
-
-% Abstract
-\input{chapters/abstract}
-
-% Table of contents
+\cleardoublepage
 \tableofcontents
-\newpage
 
-% List of figures
+\cleardoublepage
 \listoffigures
-\newpage
 
-% List of tables
+\cleardoublepage
 \listoftables
-\newpage
 
-% Main content
-\pagenumbering{arabic}
-\setcounter{page}{1}
+\cleardoublepage
+\lstlistoflistings
 
-% Chapters
-\input{chapters/chapter1_introduction}
-\input{chapters/chapter2_theoretical_framework}
-\input{chapters/chapter3_analysis_design}
-\input{chapters/chapter4_implementation}
-\input{chapters/chapter5_conclusions}
+\mainmatter
 
-% Appendices
+\input{chapters/01_introduction.tex}
+\input{chapters/02_theorical_framework.tex}
+% \input{chapters/03_metodologia}
+% \input{chapters/04_implementacion}
+% \input{chapters/05_verificacion}
+% \input{chapters/06_resultados}
+% \input{chapters/07_conclusiones}
+
+\backmatter
+
+\cleardoublepage
+\printbibliography[heading=bibintoc, title={Referencias}]
+
 \appendix
-\input{chapters/appendix_a}
-\input{chapters/appendix_b}
+\mainmatter             
 
-% Bibliografía en formato APA 7
-\printbibliography[title={Referencias}]
+% \input{appendices/A_adrs}
+% \input{appendices/B_rtl_fragmentos}
+% \input{appendices/C_resultados_raw}
 
 \end{document}
