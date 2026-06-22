@@ -1,0 +1,205 @@
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish, es-tabla]{babel}
+
+\usepackage{lmodern}            
+\usepackage{microtype}
+% \usepackage{libertinus}       % reemplaza lmodern completamente
+
+\usepackage[
+    left=3cm,
+    right=2cm,
+    top=2.5cm,
+    bottom=2.5cm,
+    headheight=15pt
+]{geometry}
+
+\usepackage{setspace}
+\onehalfspacing               
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}       
+\graphicspath{{figures/}}     
+
+\usepackage{tikz}
+\usepackage{tikz-timing}      
+\usetikzlibrary{
+    shapes.geometric,
+    arrows.meta,
+    positioning,
+    fit,
+    calc,
+    decorations.pathreplacing
+}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{pgfplotstable}      % leer CSV directamente en LaTeX
+
+\usepackage{booktabs}           % \toprule, \midrule, \bottomrule
+\usepackage{longtable}          
+\usepackage{multirow}           
+\usepackage{siunitx}            
+\sisetup{
+    output-decimal-marker = {,},
+    group-separator = {.},
+    group-minimum-digits = 4
+}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0.1,0.5,0.1}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.4,0.0,0.6}
+\definecolor{codeblue}{rgb}{0.0,0.2,0.7}
+\definecolor{codebg}{rgb}{0.97,0.97,0.97}
+\definecolor{codered}{rgb}{0.7,0.1,0.1}
+
+\lstdefinestyle{basestyle}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=8pt,
+    numberstyle=\tiny\color{codegray},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    frame=single,
+    framerule=0.4pt,
+    rulecolor=\color{codegray},
+    xleftmargin=1.5em,
+}
+
+\lstdefinelanguage{SystemVerilog}{
+    morekeywords={
+        module, endmodule, input, output, inout, logic, wire, reg,
+        always_ff, always_comb, always_latch, initial,
+        if, else, case, casez, endcase, for, while, begin, end,
+        posedge, negedge, assign, parameter, localparam, typedef,
+        struct, packed, enum, interface, modport, clocking,
+        unique, priority, import, export, function, endfunction,
+        task, endtask, generate, endgenerate, genvar
+    },
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    sensitive=true
+}
+
+\lstdefinestyle{svstyle}{
+    style=basestyle,
+    language=SystemVerilog,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegreen}\itshape,
+    stringstyle=\color{codered},
+}
+
+\lstdefinestyle{pystyle}{
+    style=basestyle,
+    language=Python,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegreen}\itshape,
+    stringstyle=\color{codered},
+}
+
+\lstdefinelanguage{RISCV}{
+    morekeywords={
+        add, addi, sub, and, andi, or, ori, xor, xori,
+        sll, slli, srl, srli, sra, srai,
+        slt, slti, sltu, sltiu,
+        lui, auipc, jal, jalr,
+        beq, bne, blt, bge, bltu, bgeu,
+        lw, lh, lb, lhu, lbu, sw, sh, sb,
+        mul, mulh, mulhsu, mulhu, div, divu, rem, remu,
+        nop, mv, li, la, ret, call
+    },
+    morecomment=[l]{\#},
+    sensitive=false
+}
+
+\lstdefinestyle{riscvstyle}{
+    style=basestyle,
+    language=RISCV,
+    keywordstyle=\color{codepurple}\bfseries,
+    commentstyle=\color{codegreen}\itshape,
+}
+
+\newcommand{\sv}[1]{\lstinline[style=svstyle]{#1}}
+\newcommand{\py}[1]{\lstinline[style=pystyle]{#1}}
+
+\usepackage{enumitem}
+
+\usepackage{csquotes}
+
+\usepackage[
+    style=ieee,
+    backend=biber,
+    sorting=none,
+    maxbibnames=99,
+    dashed=false
+]{biblatex}
+\addbibresource{bibliography/references.bib}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\small\nouppercase{\leftmark}}  
+\fancyhead[RO]{\small\nouppercase{\rightmark}} 
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyfoot[C]{\thepage}
+    \renewcommand{\headrulewidth}{0pt}
+}
+
+\usepackage[
+    hypertexnames=false,        
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue,
+    bookmarks=true,
+    bookmarksnumbered=true,
+    pdftitle={Procesador RISC-V Segmentado RV32IM con Visualización de Estados en FPGA DE1-SoC},
+    pdfauthor={Juan Esteban Cardona Blandón},
+    pdfsubject={Tesis de Grado - Ingeniería de Sistemas},
+    pdfkeywords={RISC-V, RV32IM, FPGA, pipeline, SystemVerilog, Cyclone V}
+]{hyperref}
+
+\usepackage[
+    spanish,
+    capitalise,
+    noabbrev
+]{cleveref}
+
+\crefname{figure}{figura}{figuras}
+\crefname{table}{tabla}{tablas}
+\crefname{equation}{ecuación}{ecuaciones}
+\crefname{listing}{listado}{listados}
+\crefname{chapter}{capítulo}{capítulos}
+\crefname{section}{sección}{secciones}
+\crefname{appendix}{apéndice}{apéndices}
+
+
+\newcommand{\thetitle}{Procesador RISC-V segmentado RV32IM con módulo de visualización de estados en FPGA DE1-SoC}
+\newcommand{\theauthor}{Juan Esteban Cardona Blandón}
+\newcommand{\theadvisor}{Carlos Augusto Meneses Escobar}
+\newcommand{\theinstitution}{Universidad Tecnológica de Pereira}
+\newcommand{\thefaculty}{Facultad de Ingenierías}
+\newcommand{\theprogram}{Ingeniería de Sistemas y Computación}
+\newcommand{\thecity}{Pereira, Colombia}
+\newcommand{\theyear}{2026}
