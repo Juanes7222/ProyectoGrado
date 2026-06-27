@@ -1,0 +1,84 @@
+\begin{longtable}{l p{3cm} p{6.5cm}}
+\caption{Clasificación de variables del diseño experimental}
+\label{tab:variables} \\
+
+\toprule
+\textbf{Variable} & \textbf{Categoría} & \textbf{Descripción / instrumento de medición} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Variable} & \textbf{Categoría} & \textbf{Descripción / instrumento de medición} \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{3}{r}{Continúa en la siguiente página} \\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+\multicolumn{3}{l}{\textbf{Variables de respuesta}} \\
+\midrule
+Frecuencia máxima (F\textsubscript{max}) & Respuesta &
+Límite de frecuencia sin violaciones de temporización, extraído del Timing Analyzer de Quartus Prime en condición Slow a 85 \textdegree C. \\
+
+CPI efectivo & Respuesta &
+Cociente entre ciclos totales e instrucciones retiradas: $\text{CPI} = \text{cycle\_count} / \text{instr\_retired}$. Medido mediante contadores embebidos en el RTL. \\
+
+IPC & Respuesta &
+Inverso del CPI: $\text{IPC} = \text{instr\_retired} / \text{cycle\_count}$. \\
+
+Throughput & Respuesta &
+Instrucciones por segundo: $\text{Throughput} = \text{IPC} \times F_{\text{max}}$. \\
+
+Latencia total & Respuesta &
+Ciclos totales requeridos para completar un programa de prueba. \\
+
+ALMs utilizados & Respuesta &
+Elementos lógicos adaptativos reportados por el Fitter de Quartus. \\
+
+Registros (FFs) & Respuesta &
+Flip-flops utilizados, reportados por el Fitter. \\
+
+Bloques DSP & Respuesta &
+Bloques DSP de la FPGA utilizados por la extensión M. \\
+
+Bloques de memoria (M10K) & Respuesta &
+Bloques M10K utilizados para las memorias de instrucciones y datos. \\
+
+\midrule
+\multicolumn{3}{l}{\textbf{Variable independiente}} \\
+\midrule
+Tipo de microarquitectura & Independiente &
+Dos niveles: monociclo (tratamiento 1) y segmentada en cinco etapas (tratamiento 2). \\
+
+\midrule
+\multicolumn{3}{l}{\textbf{Factor secundario}} \\
+\midrule
+Programa de prueba & Secundario &
+Distintas cargas de trabajo: conjunto \texttt{riscv-tests} y programas sintéticos de estrés de hazards. \\
+
+\midrule
+\multicolumn{3}{l}{\textbf{Variables de control}} \\
+\midrule
+ISA implementada & Control &
+RV32IM, conjunto base RV32I con extensión M. \\
+
+Dispositivo FPGA & Control &
+Intel Cyclone V 5CSEMA5F31C6, placa DE1-SoC. \\
+
+Herramienta de síntesis & Control &
+Intel Quartus Prime, misma versión para ambos tratamientos. \\
+
+Restricciones de temporización & Control &
+Archivo SDC idéntico para ambas microarquitecturas. \\
+
+Frecuencia de reloj objetivo & Control &
+\SI{100}{\mega\hertz}, correspondiente a un período de \SI{10}{\nano\second}. \\
+
+Entorno de verificación & Control &
+cocotb versión 2.0.1 con Icarus Verilog como simulador. \\
+
+\end{longtable}
