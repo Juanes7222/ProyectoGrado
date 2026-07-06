@@ -1,0 +1,48 @@
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{l l p{3.5cm} p{6.5cm}} 
+\toprule
+\textbf{Módulo} & \textbf{Directorio} & \textbf{Instanciado en} & \textbf{Descripción} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+%
+% Compartidos
+%
+\texttt{alu\_rv32im} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & ALU RV32IM: 20 operaciones, multiplicador combinacional, divisor secuencial radix-2 (\cref{subsec:alu}) \\
+\texttt{branch\_unit} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Evaluador de 6 condiciones de salto y máscara LSB para JALR (\cref{subsec:branch_unit}) \\
+\texttt{csr\_file} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Archivo CSR modo máquina mínimo: \texttt{mstatus}, \texttt{mtvec}, \texttt{mepc}, \texttt{mcause}; manejo ECALL/MRET (\cref{subsec:csr_trap}) \\
+\texttt{imm\_gen} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Generador de inmediatos para formatos I, S, B, U, J (\cref{subsec:imm_gen}) \\
+\texttt{perf\_counters} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Contadores de ciclo e instrucciones retiradas; modo monociclo/pipeline por parámetro (\cref{subsec:perf_counters}) \\
+\texttt{register\_file} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Banco de registros 32×32, lectura asíncrona, escritura síncrona, reseteo completo (\cref{subsec:register_file}) \\
+\texttt{seven\_segment} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Decodificador hexadecimal a 7 segmentos (ánodo común) \\
+%
+%  Monociclo
+%
+\midrule
+\texttt{control\_unit} & single\_cycle & \texttt{top\_single\_cycle} & Decodificador combinacional: opcode/funct3/funct7 $\rightarrow$ señales de control (\cref{subsec:control_unit}) \\
+\texttt{data\_memory} & single\_cycle & \texttt{top\_single\_cycle} & Memoria de datos con lectura combinacional, escritura síncrona con habilitación por byte \\
+\texttt{instruction\_memory} & single\_cycle & \texttt{top\_single\_cycle} & Memoria de instrucciones de lectura combinacional (ADB-011) \\
+\texttt{pc} & single\_cycle & \texttt{top\_single\_cycle} & Contador de programa con redirección por salto/trampa y parada por división \\
+\texttt{top\_single\_cycle} & single\_cycle & (módulo superior) & Procesador RV32IM monociclo completo con E/S de la DE1-SoC \\
+%
+% Segmentado
+%
+\midrule
+\texttt{control\_unit} & pipeline & \texttt{top\_pipeline} & Misma lógica de decodificación que la versión monociclo, en módulo separado \\
+\texttt{data\_memory\_pipe} & pipeline & \texttt{top\_pipeline} & Memoria de datos con lectura registrada, cuatro arreglos de 8 bits para inferencia M10K \\
+\texttt{ex\_mem\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa EX/MEM: propagación de resultado ALU y señales de control (\cref{subsec:interstage_regs}) \\
+\texttt{forwarding\_unit} & pipeline & \texttt{top\_pipeline} & Unidad de adelantamiento EX/MEM y MEM/WB para resolución de riesgos RAW (\cref{subsec:forwarding}) \\
+\texttt{hazard\_detection} & pipeline & \texttt{top\_pipeline} & Detección de riesgos: \textit{load-use}, \textit{div busy} y MEM-RAW restringido a cargas (\cref{subsec:hazard_detection}) \\
+\texttt{id\_ex\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa ID/EX: \textit{flush} en bifurcación/trampa/\textit{load-use}, \textit{stall} solo en división \\
+\texttt{if\_id\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa IF/ID: captura de PC e instrucción; \textit{flush} y \textit{stall} separados \\
+\texttt{instruction\_memory\_pipe} & pipeline & \texttt{top\_pipeline} & Memoria de instrucciones síncrona (M10K) con mux de dirección para redirección en \textit{flush} \\
+\texttt{mem\_wb\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa MEM/WB: propagación a WB; nunca se vacía (\textit{flush}) \\
+\texttt{pc\_unit} & pipeline & \texttt{top\_pipeline} & Unidad de PC: predicción \textit{not-taken}, redirección por bifurcación/trampa, parada por riesgo \\
+\texttt{top\_pipeline} & pipeline & (módulo superior) & Procesador RV32IM segmentado de cinco etapas completo con E/S de la DE1-SoC \\
+\bottomrule
+\caption{Inventario completo de módulos del RTL. Los módulos compartidos (\texttt{shared/}) se instancian sin modificación en ambas microarquitecturas.}
+\label{tab:modulos_rtl}
+\end{longtable}
