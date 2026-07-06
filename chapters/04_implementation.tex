@@ -1,0 +1,1103 @@
+\chapter{Implementación}
+\label{chap:implementacion}
+
+Ambas microarquitecturas, monociclo y segmentada en cinco etapas, se implementaron en SystemVerilog sobre la FPGA Intel Cyclone~V~5CSEMA5F31C6 de la tarjeta DE1-SoC. El código RTL se organizó en tres directorios: \texttt{rtl/shared/}, que contiene los módulos que ambas arquitecturas instancian sin modificación alguna; \texttt{rtl/single\_cycle/}, con los componentes exclusivos del camino de datos monociclo y su unidad de control; y \texttt{rtl/pipeline/}, con los registros interetapa, la unidad de detección de riesgos, la unidad de forwarding y la lógica de control de flujo. Esta separación, documentada en el registro de decisión arquitectural ADR-004, garantiza que cualquier diferencia en el rendimiento medido sea atribuible a la organización microarquitectural y no a variaciones en la implementación de los componentes secundarios.
+
+Los módulos compartidos son siete: la unidad aritmético-lógica (\texttt{alu\_rv32im.sv}), el banco de registros (\texttt{register\_file.sv}), el generador de inmediatos (\texttt{imm\_gen.sv}), la unidad de ramificación (\texttt{branch\_unit.sv}), el archivo de registros de control y estado (\texttt{csr\_file.sv}), los contadores de rendimiento (\texttt{perf\_counter.sv}) y el controlador de los displays de siete segmentos (\texttt{seven\_segment.sv}). Las memorias de instrucciones y de datos también son funcionalmente equivalentes entre ambas arquitecturas, aunque residen en directorios separados porque la versión segmentada requiere lectura síncrona para inferir bloques M10K, mientras que la monociclo emplea lectura combinacional. Los detalles de cada módulo compartido se presentan en la~\cref{sec:modulos_compartidos}. A continuación se describen la microarquitectura monociclo (\cref{sec:monociclo}) y la segmentada (\cref{sec:pipeline}), seguidas de la infraestructura de medición y visualización (\cref{sec:medicion_visualizacion}) y un inventario completo del RTL (\cref{sec:organizacion_rtl}).
+
+\section{Módulos compartidos}
+\label{sec:modulos_compartidos}
+
+Un módulo reside en \texttt{rtl/shared/} cuando su interfaz y su comportamiento son idénticos en las dos microarquitecturas. Así, cualquier diferencia en las variables de respuesta solo puede originarse en la organización del camino de datos y la lógica de control, y no en la implementación de los bloques funcionales. Esta decisión de compartir módulos se documenta en ADR-004 y resultó determinante para la validez de la comparación experimental.
+
+A continuación se describen los cinco módulos compartidos de mayor relevancia funcional: la unidad aritmético-lógica, el banco de registros, el generador de inmediatos, la unidad de ramificación y las memorias. El archivo de registros de control y estado (\texttt{csr\_file.sv}) se describe junto con el manejo de excepciones en la~\cref{sec:pipeline}, y los contadores de rendimiento y el controlador de los displays se presentan en la~\cref{sec:medicion_visualizacion}.
+
+\subsection{Unidad aritmético-lógica (\texttt{alu\_rv32im})}
+\label{subsec:alu}
+
+El módulo \texttt{alu\_rv32im} es el de mayor complejidad del diseño. Está compuesto por dos partes funcionalmente distintas: un núcleo combinacional que cubre todas las operaciones del conjunto base RV32I y las cuatro instrucciones de multiplicación de la extensión M, y una máquina de estados secuencial que implementa la división y el resto enteros mediante un algoritmo radix-2 restaurador.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/alu_rv32im.pdf}
+  \caption{Diagrama de bloques de la ALU}
+\end{figure}
+
+\paragraph{Operaciones combinacionales.}
+Para las instrucciones aritméticas y lógicas del conjunto RV32I (suma, resta, desplazamientos, comparación, XOR, OR, AND) y para las cuatro variantes de multiplicación (MUL, MULH, MULHSU, MULHU), la ALU es combinacional: los operandos ingresan y el resultado queda disponible en el mismo ciclo de reloj. La multiplicación se implementa mediante el operador \texttt{*} de SystemVerilog, que durante la síntesis es absorbido directamente por los bloques DSP de precisión variable del Cyclone~V, sin necesidad de instanciación manual~\cite{intel2018variable}. La instrucción MULHSU (multiplicación signed~$\times$~unsigned, palabra alta) requiere un tratamiento particular porque los operandos difieren en signo. Se resuelve extendiendo \texttt{a} a~\SI{33}{\bit} con su bit de signo y \texttt{b} a~\SI{33}{\bit} con un cero, de modo que ambos operandos se tratan como signed en la multiplicación de~\SI{33}{\bit}; la palabra alta del producto de~\SI{66}{\bit} corresponde entonces al resultado correcto para MULHSU.
+
+\paragraph{Divisor secuencial.}
+Las instrucciones DIV, DIVU, REM y REMU se implementan mediante una máquina de estados finitos de tres estados que ejecuta un algoritmo de división radix-2 restaurador~\cite{Harris2021Digital}. La~\cref{fig:alu_fsm} muestra el diagrama de estados correspondiente.
+
+\begin{description}
+  \item[DIV\_IDLE] Estado de reposo. Cuando la ALU recibe un código de operación de división (\texttt{alu\_op} entre \texttt{5'b01110} y \texttt{5'b10001}), se evalúan primero los casos especiales: si el divisor es cero, la transición es inmediata a DIV\_DONE con el resultado \texttt{0xFFFFFFFF} para DIV/DIVU y \texttt{a} para REM/REMU; si ocurre desbordamiento con signo ($-2^{31} / -1$), también se salta directamente a DIV\_DONE, con resultado \texttt{0x80000000} para DIV y \texttt{0} para REM. En ambos casos la división se completa en~\num{2}~ciclos. Si no se presenta ningún caso especial, la máquina transiciona a DIV\_RUNNING.
+  \item[DIV\_RUNNING] Ejecuta las~\num{32}~iteraciones del algoritmo radix-2 restaurador, permaneciendo en este estado durante~\num{32}~ciclos de reloj.
+  \item[DIV\_DONE] Estado de un ciclo en el que la señal \texttt{div\_done} se activa en forma de pulso. Al finalizar este ciclo la máquina retorna a DIV\_IDLE.
+\end{description}
+
+La señal \texttt{div\_busy} permanece activa durante toda la operación de división (estados DIV\_RUNNING y DIV\_DONE) e inhibe el avance del contador de programa y de los registros interetapa del pipeline, congelando el procesador hasta que el resultado está listo. La señal \texttt{div\_done} es un pulso de un ciclo que habilita la escritura del resultado en el banco de registros. El CPI efectivo de una instrucción de división es~\num{34} en condiciones normales y de~\num{2} en los casos especiales de división por cero y desbordamiento con signo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/dev_state_fsm_0.pdf}
+  \caption{Máquina de estados del divisor secuencial. La FSM
+           permanece en \texttt{DIV\_IDLE} hasta que recibe una
+           operación de división; durante la ejecución iterativa
+           recorre 32~estados \texttt{DIV\_RUNNING} y luego emite
+           \texttt{div\_done} al llegar a \texttt{DIV\_DONE}.}
+  \label{fig:alu_fsm}
+\end{figure}
+
+La decisión de implementar la división de forma secuencial y no combinacional responde a una restricción del diseño experimental (ADR-008). Un divisor combinacional de~\SI{32}{\bit} tendría una profundidad lógica muy superior a la del sumador de la ALU, por lo que terminaría dominando el camino crítico de ambas microarquitecturas y enmascararía cualquier efecto de la segmentación sobre la frecuencia máxima. A diferencia de la multiplicación, que puede implementarse de forma combinacional mediante árboles de Wallace o bloques DSP dedicados, la división entera es considerablemente más costosa en área y profundidad lógica, razón por la cual las implementaciones prácticas suelen recurrir a algoritmos secuenciales o iterativos de múltiples ciclos de latencia~\cite{Harris2021Digital,Islam2020RVCoreP32IM}. Al mantenerse fuera del camino crítico, el divisor secuencial permite que la comparación de F\textsubscript{max} entre monociclo y pipeline refleje fielmente la diferencia en la organización del datapath.
+
+
+\subsection{Unidad de registros (\texttt{register\_file})}
+\label{subsec:register_file}
+
+La unidad de registros contiene~\num{32} registros de~\SI{32}{\bit}. El registro \texttt{x0} está permanentemente en cero: la lectura devuelve \texttt{32'b0} cuando la dirección es \texttt{5'b00000}, y la lógica de escritura ignora cualquier intento de escribir sobre \texttt{x0}. Los registros restantes se implementan como un arreglo de flip-flops que se inicializan en cero mediante un reset síncrono activo en alto, señal que se genera en los módulos superiores invirtiendo el reset activo en bajo proveniente del botón \texttt{KEY[0]} de la tarjeta DE1-SoC.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/register_file.pdf}
+  \caption{Diagrama de bloques de la Unidad de Registros}
+\end{figure}
+
+El módulo expone dos puertos de lectura combinacionales (\texttt{rs1\_data}, \texttt{rs2\_data}) y un puerto de escritura síncrono (\texttt{rd\_data}, válido en el flanco de subida del reloj cuando \texttt{wr\_en} está activo). Esta asimetría entre lectura asíncrona y escritura síncrona tiene una consecuencia importante en el pipeline: cuando una instrucción en la etapa WB escribe un registro, ese valor no queda disponible para una lectura en la etapa ID durante el mismo ciclo, ya que la escritura se completa al final del paso de tiempo. El mecanismo de \textit{forwarding} descrito en la~\cref{subsec:forwarding} resuelve esta situación sin introducir ciclos de espera adicionales, aunque exige que la unidad de detección de riesgos contemple explícitamente los casos en que el productor se encuentra en MEM o en WB (ADR-040).
+
+\subsection{Generador de inmediatos (\texttt{imm\_gen})}
+\label{subsec:imm_gen}
+
+El generador de inmediatos recibe la instrucción completa de~\SI{32}{\bit} junto con la señal \texttt{imm\_src} de~\SI{3}{\bit} proveniente de la unidad de control, y produce el inmediato extendido en signo de~\SI{32}{\bit}. Los cinco formatos de la ISA RISC-V se codifican según se muestra en la~\cref{tab:imm_formats}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/imm_gen.pdf}
+  \caption{Diagrama de bloques del Generador de inmediatos}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Formatos de inmediato RISC-V y su codificación en \texttt{imm\_src}.}
+\label{tab:imm_formats}
+\begin{tabular}{p{2.2cm} p{1.2cm} p{3.2cm} p{6cm}}
+\toprule
+\texttt{imm\_src} & Formato & Instrucciones & Extracción de bits \\
+\midrule
+\texttt{3'b000} & I &
+Load, ALU inm, JALR &
+\texttt{instruction[31:20]} → 20 bits con extensión de signo \\
+
+\texttt{3'b001} & S &
+Store &
+\texttt{\{instruction[31:25], instruction[11:7]\}} → 20 bits con extensión de signo \\
+
+\texttt{3'b010} & B &
+Branch &
+\texttt{\{instruction[31], instruction[7], instruction[30:25], instruction[11:8]\}}, desplazado un bit a la izquierda \\
+
+\texttt{3'b011} & U &
+LUI, AUIPC &
+\texttt{instruction[31:12]} desplazado 12 bits a la izquierda \\
+
+\texttt{3'b100} & J &
+JAL &
+\texttt{\{instruction[31], instruction[19:12], instruction[20], instruction[30:21]\}}, desplazado un bit a la izquierda \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En los formatos B y J, que codifican desplazamientos relativos al PC, los bits del inmediato aparecen dispersos en posiciones no contiguas dentro de la instrucción. El módulo reordena estos campos y desplaza el resultado un bit a la izquierda (equivalente a multiplicar por~\num{2}) antes de aplicar la extensión de signo, que en todos los formatos utiliza el bit~\num{31} de la instrucción como bit de signo.
+
+
+\subsection{Unidad de saltos (\texttt{branch\_unit})}
+\label{subsec:branch_unit}
+
+La unidad de saltos evalúa la condición de los saltos condicionales e incondicionales y produce dos señales: \texttt{branch}, que indica si el salto debe tomarse, y \texttt{mask\_pc\_lsb}, que fuerza a cero el bit menos significativo del destino en la instrucción JALR, tal como lo exige la especificación RISC-V~\cite{RISCV2019Manual}. La señal de entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto en los dos bits más significativos y el \texttt{funct3} en los tres restantes, según se indica en la~\cref{tab:br_op}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/branch_unit.pdf}
+  \caption{Diagrama de bloques de la Unidad de saltos}
+\end{figure}
+
+
+\begin{table}[H]
+  \centering
+  \caption{Codificación de \texttt{br\_op} en la unidad de saltos.}
+  \label{tab:br_op}
+  \begin{tabular}{lll}
+    \toprule
+    \texttt{br\_op[4:3]} & Tipo & Descripción \\
+    \midrule
+    \texttt{2'b00} & \texttt{BR\_NONE} & Sin salto (\texttt{branch = 0}) \\
+    \texttt{2'b01} & \texttt{BR\_COND} & Salto condicional, evaluado según \texttt{br\_op[2:0]} \\
+    \texttt{2'b10} & \texttt{BR\_JAL}  & Salto incondicional JAL (\texttt{branch = 1}) \\
+    \texttt{2'b11} & \texttt{BR\_JALR} & Salto incondicional JALR (\texttt{branch = 1},
+                                         \texttt{mask\_pc\_lsb = 1}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+En los saltos condicionales, el \texttt{funct3} de la instrucción determina la comparación a realizar: \texttt{BEQ} (igualdad), \texttt{BNE} (desigualdad), \texttt{BLT} (menor, con signo), \texttt{BGE} (mayor o igual, con signo), \texttt{BLTU} (menor, sin signo) y \texttt{BGEU} (mayor o igual, sin signo). Los operandos de la comparación llegan directamente desde el camino de datos, ya sea después del \textit{forwarding} o desde el banco de registros, dependiendo de la microarquitectura.
+
+Separar la evaluación de la condición de salto de la ALU (ADR-007) responde a que esta última ya está ocupada calculando la dirección de destino (\texttt{PC + B-offset}) durante el mismo ciclo de ejecución. Si la condición también dependiera de la ALU, sería necesario un segundo ciclo de ejecución o multiplexar su uso, ninguna de las dos opciones conveniente en un diseño monociclo ni en la etapa EX del pipeline. La unidad de ramificación opera en paralelo con la ALU, y ambas alimentan el mismo registro interetapa o los multiplexores del PC.
+
+\subsection{Memorias de instrucciones y datos}
+\label{subsec:memorias}
+
+Ambas microarquitecturas emplean una organización Harvard, con memorias separadas para instrucciones y datos (ADR-001). A diferencia de los módulos anteriores, estas memorias no residen en \texttt{rtl/shared/}, ya que la versión segmentada requiere lectura síncrona para inferir bloques M10K, mientras que la monociclo emplea lectura combinacional. Aun así, ambas variantes comparten la misma interfaz, la misma profundidad por defecto y el mismo mecanismo de inicialización a partir de archivos \texttt{.mem}.
+
+\paragraph{Memoria de instrucciones.}
+En la microarquitectura monociclo, la memoria de instrucciones (\texttt{instruction\_memory.sv}) realiza una lectura puramente combinacional: la instrucción queda disponible en el mismo ciclo en que se presenta la dirección. Esto es posible porque en el monociclo todas las operaciones ocurren dentro de un único ciclo de reloj, y la instrucción debe estar lista desde el inicio del ciclo para que la decodificación y la ejecución alcancen a completarse antes del siguiente flanco de subida. Como consecuencia, la herramienta de síntesis implementa esta memoria en celdas lógicas (LUTs y flip-flops) en lugar de bloques M10K, lo que limita su profundidad práctica a unos pocos miles de palabras~\cite{intel2016cyclone}.
+
+En la microarquitectura segmentada (\texttt{instruction\_memory\_pipe.sv}), la memoria se describe con un patrón de lectura registrada que permite a Quartus inferir bloques M10K en modo ROM síncrona. La instrucción se captura en el registro IF/ID al final del ciclo de búsqueda, de modo que la lectura no necesita ser combinacional: basta con que el valor esté estable antes del flanco de reloj. El módulo utiliza el atributo \texttt{ramstyle = "M10K"} y un registro de lectura (\texttt{mem\_read}) que, aunque no interviene en el camino de datos, indica al sintetizador que el arreglo debe implementarse en bloques de memoria dedicados. La salida combinacional del arreglo es la que llega finalmente al registro IF/ID.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/instruction_memory.pdf}
+  \caption{Diagrama de bloques de la Memoria de instrucciones}
+\end{figure}
+
+La profundidad de síntesis de la memoria de instrucciones se fijó en~\num{2048} palabras (\SI{8}{\kilo\byte}) para la versión segmentada, y en un valor suficiente para los programas de prueba en la monociclo. En simulación, ambas arquitecturas utilizan una profundidad de~\num{16384} palabras (\SI{64}{\kilo\byte}) para acomodar programas de mayor tamaño, como CoreMark.
+
+\paragraph{Memoria de datos.}
+La memoria de datos de la microarquitectura monociclo (\texttt{data\_memory.sv}) también utiliza lectura combinacional, junto con escritura síncrona y habilitación granular por byte. El control de acceso se realiza mediante la señal \texttt{dm\_ctrl}, de~\SI{3}{\bit}, que corresponde directamente al campo \texttt{funct3} de las instrucciones de carga y almacenamiento: los dos bits menos significativos codifican el ancho del acceso (byte, media palabra o palabra completa), y el bit~\num{2} indica si la extensión es con cero o con signo. La lógica de habilitación de bytes calcula cuatro señales \texttt{be[3:0]} a partir de la dirección y el ancho de acceso, de forma que una escritura de byte modifique únicamente la posición correspondiente sin afectar el resto de la palabra. Esta memoria tampoco puede inferirse en bloques M10K debido a su lectura combinacional.
+
+
+
+En la microarquitectura segmentada (\texttt{data\_memory\_pipe.sv}), la memoria de datos es completamente síncrona: tanto la lectura como la escritura ocurren en el flanco de subida del reloj. Para conservar la granularidad de byte sin perder la inferencia de M10K, el diseño utiliza cuatro arreglos independientes de~\SI{8}{\bit} (\texttt{mem\_b0} a \texttt{mem\_b3}), cada uno con su propio atributo \texttt{ramstyle = "M10K"}. Las señales de control (\texttt{dm\_ctrl} y los bits de alineación de la dirección) se registran en paralelo con la lectura para mantenerse sincronizadas con el dato leído. La lectura tiene entonces una latencia de un ciclo: la dirección se presenta en un ciclo y el dato queda disponible en el siguiente.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/data_memory.pdf}
+  \caption{Diagrama de bloques de la Memoria de datos}
+\end{figure}
+
+
+En ambos casos, los accesos desalineados producen resultados indefinidos (ADR-020). Las memorias se inicializan a partir de archivos~\texttt{.mem} cuyas rutas se configuran mediante las macros \texttt{`IMEM\_FILE} y \texttt{`DMEM\_FILE}, definidas en \texttt{rtl/shared/mem\_config.vh} (ADR-025).
+
+
+\section{Microarquitectura monociclo}
+\label{sec:monociclo}
+
+La microarquitectura monociclo implementa el conjunto de instrucciones RV32IM de manera que cada instrucción, con excepción de las operaciones de división, completa su ejecución en un único ciclo de reloj. El CPI nominal es~\num{1} para todas las instrucciones del conjunto base RV32I y para las cuatro variantes de multiplicación (MUL, MULH, MULHU, MULHSU). Para las instrucciones de división (DIV, DIVU, REM, REMU), el CPI efectivo asciende a~\num{34} debido al divisor secuencial descrito en la~\cref{subsec:alu}. Los saltos condicionales e incondicionales no introducen ninguna penalización: el destino se calcula y la condición se evalúa dentro del mismo ciclo, de modo que el PC se actualiza directamente al destino correcto en el siguiente flanco de reloj.
+
+El módulo superior, \texttt{top\_single\_cycle.sv}, instancia todos los componentes del procesador junto con los multiplexores del camino de datos, estos últimos descritos como lógica combinacional \texttt{always\_comb} inline, sin necesidad de submódulos independientes para cada uno. La unidad de control también es puramente combinacional; aunque conceptualmente se describe como una instancia separada de \texttt{control\_unit.sv}, está integrada en el mismo módulo superior. El vector de reset corresponde a \texttt{0x00000000} (ADR-012). El camino de datos completo se muestra en la~\cref{fig:monociclo_datapath} y se detalla en las subsecciones siguientes.
+
+\subsection{Camino de datos}
+\label{subsec:monociclo_datapath}
+
+El flujo de datos se describe a partir de una instrucción de carga (\texttt{LW}), que recorre las cinco fases funcionales del procesador desde la búsqueda hasta la escritura del resultado.
+
+\paragraph{Búsqueda (Fetch).}
+El contador de programa (\texttt{pc}) contiene la dirección de la instrucción por ejecutar. Esta dirección se presenta directamente a la memoria de instrucciones, que realiza una lectura combinacional: la instrucción completa de~\SI{32}{\bit} queda disponible en el mismo ciclo, en la salida \texttt{instruction}. En paralelo, el módulo \texttt{pc\_unit} calcula \texttt{pc\_plus4 = pc + 4} como la dirección secuencial por defecto.
+
+\paragraph{Decodificación (Decode).}
+La instrucción se descompone en sus campos: \texttt{opcode[6:0]}, \texttt{funct3[2:0]}, \texttt{funct7[6:0]}, \texttt{rs1\_addr[4:0]}, \texttt{rs2\_addr[4:0]}, \texttt{rd\_addr[4:0]} y, cuando corresponde, \texttt{instr\_31\_20[11:0]}. La unidad de control (\texttt{control\_unit}) recibe \texttt{opcode}, \texttt{funct3}, \texttt{funct7} e \texttt{instr\_31\_20}, y a partir de ellos genera de forma combinacional todas las señales de control del camino de datos. El banco de registros recibe las direcciones \texttt{rs1\_addr} y \texttt{rs2\_addr} y entrega, también de forma combinacional, los valores \texttt{rs1\_data} y \texttt{rs2\_data}. El generador de inmediatos (\texttt{imm\_gen}) toma la instrucción completa junto con la señal \texttt{imm\_src} proveniente de la unidad de control, y produce el inmediato extendido en signo.
+
+Para una instrucción \texttt{LW rd, offset(rs1)}, los campos relevantes son \texttt{opcode = 7'b0000011}, \texttt{funct3 = 3'b010} (palabra completa), \texttt{rs1\_addr} con la dirección base e \texttt{imm\_src = 3'b000} (formato I).
+
+\paragraph{Ejecución (Execute).}
+Dos multiplexores seleccionan los operandos de la ALU. El multiplexor A (\texttt{alua\_mux}), de tres entradas y controlado por \texttt{alua\_src[1:0]} (ADR-005), selecciona \texttt{rs1\_data} (\texttt{2'b00}) para la mayoría de las instrucciones, \texttt{pc} (\texttt{2'b01}) para los saltos y para AUIPC, y cero (\texttt{2'b10}) para LUI. El multiplexor B (\texttt{alub\_mux}), de dos entradas y controlado por \texttt{alub\_src}, selecciona \texttt{rs2\_data} (\texttt{1'b0}) en operaciones entre registros o \texttt{imm\_out} (\texttt{1'b1}) en operaciones con inmediato.
+
+Para \texttt{LW}, \texttt{alua\_src = 2'b00} y \texttt{alub\_src = 1'b1}, de modo que la ALU calcula \texttt{rs1\_data + imm\_out} y entrega la dirección efectiva de memoria en \texttt{alu\_res}.
+
+En paralelo con la ALU, la unidad de saltos (\texttt{branch\_unit}) evalúa la condición de salto sobre \texttt{rs1\_data} y \texttt{rs2\_data} a partir del código \texttt{br\_op}. Si la instrucción no es un salto condicional, \texttt{branch} permanece en cero.
+
+En las instrucciones de salto incondicional (\texttt{JAL}, \texttt{JALR}), la ALU calcula el destino (\texttt{PC + J-offset} o \texttt{rs1 + I-offset}) y la unidad de saltos produce \texttt{branch = 1}. El multiplexor de entrada del PC selecciona entonces \texttt{alu\_res} como el próximo valor del contador de programa, de manera que el salto se completa en el mismo ciclo sin ninguna penalización.
+
+\paragraph{Acceso a memoria (Memory).}
+La memoria de datos recibe \texttt{alu\_res} como dirección de acceso, junto con \texttt{dm\_ctrl = funct3} para determinar el ancho del dato y el tipo de extensión de signo, y produce \texttt{dm\_rd\_data} de forma combinacional. Si la instrucción es de almacenamiento (\texttt{SB}, \texttt{SH}, \texttt{SW}), la señal \texttt{dm\_wr} habilita la escritura síncrona de \texttt{rs2\_data} en la dirección calculada.
+
+Para \texttt{LW}, \texttt{dm\_wr = 1'b0} y \texttt{dm\_rd\_data} contiene la palabra leída de memoria.
+
+\paragraph{Escritura (Write-back).}
+El multiplexor de escritura (\texttt{wb\_mux}), controlado por \texttt{ru\_data\_wr\_src}, selecciona entre cuatro orígenes posibles: el resultado de la ALU (\texttt{2'b00}), el dato leído de memoria (\texttt{2'b01}), \texttt{PC+4} para las instrucciones JAL y JALR (\texttt{2'b10}), o el dato leído de los registros CSR (\texttt{2'b11}). El valor seleccionado se escribe en el banco de registros, en la dirección \texttt{rd\_addr}, durante el flanco de subida del reloj, siempre que \texttt{wr\_en\_gated} esté activo.
+
+Para \texttt{LW}, \texttt{ru\_data\_wr\_src = 2'b01} y se escribe \texttt{dm\_rd\_data} en \texttt{rd\_addr}.
+
+
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=\textwidth]{figures/diagrams/datapath_monociclo.pdf}
+%   \caption{Diagrama de bloques de la microarquitectura monociclo
+%            RV32IM. Se muestran las señales de control principales,
+%            los multiplexores y el flujo de datos desde la búsqueda
+%            de la instrucción hasta la escritura en el banco de
+%            registros.}
+%   \label{fig:datapath_monociclo}
+% \end{figure}
+
+
+%% 4.2.2 — Unidad de control
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   La unidad de control (rtl/single_cycle/control_unit.sv) es
+%%   puramente combinacional. Describe las decisiones de diseño
+%%   que no son obvias:
+%%
+%%   - aluasrc es de 2 bits, no 1 bit (ADR-005). La codificación
+%%     es: 2'b00=rs1, 2'b01=PC, 2'b10=cero constante. LUI
+%%     requiere cero porque instruction[19:15] en formato U no
+%%     es una dirección de registro válida.
+%%
+%%   - dmctrl se asigna directamente como funct3 para loads y
+%%     stores. Esto funciona porque la codificación de funct3
+%%     en el ISA ya encoda tamaño y extensión de signo exactamente
+%%     como los necesita data_memory (ADR-022).
+%%
+%%   - La extensión M comparte el opcode OP_REG con instrucciones
+%%     R-type base. La decodificación usa funct7[0]: si es 1,
+%%     es extensión M; si es 0, es R-type base (ADR-022).
+%%
+%%   - Instrucciones no implementadas (ecall, ebreak, CSR) caen
+%%     en el case default: ruwr=0, dmwr=0, brop=BRNONE. Esto es
+%%     un no-op seguro. La detección de pass/fail de los tests
+%%     usa la convención tohost (ADR-012), no ecall.
+%%
+%%   Incluir: tabla resumida de señales de control por clase de
+%%   instrucción (R-type, I-type ALU, LUI, AUIPC, JAL, JALR,
+%%   Branch, Load, Store). La tabla completa va en el apéndice
+%%   (\cref{app:control_signals}); aquí va una versión compacta.
+%%
+%%   Fuentes RTL: rtl/single_cycle/control_unit.sv
+%%   Fuentes ADR: ADR-005, ADR-021, ADR-022
+%% ─────────────────────────────────────────────────────────────
+\subsection{Unidad de control monociclo}
+\label{subsec:monociclo_control}
+
+La unidad de control (\texttt{control\_unit.sv}) es puramente combinacional: decodifica los campos \texttt{opcode[6:0]}, \texttt{funct3[2:0]}, \texttt{funct7[6:0]} e \texttt{instr\_31\_20[11:0]} de la instrucción y produce todas las señales de control dentro del mismo ciclo. A continuación se detallan las decisiones de diseño más relevantes.
+
+\paragraph{Señal \texttt{alua\_src} de dos bits.}
+A diferencia de las implementaciones monociclo de carácter didáctico, que suelen usar un solo bit para seleccionar entre \texttt{rs1\_data} y \texttt{pc}, esta implementación emplea dos bits (ADR-005). La codificación es \texttt{2'b00 = rs1\_data}, \texttt{2'b01 = pc} y \texttt{2'b10 = cero}. Este último valor es necesario para la instrucción \texttt{LUI}, cuyo operando fuente en formato U (\texttt{instruction[19:15]}) no corresponde a una dirección de registro válida y, por tanto, no puede leerse del banco de registros.
+
+\paragraph{Control de memoria (\texttt{dm\_ctrl}).}
+La señal \texttt{dm\_ctrl} se asigna directamente a partir del campo \texttt{funct3} de las instrucciones de carga y almacenamiento (ADR-022). Esto es posible porque la codificación de \texttt{funct3} en la ISA RISC-V ya especifica, al mismo tiempo, el ancho del acceso (byte, media palabra o palabra completa) y, en el caso de las cargas, el tipo de extensión (con cero o con signo), en el mismo formato que espera la memoria de datos.
+
+\paragraph{Decodificación de la extensión M.}
+Las instrucciones de multiplicación y división comparten el \texttt{opcode} \texttt{OP\_REG (7'b0110011)} con las instrucciones R-type del conjunto base. La unidad de control distingue entre ambos grupos a partir del bit menos significativo de \texttt{funct7}: si \texttt{funct7[0] = 1}, la instrucción pertenece a la extensión M; si \texttt{funct7[0] = 0}, corresponde a una instrucción R-type base (ADR-022). En ambos casos, la señal \texttt{alu\_op} recibe el código de operación de 5 bits que la ALU utiliza para seleccionar la función aritmética correspondiente.
+
+\paragraph{Instrucciones no implementadas.}
+Las instrucciones \texttt{ECALL}, \texttt{EBREAK} y los accesos a CSR no implementados caen en el caso \texttt{default} de la decodificación, que produce \texttt{ru\_wr = 0}, \texttt{dm\_wr = 0} y \texttt{br\_op = BR\_NONE}. Esto equivale a una operación nula y segura: el PC avanza a \texttt{PC+4} y el procesador continúa con la siguiente instrucción sin efectos secundarios. La detección de finalización de los programas de prueba no depende de \texttt{ECALL}, sino de la convención \texttt{tohost} definida en ADR-028, que consiste en escribir el valor~\num{1} en una dirección de memoria previamente acordada.
+
+\paragraph{Tabla resumida de señales de control.}
+La~\cref{tab:control_signals} presenta las señales de control principales para cada clase de instrucción. La tabla completa, con todas las instrucciones del conjunto RV32IM, se incluye en el~\cref{app:control_signals}.
+
+\begin{table}[htbp]
+\centering
+\caption{Señales de control principales por clase de instrucción
+         en la microarquitectura monociclo.}
+\label{tab:control_signals}
+\begin{tabular}{lccccc}
+\toprule
+Clase & \texttt{alua\_src} & \texttt{alub\_src} & \texttt{ru\_wr} &
+\texttt{ru\_data\_wr\_src} & \texttt{br\_op[4:3]} \\
+\midrule
+R-type ALU   & 00 & 0 & 1 & 00 (ALU) & 00 \\
+I-type ALU   & 00 & 1 & 1 & 00 (ALU) & 00 \\
+LUI          & 10 & 1 & 1 & 00 (ALU) & 00 \\
+AUIPC        & 01 & 1 & 1 & 00 (ALU) & 00 \\
+JAL          & 01 & 1 & 0 & 10 (PC+4) & 10 \\
+JALR         & 00 & 1 & 0 & 10 (PC+4) & 11 \\
+Branch       & 01 & 0 & 0 & 00 & 01 \\
+Load         & 00 & 1 & 1 & 01 (MEM) & 00 \\
+Store        & 00 & 1 & 0 & 00 & 00 \\
+M-extension  & 00 & 0 & 1 & 00 (ALU) & 00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Se omite la columna \texttt{dm\_wr} por claridad, ya que únicamente Store la activa. La columna \texttt{ru\_data\_wr\_src} indica el origen del dato que se escribe en el banco de registros: ALU, memoria, PC+4 o CSR.
+
+%% 4.2.3 — Camino crítico y Fmax esperada
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   El camino crítico del monociclo determina la Fmax que
+%%   reportará el Timing Analyzer. Describir el camino de la
+%%   instrucción LOAD paso a paso:
+%%
+%%     PC (registro) →
+%%     instruction_memory (lectura combinacional, ADR-011) →
+%%     control_unit (decodificación combinacional) →
+%%     register_file (lectura combinacional de rs1) →
+%%     alua_mux →
+%%     alu_rv32im (sumador de 32 bits) →
+%%     data_memory (lectura combinacional) →
+%%     wb_mux →
+%%     register_file (setup time del puerto de escritura)
+%%
+%%   Señalar que el camino de multiplicación (bloques DSP) puede
+%%   competir con este camino; cuál gana lo determina empíricamente
+%%   el Timing Analyzer.
+%%
+%%   Señalar que el divisor NO aparece en el camino crítico porque
+%%   es una FSM secuencial: su resultado se captura en un registro
+%%   y solo se presenta combinacionalmente a alures después de
+%%   que divbusy se desactiva (ADR-008).
+%%
+%%   NO reportar valores numéricos aquí — eso va en el Capítulo 6.
+%%   Aquí solo se describe cualitativamente qué determina el límite.
+%%
+%%   Fuentes: single_cycle.md sección "Critical Path Analysis"
+%% ─────────────────────────────────────────────────────────────
+\subsection{Camino crítico y límite de frecuencia}
+\label{subsec:monociclo_fmax}
+
+En una microarquitectura monociclo, el camino crítico está determinado por la
+instrucción que requiere el mayor tiempo de propagación combinacional a través
+de todos los bloques funcionales, desde la salida de un registro secuencial
+hasta la entrada (setup) del siguiente. En este diseño, la instrucción de
+carga (\texttt{LW}) define el camino crítico, ya que recorre la secuencia más
+larga de bloques combinacionales:
+
+\[
+\begin{array}{l}
+\texttt{pc (registro)} \rightarrow
+\texttt{instruction\_memory (lectura comb.)} \rightarrow
+\texttt{control\_unit (decodificación)} \rightarrow \\
+\quad \texttt{register\_file (lectura rs1)} \rightarrow
+\texttt{alua\_mux} \rightarrow
+\texttt{alu\_rv32im (sumador)} \rightarrow \\
+\quad \texttt{data\_memory (lectura comb.)} \rightarrow
+\texttt{wb\_mux} \rightarrow
+\texttt{register\_file (setup de escritura)}
+\end{array}
+\]
+
+Cada bloque añade un retardo de propagación; la suma de todos estos retardos
+dentro de un solo período de reloj determina la frecuencia máxima alcanzable.
+El camino de la multiplicación implementada en los bloques DSP puede competir
+con este camino si la ruta de datos desde el multiplexor de entrada de la ALU
+hasta el DSP y de vuelta al bus de resultado tiene una profundidad lógica
+comparable o superior a la del sumador. Cuál de los dos caminos es el
+crítico se determina empíricamente mediante el análisis de temporización
+estática del sintetizador.
+
+El divisor secuencial no aparece en el camino crítico, a pesar de ser la
+operación individual más lenta (\num{34}\,cycle). Puesto que su resultado se
+captura en registros internos de la máquina de estados y solo se presenta al
+bus \texttt{alu\_res} después de que \texttt{div\_busy} se desactiva, el
+camino combinacional que va desde dichos registros hasta la entrada del banco
+de registros es corto y no limita la frecuencia (ADR-008). Esta separación
+entre la latencia de la operación (ciclos de reloj) y el retardo
+combinacional del camino de datos (segundos por ciclo) es la razón por la que
+el divisor no perjudica la F\textsubscript{max} del diseño monociclo ni
+enmascara la comparación con la versión segmentada.
+
+Los valores concretos de F\textsubscript{max} obtenidos para esta
+microarquitectura se reportan y analizan en el~\cref{chap:resultados}.
+
+
+%% ─────────────────────────────────────────────────────────────
+%% 4.3  MICROARQUITECTURA SEGMENTADA (PIPELINE)
+%% ─────────────────────────────────────────────────────────────
+%% Por qué existe esta sección:
+%%   Es la sección más larga del capítulo. Describe top_pipeline.sv
+%%   y todos sus submódulos específicos. El lector ya conoce los
+%%   módulos compartidos (4.1) y el camino de datos sin segmentar
+%%   (4.2), por lo que aquí se pueden describir las diferencias
+%%   sin repetir lo obvio.
+%% ─────────────────────────────────────────────────────────────
+\section{Microarquitectura segmentada}
+\label{sec:pipeline}
+
+La microarquitectura segmentada divide la ejecución de las instrucciones en cinco etapas: búsqueda (IF), decodificación (ID), ejecución (EX), acceso a memoria (MEM) y escritura de resultados (WB). Estas etapas están conectadas por cuatro registros interetapa: IF/ID, ID/EX, EX/MEM y MEM/WB. Cada registro captura el estado parcial de una instrucción al finalizar su etapa y lo transfiere a la siguiente al inicio del ciclo próximo, de modo que es posible tener hasta cinco instrucciones simultáneamente en distintas fases de ejecución.
+
+Durante los \textit{stalls} y \textit{flushes} del pipeline, la instrucción nula que se inserta por defecto es un \texttt{NOP} (\texttt{0x00000013} = \texttt{ADDI x0, x0, 0}). En lugar de emplear una señal de invalidación dedicada, este \texttt{NOP} se propaga por los registros interetapa como si fuera una instrucción real (ADR-037). Esta aproximación simplifica tanto la lógica de control como los contadores de rendimiento, ya que estos últimos solo necesitan evaluar el campo de instrucción en la etapa WB (\texttt{wb\_instruction}) para confirmar un retiro válido, sin tener que gestionar una señal de validez independiente en cada etapa.
+
+La resolución de los saltos condicionales se lleva a cabo en la etapa EX, empleando una política de predicción de rama no tomada (\enquote{predict-not-taken}, ADR-038). Mientras la instrucción de salto se decodifica y ejecuta, el procesador continúa buscando la instrucción en \texttt{PC+4}. Si el salto efectivamente se toma, se activa la señal \texttt{branch\_flush}, que invalida los registros IF/ID e ID/EX, descartando la instrucción en IF y la que acaba de ingresar a ID, tras lo cual el PC se redirige a la dirección de destino. Si el salto no se toma, la ejecución continúa sin penalización. El vector de reinicio se mantiene en \texttt{0x00000000}, igual que en la microarquitectura monociclo.
+
+
+%% 4.3.1 — Registros interetapa
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   Describir los cuatro registros interetapa como latches de
+%%   pipeline. Para cada uno indicar:
+%%   - Qué señales transporta (nombrarlas).
+%%   - Qué condiciones lo resetean (flush) y qué condiciones lo
+%%     congelan (stall/hold).
+%%
+%%   Las reglas de control por registro son (resultado de ADR-039
+%%   y ADR-040 combinados):
+%%
+%%   IFID:   flush por branch_flush (toma de rama) o trap_flush.
+%%           stall por stall (= load_use OR mem_raw OR wb_raw OR divbusy).
+%%
+%%   IDEX:   flush por branch_flush OR trap_flush OR load_use.
+%%           stall (hold) por divbusy únicamente.
+%%           NOTA CRÍTICA: no confundir flush y stall para IDEX.
+%%           En load-use: IDEX se burbujea (flush=load_use), no se
+%%           congela. En divbusy: IDEX se congela, no se burbujea.
+%%           Esta distinción fue un bug crítico documentado en ADR-039.
+%%
+%%   EXMEM:  flush por trap_flush (ADR-039, bug 4).
+%%           stall (hold) por divbusy únicamente.
+%%           NO se flusheea por branch_flush (la rama está en EX,
+%%           es la instrucción correcta, no se debe perder).
+%%
+%%   MEMWB:  NO tiene flush (el trap está en WB, debe confirmar).
+%%           stall (hold) por divbusy únicamente.
+%%
+%%   Incluir: tabla de 4 filas × 3 columnas:
+%%   Registro | Condición de flush | Condición de hold (stall)
+%%
+%%   Fuentes RTL: rtl/pipeline/ifid_register.sv,
+%%                rtl/pipeline/idex_register.sv,
+%%                rtl/pipeline/exmem_register.sv,
+%%                rtl/pipeline/memwb_register.sv
+%%   Fuentes ADR: ADR-037 (burbuja canónica), ADR-039 (bug fixes)
+%% ─────────────────────────────────────────────────────────────
+\subsection{Registros interetapa}
+\label{subsec:pipeline_registros}
+
+Cada registro interetapa almacena los datos y las señales de control que una
+instrucción necesita en las etapas posteriores. La propagación correcta de
+estas señales es crítica para la corrección funcional del pipeline. Todos los
+registros son sensibles al flanco de subida del reloj y se inicializan con
+reset síncrono activo en alto.
+
+La~\cref{tab:pipeline_registros} resume las condiciones de \textit{flush} y \textit{stall} de cada registro.
+
+\begin{table}[htbp]
+\centering
+\caption{Condiciones de \textit{flush} y \textit{stall} de los registros
+         interetapa del pipeline.}
+\label{tab:pipeline_registros}
+\begin{tabular}{lll}
+\toprule
+Registro & \textit{Flush} & \textit{Stall} (hold) \\
+\midrule
+IF/ID & \texttt{branch\_flush} $\lor$ \texttt{trap\_flush} &
+       \texttt{stall} \\
+ID/EX & \texttt{branch\_flush} $\lor$ \texttt{trap\_flush} $\lor$
+        \texttt{load\_use\_hazard} &
+       \texttt{div\_busy} \\
+EX/MEM & \texttt{trap\_flush} &
+        \texttt{div\_busy} \\
+MEM/WB & (ninguno) &
+        \texttt{div\_busy} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Registro IF/ID.}
+Contiene el contador de programa (\texttt{if\_pc}) y la instrucción
+(\texttt{if\_instruction}) de~\SI{32}{\bit} leída de la memoria de
+instrucciones. Recibe un \textit{flush} cuando ocurre una toma de rama
+(\texttt{branch\_flush}) o una excepción (\texttt{trap\_flush}), descartando
+la instrucción que se había buscado especulativamente. Entra en
+\textit{stall} cuando la señal global \texttt{stall} está activa, lo que
+impide que una nueva instrucción ingrese al pipeline mientras se resuelve un
+riesgo de datos o una división.
+
+\paragraph{Registro ID/EX.}
+Es el registro más ancho del pipeline (\SI{175}{\bit}) porque transporta
+todas las señales de control decodificadas, los dos operandos leídos del
+banco de registros (con el adelantamiento WB--ID aplicado), el inmediato, las
+direcciones de los registros fuente y destino, y el PC de la instrucción.
+La distinción entre \textit{flush} y \textit{stall} en este registro es
+particularmente importante (ADR-039):
+
+\begin{itemize}
+  \item En un riesgo \textit{load-use}, el registro ID/EX recibe un
+    \textit{flush} insertando una burbuja, de modo que la instrucción
+    dependiente no avance a EX mientras la carga llega a MEM. El registro no
+    se congela, porque la instrucción de carga necesita avanzar de EX a MEM.
+  \item Durante una división (\texttt{div\_busy}), el registro ID/EX entra en
+    \textit{stall} para mantener la instrucción de división en EX
+    durante los~\num{33} ciclos del algoritmo secuencial.
+\end{itemize}
+
+Confundir estas dos condiciones fue la causa de un error crítico en la
+implementación inicial del pipeline, documentado en ADR-039.
+
+\paragraph{Registro EX/MEM.}
+Transporta el resultado de la ALU, el segundo operando para los
+almacenamientos, las señales de control de memoria, la instrucción original
+(para los contadores de rendimiento) y las señales de excepción. Se invalida
+únicamente por \texttt{trap\_flush}, porque una excepción en WB debe
+descartar la instrucción que está en EX (una posición más joven). No se
+invalida por \texttt{branch\_flush} porque la rama que se está evaluando en
+EX es la instrucción correcta y debe avanzar a MEM y WB sin perderse.
+
+\paragraph{Registro MEM/WB.}
+Transporta el resultado de la ALU o el dato leído de memoria y las señales
+de control necesarias para la escritura en el banco de registros. No tiene
+condición de \textit{flush}: cuando ocurre una excepción, la instrucción que
+la dispara está en WB (es la instrucción \texttt{ECALL} o \texttt{EBREAK}) y
+debe completar su escritura de registros CSR antes de redirigir el PC. El
+registro se congela durante la división para mantener la coherencia de los
+datos en las etapas posteriores.
+
+
+%% 4.3.2 — Unidad de detección de riesgos
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   La hazard_detection unit detecta cuatro condiciones, cada
+%%   una con un mecanismo de resolución distinto. Describirlas
+%%   en orden de prioridad lógica:
+%%
+%%   (a) Load-use hazard (1 ciclo de stall + burbuja en IDEX):
+%%       Condición: la instrucción en EX es un load (dmwr=0 AND
+%%       rudatawrsrc=WBMEM) Y su rdaddr coincide con rs1addr o
+%%       rs2addr de la instrucción en ID.
+%%       Resolución: se activa load_use → IFID y PC se congelan,
+%%       IDEX recibe burbuja.
+%%
+%%   (b) MEM-RAW hazard (1 ciclo de stall):
+%%       Condición: la instrucción en MEM tiene rdaddr ≠ 0 y
+%%       coincide con rs1addr o rs2addr de la instrucción en ID.
+%%       Origen (ADR-040): el banco de registros es síncrono-write
+%%       /asíncrono-read. En el flanco T+1, MEM pasa a WB y escribe
+%%       el registro al FINAL del paso de tiempo; la lectura de ID
+%%       en ese mismo flanco ve el valor ANTERIOR. Necesita un ciclo
+%%       más para que la escritura sea visible.
+%%       Resolución: stall → IFID y PC se congelan.
+%%
+%%   (c) WB-RAW hazard (1 ciclo de stall):
+%%       Mismo problema que MEM-RAW pero el productor está un
+%%       ciclo más adelante (en WB). Requiere otro ciclo de stall.
+%%       Resolución: stall → IFID y PC se congelan.
+%%
+%%   (d) divbusy stall (33 ciclos de hold):
+%%       Condición: la ALU está ejecutando una división.
+%%       Resolución: stall señal que congela TODOS los registros
+%%       interetapa (IF/ID/EX/MEM se congelan, WB también).
+%%
+%%   Señal de salida: stall = load_use OR mem_raw OR wb_raw OR divbusy.
+%%   Señal separada: load_use (solo el caso load-use, para IDEX).
+%%
+%%   LIMITACIÓN DOCUMENTADA (ADR-041): el pipeline no detecta el
+%%   caso en que el productor está en EX cuando el consumidor
+%%   llega a ID después de una cadena de stalls previos (producer
+%%   3 cycles ahead). Intentar detectarlo crea un deadlock porque
+%%   el consumidor congela IFID y el productor no puede avanzar
+%%   desde IF. Esta limitación está documentada y es conocida.
+%%
+%%   Fuentes RTL: rtl/pipeline/hazard_detection.sv
+%%   Fuentes ADR: ADR-039 (separación stall/flush), ADR-040 (MEM-RAW,
+%%                WB-RAW), ADR-041 (limitación documentada)
+%% ─────────────────────────────────────────────────────────────
+\subsection{Unidad de detección de riesgos}
+\label{subsec:hazard_detection}
+
+La unidad de detección de riesgos (\texttt{hazard\_detection.sv}) identifica
+las condiciones en las que el adelantamiento no es suficiente y el pipeline
+debe detenerse para mantener la corrección funcional. Detecta cuatro
+condiciones, cada una con un mecanismo de resolución distinto.
+
+\paragraph{Riesgo \textit{load-use}.}
+Ocurre cuando la instrucción en la etapa EX es una carga (\texttt{ru\_data\_wr\_src = WB\_MEM}) y su registro destino \texttt{ex\_rd\_addr} coincide con \texttt{id\_rs1\_addr} o \texttt{id\_rs2\_addr} de la instrucción en ID. La señal \texttt{load\_use\_hazard} se activa y produce dos efectos: (1) los registros IF/ID y el PC se congelan, reteniendo la instrucción dependiente en ID; (2) el registro ID/EX recibe un \textit{flush}, insertando una burbuja, de modo que la instrucción de carga avanza de EX a MEM mientras la dependiente espera en ID. En el ciclo siguiente, la carga está en MEM y su resultado está disponible para el adelantamiento MEM/EX, que lo suministra al consumidor cuando este entra a EX. La penalización es de un ciclo de reloj.
+
+\paragraph{Riesgo MEM-RAW.}
+Se produce cuando la instrucción en MEM tiene \texttt{mem\_rd\_addr} distinto de cero y coincide con \texttt{id\_rs1\_addr} o \texttt{id\_rs2\_addr} de la instrucción en ID. El origen de este riesgo es la semántica asíncrona de lectura del banco de registros (descrita en la~\cref{subsec:register_file}): cuando MEM pasa a WB en el flanco de reloj, la escritura del registro ocurre al \textit{final} del paso de tiempo, pero la lectura combinacional de ID en ese mismo instante ve el valor \textit{anterior}. Se necesita un ciclo adicional para que el nuevo valor sea visible. La resolución activa la señal \texttt{stall}, congelando IF/ID y el PC durante un ciclo (ADR-040).
+
+\paragraph{Riesgo WB-RAW.}
+Es una extensión del caso anterior: el productor está en WB (un ciclo más atrás que MEM) y el consumidor está en ID. La escritura en el banco de registros ocurre al finalizar el ciclo, por lo que la lectura en ID del mismo ciclo no puede ver el valor recién escrito. Al igual que MEM-RAW, requiere un ciclo de \textit{stall} que congela IF/ID y el PC (ADR-040).
+
+\paragraph{Congelamiento por división (\texttt{div\_busy}).}
+Cuando la ALU está ejecutando una instrucción de división, la señal \texttt{div\_busy} se activa durante~\num{33} ciclos. Todos los registros interetapa (IF/ID, ID/EX, EX/MEM y MEM/WB) se congelan, manteniendo la instrucción de división en EX hasta que el resultado esté listo. Este es el único mecanismo de \textit{stall} que afecta a las etapas MEM y WB.
+
+\paragraph{Señal global de \textit{stall}.}
+La unidad produce dos señales de salida:
+
+\begin{itemize}
+  \item \texttt{stall} = \texttt{load\_use\_hazard} $\lor$
+        \texttt{mem\_raw\_hazard} $\lor$
+        \texttt{wb\_raw\_hazard} $\lor$
+        \texttt{div\_busy}
+  \item \texttt{load\_use\_hazard} (señal independiente, utilizada por la
+        lógica de \textit{flush} del registro ID/EX).
+\end{itemize}
+
+\paragraph{Limitación documentada (ADR-041).}
+El pipeline no detecta el caso en que el productor está en EX cuando el
+consumidor llega a ID después de una cadena de \textit{stalls} previos
+(es decir, el productor está tres ciclos por delante). Intentar detectar este
+caso crea un interbloqueo (\textit{deadlock}) porque el consumidor congela
+IF/ID y el productor no puede avanzar desde IF. Esta limitación es conocida
+y está documentada en ADR-041; en los programas de prueba ejecutados no se
+presentaron secuencias de instrucciones que la dispararan.
+
+
+%% 4.3.3 — Unidad de adelantamiento (forwarding)
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   La forwarding_unit resuelve los riesgos RAW que no requieren
+%%   stall porque el dato ya está disponible en un registro
+%%   interetapa anterior a WB.
+%%
+%%   Dos caminos de forwarding cubiertos:
+%%   (a) EXMEM → EX: el productor está en MEM (acaba de salir de EX
+%%       en el ciclo anterior). La señal forward_a o forward_b
+%%       selecciona exmem_alures en lugar de idex_rs1data/rs2data.
+%%
+%%   (b) MEMWB → EX: el productor está en WB. La señal selecciona
+%%       memwb_alures (o memwb_dmrddata para un load en WB).
+%%
+%%   Condición de activación para cada camino:
+%%   forward_a = EXMEM si exmem_rdaddr ≠ 0 AND exmem_rdaddr = idex_rs1addr AND exmem_ruwr = 1.
+%%   Prioridad: EXMEM tiene prioridad sobre MEMWB cuando ambos
+%%   coinciden (el dato más reciente gana).
+%%
+%%   Caso no cubierto (ADR-041): store-load donde el consumidor
+%%   del load está 3 ciclos detrás en situaciones de stall previo.
+%%   Este caso se resuelve con el stall documentado en 4.3.2(a).
+%%
+%%   Fuentes RTL: rtl/pipeline/forwarding_unit.sv
+%%   Fuentes ADR: ADR-040 (forwarding EX→EX, MEM→EX)
+%% ─────────────────────────────────────────────────────────────
+\subsection{Unidad de adelantamiento}
+\label{subsec:forwarding}
+
+La unidad de adelantamiento (\texttt{forwarding\_unit.sv}) resuelve los
+riesgos RAW que no requieren detener el pipeline, redirigiendo el resultado
+de una instrucción anterior directamente a las entradas de la ALU sin esperar
+a que se escriba en el banco de registros. Implementa dos caminos de
+adelantamiento, que se describen en orden de prioridad.
+
+\paragraph{Adelantamiento EX/MEM~$\rightarrow$~EX.}
+Cuando la instrucción en la etapa MEM (\texttt{mem\_rd\_addr}) va a escribir
+un registro y ese registro es el operando fuente de la instrucción en EX
+(\texttt{ex\_rs1\_addr} o \texttt{ex\_rs2\_addr}), se selecciona
+\texttt{mem\_alu\_result} como operando de la ALU. La condición de activación
+es:
+
+\[
+\texttt{mem\_ru\_wr} \land (\texttt{mem\_rd\_addr} \neq 0) \land
+(\texttt{mem\_rd\_addr} = \texttt{ex\_rs1\_addr})
+\]
+
+y análogamente para \texttt{ex\_rs2\_addr}. La señal de selección
+\texttt{fwd\_a\_sel} (o \texttt{fwd\_b\_sel}) toma el valor
+\texttt{2'b10}.
+
+\paragraph{Adelantamiento MEM/WB~$\rightarrow$~EX.}
+Cuando el productor está en la etapa WB, se selecciona
+\texttt{wb\_rd\_data} como operando de la ALU. La condición es la misma
+que la anterior, pero evaluando \texttt{wb\_rd\_addr} y
+\texttt{wb\_ru\_wr}. La señal de selección toma el valor
+\texttt{2'b01}.
+
+\paragraph{Prioridad.}
+El adelantamiento desde EX/MEM tiene prioridad sobre MEM/WB cuando ambos
+caminos producen un resultado para el mismo registro fuente. Esta situación
+se presenta cuando hay dos instrucciones consecutivas que escriben el mismo
+registro; el resultado más reciente (en EX/MEM) es el que debe utilizar la
+instrucción en EX.
+
+\paragraph{Caso no cubierto.}
+Si el productor está en EX y el consumidor está en ID después de una cadena
+de detenciones previas (tres ciclos de separación), el adelantamiento no
+puede resolver la dependencia y la unidad de detección de riesgos tampoco la
+detecta (ADR-041). Este caso no se presentó en los programas de prueba
+utilizados.
+
+\paragraph{Adelantamiento WB~$\rightarrow$~ID.}
+Además de los caminos hacia EX, existe un camino combinacional que desvía
+\texttt{wb\_rd\_data} hacia las entradas del registro ID/EX cuando el
+productor está en WB y el consumidor está en ID. Este mecanismo se implementa
+directamente en \texttt{top\_pipeline.sv} (no en la unidad de adelantamiento)
+y evita un ciclo de \textit{stall} en la situación en que el resultado de una
+instrucción aritmética se utiliza en la instrucción inmediatamente siguiente:
+el valor está disponible en WB al final del ciclo y se captura en ID/EX antes
+de que el banco de registros lo almacene.
+
+
+%% 4.3.4 — Resolución de ramas y control de flujo
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   La rama se evalúa en la etapa EX (ADR-038 / ADR-032).
+%%   Política: predict-not-taken. El procesador siempre busca
+%%   la instrucción en PC+4 mientras la rama está en ID y EX.
+%%
+%%   Si la rama se toma (branch_unit.branch = 1 en EX):
+%%   - Se activa branch_flush.
+%%   - Los registros IFID e IDEX reciben la burbuja canónica.
+%%   - El PC se actualiza a branch_target.
+%%   - Penalización: 1 ciclo de flush (la instrucción en IF
+%%     y la recién cargada en IFID se invalidan).
+%%
+%%   Si la rama no se toma: sin penalización.
+%%
+%%   Mencionar JAL y JALR: tienen la misma lógica de flush.
+%%   JAL puede calcularse en ID (el target es PC + inmediato J),
+%%   pero por uniformidad se decidió resolverlo también en EX
+%%   junto con los branches condicionales.
+%%
+%%   Fuentes RTL: rtl/pipeline/top_pipeline.sv (lógica de flush),
+%%                rtl/pipeline/pc_unit.sv
+%%   Fuentes ADR: ADR-038 / ADR-032 (branch en EX, predict-not-taken)
+%% ─────────────────────────────────────────────────────────────
+\subsection{Resolución de ramas y control de flujo}
+\label{subsec:pipeline_control_flujo}
+
+Los saltos condicionales e incondicionales se resuelven en la etapa EX
+(ADR-038). La política de predicción es \enquote{no tomado}
+(\texttt{predict-not-taken}): mientras la rama se decodifica en ID y se
+evalúa en EX, el pipeline continúa buscando la instrucción en
+\texttt{PC+4} de forma especulativa.
+
+\paragraph{Rama condicional tomada.}
+Cuando la unidad de ramificación determina que la condición se cumple
+(\texttt{ex\_branch\_taken = 1}) al final de la etapa EX, se activa la
+señal \texttt{branch\_flush}. Esto produce tres efectos en el mismo ciclo:
+
+\begin{enumerate}
+  \item El registro IF/ID recibe un \textit{flush}, descartando la
+        instrucción que se buscó especulativamente en \texttt{PC+4}.
+  \item El registro ID/EX también se invalida, eliminando la instrucción
+        que había pasado a ID desde IF en el ciclo anterior.
+  \item El multiplexor de entrada del PC selecciona
+        \texttt{branch\_target} como el próximo valor del contador de
+        programa.
+\end{enumerate}
+
+La penalización es de un ciclo de reloj: la instrucción buscada
+especulativamente se pierde, pero el pipeline se reanuda desde el destino
+correcto en el ciclo siguiente.
+
+\paragraph{Rama condicional no tomada.}
+Si la condición no se cumple, \texttt{ex\_branch\_taken} permanece en cero.
+La instrucción especulativamente buscada en \texttt{PC+4} es la siguiente
+instrucción correcta, por lo que no hay penalización. El flujo secuencial
+continúa sin interrupción.
+
+\paragraph{Saltos incondicionales (JAL y JALR).}
+Aunque \texttt{JAL} podría resolverse en la etapa ID (el destino es
+\texttt{PC + J-offset}, que solo requiere el PC y el inmediato),
+por uniformidad con las ramas condicionales se resuelve también en EX.
+La penalización es la misma: un ciclo de \textit{flush} cuando el salto se
+toma. Para \texttt{JALR}, la unidad de ramificación produce además la señal
+\texttt{mask\_pc\_lsb = 1} para forzar el bit menos significativo del
+destino a cero, según lo exige la especificación RISC-V.
+
+\paragraph{Excepciones (\textit{trap flush}).}
+Las instrucciones \texttt{ECALL} y \texttt{EBREAK} se detectan en la
+etapa ID pero se ejecutan en la etapa WB, donde el archivo CSR captura
+el PC de retorno en \texttt{mepc} y redirige el PC al vector de
+excepción. La señal \texttt{trap\_flush} invalida los registros IF/ID y
+EX/MEM, descartando las instrucciones más jóvenes que la que disparó la
+excepción. La instrucción \texttt{MRET} restaura el PC desde
+\texttt{mepc} y sigue el mismo mecanismo de \textit{flush} (ADR-030).
+
+
+%% 4.3.5 — Camino de datos del pipeline
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   Con los mecanismos de hazard y forwarding ya descritos,
+%%   presentar el camino de datos completo del pipeline.
+%%   Hacer el mismo recorrido que en 4.2.1 pero ahora indicando
+%%   en qué etapa ocurre cada operación:
+%%
+%%   IF:  PC → instruction_memory → instrucción → IFID.
+%%   ID:  IFID → register_file (lectura rs1, rs2) → imm_gen →
+%%        control_unit → IDEX.
+%%   EX:  IDEX → alua_mux (con forwarding) → alub_mux (con
+%%        forwarding) → alu_rv32im → branch_unit → EXMEM.
+%%   MEM: EXMEM → data_memory (lectura o escritura) → MEMWB.
+%%   WB:  MEMWB → wb_mux → register_file (escritura).
+%%
+%%   Señalar cómo la instrucción (campo de 32 bits) se propaga
+%%   a través de todos los registros interetapa:
+%%   IFID.instruction → IDEX.ex_instruction → EXMEM.mem_instruction
+%%   → MEMWB.wb_instruction. Esto fue un bug crítico (ADR-039,
+%%   bug 3): wb_instruction estaba declarada pero nunca conectada,
+%%   corrompiendo el contador de instrucciones retiradas.
+%%
+%%   FIGURA OBLIGATORIA: diagrama de bloques del pipeline completo
+%%   con los cinco stages, cuatro registros interetapa, la unidad
+%%   de forwarding y la unidad de detección de riesgos.
+%%   Referencia: \cref{fig:datapath_pipeline}
+%%
+%%   Fuentes RTL: rtl/pipeline/top_pipeline.sv
+%% ─────────────────────────────────────────────────────────────
+\subsection{Camino de datos del pipeline}
+\label{subsec:pipeline_datapath}
+
+El camino de datos del pipeline recorre las mismas fases funcionales que el
+monociclo, pero distribuidas en las cinco etapas. La~\cref{fig:datapath_pipeline}
+muestra el diagrama de bloques completo. A continuación se describe el flujo
+de una instrucción aritmética R-type a través de las etapas, indicando los
+registros interetapa que participan en cada transición.
+
+\paragraph{Etapa IF (búsqueda).}
+El módulo \texttt{pc\_unit} presenta la dirección \texttt{if\_pc} a la
+memoria de instrucciones. La memoria, implementada con bloques M10K de
+lectura síncrona, produce la instrucción de~\SI{32}{\bit} que se captura en
+el registro IF/ID al final del ciclo. Durante un \textit{flush} por rama o
+excepción, el multiplexor de dirección de la memoria selecciona
+\texttt{pc\_redirect\_target} en lugar de \texttt{if\_pc}, de modo que la
+memoria síncrona capture la instrucción correcta en el siguiente flanco de
+reloj.
+
+\paragraph{Etapa ID (decodificación).}
+El registro IF/ID presenta \texttt{id\_instruction} a la unidad de control,
+al generador de inmediatos y al banco de registros. Las señales de control
+decodificadas, los operandos leídos, el inmediato y las direcciones de los
+registros se capturan en el registro ID/EX al final del ciclo. Los operandos
+provenientes del banco de registros pasan primero por el multiplexor de
+adelantamiento WB--ID, que inyecta el valor de \texttt{wb\_rd\_data} si el
+registro destino en WB coincide con el registro fuente que se está leyendo.
+
+\paragraph{Etapa EX (ejecución).}
+El registro ID/EX alimenta los multiplexores de operandos de la ALU. La
+unidad de adelantamiento selecciona entre los valores del propio ID/EX
+(sin dependencia), el resultado de EX/MEM o el dato de MEM/WB según las
+direcciones de registro y las señales de habilitación de escritura. La ALU
+produce el resultado, la unidad de ramificación evalúa la condición de salto
+y ambos se capturan en el registro EX/MEM.
+
+\paragraph{Etapa MEM (acceso a memoria).}
+El registro EX/MEM presenta la dirección efectiva a la memoria de datos
+(implementada con bloques M10K de lectura síncrona) o, para
+almacenamientos, el dato y las señales de habilitación de escritura. El dato
+leído de la memoria (para cargas) está disponible en la salida registrada
+del bloque M10K y se combina con los resultados de EX/MEM en el multiplexor
+de escritura de la etapa WB, sin pasar por el registro MEM/WB.
+
+\paragraph{Etapa WB (escritura).}
+Los resultados provenientes de EX/MEM (a través de MEM/WB) o directamente
+de la memoria de datos se escriben en el banco de registros durante el flanco
+de subida del reloj. El registro MEM/WB contiene la instrucción original
+(\texttt{wb\_instruction}) que la lógica de contadores de rendimiento utiliza
+para determinar si hay un retiro válido.
+
+\paragraph{Propagación de la instrucción.}
+La instrucción de~\SI{32}{\bit} se propaga a través de todos los registros
+interetapa: \texttt{IF/ID.instruction} $\rightarrow$
+\texttt{ID/EX.ex\_instruction} $\rightarrow$
+\texttt{EX/MEM.mem\_instruction} $\rightarrow$
+\texttt{MEM/WB.wb\_instruction}. Esta cadena de propagación fue la causa de
+un error crítico en la implementación inicial (ADR-039, error~3):
+\texttt{wb\_instruction} estaba declarada en el módulo MEM/WB pero nunca
+conectada a la entrada (\texttt{mem\_instruction} no se propagaba desde
+EX/MEM), por lo que el contador de instrucciones retiradas siempre veía
+cero en el campo de instrucción y nunca incrementaba.
+
+\paragraph{Manejo de excepciones y archivo CSR.}
+El archivo de registros de control y estado (\texttt{csr\_file.sv}) se
+instancia en la etapa WB y está sincronizado con las señales de excepción
+que llegan desde las etapas anteriores a través de los registros interetapa.
+Cuando una instrucción \texttt{ECALL} o \texttt{EBREAK} alcanza la etapa WB,
+las señales \texttt{wb\_trap\_entry} o \texttt{wb\_mret\_exec} activan la
+lógica de captura de \texttt{mepc} (el PC de retorno) y la redirección del
+PC al vector de excepción \texttt{trap\_target}. El archivo CSR implementa
+los registros \texttt{mepc}, \texttt{mcause} y \texttt{mtvec} necesarios
+para el manejo mínimo de excepciones (ADR-030). Las operaciones de lectura
+y escritura de CSR (instrucciones \texttt{CSRRW}, \texttt{CSRRS},
+\texttt{CSRRC} y sus variantes inmediatas) también se ejecutan en la etapa
+WB, utilizando el multiplexor de escritura para seleccionar el dato leído
+del CSR como resultado hacia el banco de registros.
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=\textwidth]{figures/diagrams/datapath_pipeline.pdf}
+%   \caption{Diagrama de bloques de la microarquitectura segmentada
+%            RV32IM de cinco etapas. Se muestran los registros
+%            interetapa (IF/ID, ID/EX, EX/MEM, MEM/WB), la unidad
+%            de detección de riesgos, la unidad de adelantamiento
+%            y las señales de control de flujo (stall, flush).}
+%   \label{fig:datapath_pipeline}
+% \end{figure}
+
+
+%% ─────────────────────────────────────────────────────────────
+%% 4.4  INFRAESTRUCTURA DE MEDICIÓN Y VISUALIZACIÓN
+%% ─────────────────────────────────────────────────────────────
+%% Por qué existe esta sección:
+%%   Los módulos perf_counter, uart_tx y seven_segment son parte
+%%   del Objetivo 4 (módulo de visualización) y del protocolo
+%%   experimental (Objetivo 3). Se describen aquí, no en el
+%%   capítulo de verificación.
+%% ─────────────────────────────────────────────────────────────
+\section{Infraestructura de medición y visualización}
+\label{sec:medicion_visualizacion}
+
+
+%% 4.4.1 — Contadores de rendimiento
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   El módulo perf_counter.sv es un observador pasivo: recibe
+%%   señales del camino de datos pero no tiene salidas que
+%%   retroalimenten al procesador. Esta separación es la garantía
+%%   de que los contadores no modifican el camino crítico ni
+%%   el comportamiento de ninguna de las dos microarquitecturas
+%%   (ADR-024).
+%%
+%%   Dos contadores de 32 bits con saturación (no wrap-around):
+%%   - cycle_count: se incrementa en cada ciclo donde el
+%%     procesador no está en reset y no está congelado.
+%%   - instr_retired: se incrementa cuando una instrucción válida
+%%     retira en WB.
+%%     - En el monociclo: condición = (divbusy = 0) AND (rstn = 1).
+%%     - En el pipeline: condición = (valid_wb = 1), donde valid_wb
+%%       se propaga desde el campo de instrucción del registro MEMWB.
+%%       Una burbuja canónica (0x00000013) en WB no activa valid_wb.
+%%       (¿O sí? Aquí debes verificar tu implementación concreta).
+%%
+%%   Para el pipeline: dos contadores adicionales:
+%%   - stall_count: ciclos en que pcwrite_n está inhibido (hazard
+%%     de datos).
+%%   - flush_count: instrucciones eliminadas por flush de control.
+%%   Estos permiten descomponer el CPI:
+%%   CPI = (cycle_count) / (instr_retired)
+%%       = 1 + (stall_count + flush_count) / instr_retired
+%%
+%%   Señal program_done: se activa cuando dmwr=1 AND
+%%   alures=TOHOST_ADDR (0x80001000 por defecto). Al activarse,
+%%   los contadores se congelan y el módulo UART transmite los
+%%   valores serializados.
+%%
+%%   Constraint SDC: la lógica de perf_counter y uart_tx está
+%%   marcada como false_path para el Timing Analyzer. Esto evita
+%%   que la cadena del divisor de baud rate de UART (contador de
+%%   434 ciclos) aparezca como el camino crítico del procesador.
+%%
+%%   Fuentes RTL: rtl/shared/perf_counter.sv
+%%   Fuentes ADR: ADR-024
+%% ─────────────────────────────────────────────────────────────
+\subsection{Contadores de rendimiento}
+\label{subsec:perf_counters}
+
+El módulo \texttt{perf\_counters} proporciona los contadores de desempeño
+embebidos que permiten medir el CPI efectivo y el \textit{throughput} de ambas
+microarquitecturas sin modificar su camino de datos. El diseño sigue el
+principio de observador pasivo establecido en el~ADR-024: el módulo recibe
+señales del procesador pero no produce ninguna salida que retroalimente el
+camino de datos, lo que garantiza que la instrumentación no altera el
+comportamiento medido ni afecta la frecuencia máxima de síntesis.
+
+El módulo implementa dos contadores de \SI{64}{\bit} con saturación
+implícita, que se incrementan en cada flanco de subida del reloj mientras la
+señal \texttt{rst\_n} permanece inactiva. El contador \texttt{cycle\_count}
+se incrementa en todos los ciclos, mientras que \texttt{instr\_retired} se
+incrementa únicamente cuando la señal interna \texttt{instr\_retired\_en} está
+activa. La lógica de habilitación se selecciona mediante un bloque
+\texttt{generate} controlado por el parámetro de elaboración
+\texttt{PIPELINE\_MODE}:
+
+\begin{itemize}
+  \item \texttt{PIPELINE\_MODE = 0} (monociclo): la habilitación es
+    \texttt{$\sim$div\_busy}, de modo que cada ciclo en que la ALU no está
+    ocupada en una división se cuenta como una instrucción retirada. Esta
+    condición es equivalente a contar todos los ciclos excepto aquellos en que
+    el divisor multi-ciclo está activo, lo que corresponde con precisión al CPI
+    de~1.0 de la microarquitectura monociclo.
+  \item \texttt{PIPELINE\_MODE = 1} (segmentado): la habilitación proviene de
+    la señal \texttt{valid\_wb}, generada en el módulo superior
+    (\texttt{top\_pipeline}) mediante la condición
+    \texttt{(wb\_instruction != 32'h00000013) \&\& wb\_ru\_wr}. Es decir, se
+    cuenta una instrucción cuando la etapa~WB contiene una instrucción que no
+    es una burbuja canónica (\texttt{NOP}) y que además escribe un registro.
+    Esta condición excluye explícitamente las instrucciones que no modifican el
+    estado arquitectural (ramas no tomadas, almacenamientos y burbujas de
+    \textit{stall} o \textit{flush}).
+\end{itemize}
+
+La señal \texttt{program\_done} indica la finalización del programa de prueba.
+Se activa desde el módulo superior cuando el procesador escribe el valor~1 en
+la dirección \texttt{tohost} predefinida. Una vez activada, la señal
+\texttt{program\_done\_synced} se mantiene en~1 mediante una compuerta OR
+realimentada, proporcionando un flanco estable para la captura mediante
+SignalTap~II en la FPGA o para la lectura por cocotb en simulación.
+
+La elección de \SI{64}{\bit} para los contadores responde a que la ejecución
+de CoreMark con \texttt{ITERATIONS=2000} sobre la FPGA genera
+aproximadamente~\num{100} millones de ciclos. Un contador de \SI{32}{\bit}
+($2^{32} \approx 4{,}3\times10^{9}$) sería suficiente, pero la extensión
+a~\SI{64}{\bit} elimina cualquier riesgo de desbordamiento en ejecuciones
+prolongadas o en futuras iteraciones del diseño con mayores profundidades de
+programa~\cite{Heinz2019Catalog}. El costo en recursos de la FPGA es mínimo,
+pues cada contador de~\SI{64}{\bit} ocupa únicamente 64~flip-flops adicionales.
+
+El módulo no requiere restricciones especiales de temporización (\textit{false
+path}) porque su lógica combinacional se limita a un incrementador de
+\SI{64}{\bit} y una compuerta OR, cuya profundidad es despreciable frente al
+camino crítico del procesador. La verificación del módulo se realizó de forma
+conjunta con la simulación funcional de cada microarquitectura, confirmando que
+los valores reportados coinciden con el conteo manual de ciclos e instrucciones
+en los programas sintéticos de la~\cref{sec:benchmarks_programas}.
+
+
+%% 4.4.2 — Módulo de visualización (seven_segment)
+%% ─────────────────────────────────────────────────────────────
+%% Qué escribir:
+%%   Este módulo cubre el Objetivo 4 del proyecto: demostrar
+%%   visualmente el estado del pipeline ciclo a ciclo sobre el
+%%   hardware físico.
+%%
+%%   Describir qué muestra cada display de siete segmentos de
+%%   la DE1-SoC durante la ejecución. Esto depende de tu
+%%   implementación concreta --- completar con lo que realmente
+%%   muestra seven_segment.sv. Posibles candidatos:
+%%   - El opcode o mnemónico de la instrucción en cada etapa.
+%%   - El PC actual.
+%%   - El estado de las señales stall y flush.
+%%   - Valores de ciclos o instrucciones retiradas.
+%%
+%%   Mencionar que el módulo se verificó en hardware ejecutando
+%%   al menos un programa de prueba sobre la FPGA física
+%%   (requisito del Objetivo 4).
+%%
+%%   Fuentes RTL: rtl/shared/seven_segment.sv
+%% ─────────────────────────────────────────────────────────────
+\subsection{Módulo de visualización}
+\label{subsec:visualizacion}
+
+% TODO: redactar aquí
+% COMPLETAR: describir qué muestra cada display con datos reales
+%            de tu implementación de seven_segment.sv
+
+
+%% ─────────────────────────────────────────────────────────────
+%% 4.5  RESUMEN DE LA ORGANIZACIÓN RTL
+%% ─────────────────────────────────────────────────────────────
+%% Cierre del capítulo. Proporciona al lector una vista de pájaro
+%% de todos los módulos y sus dependencias antes de pasar al
+%% capítulo de verificación.
+%% ─────────────────────────────────────────────────────────────
+\section{Organización del RTL}
+\label{sec:organizacion_rtl}
+
+El repositorio del proyecto organiza el código RTL en tres directorios
+diferenciados por su grado de reutilización entre microarquitecturas. La
+\cref{tab:modulos_rtl} presenta el inventario completo de todos los módulos
+SystemVerilog implementados, indicando su ubicación, el módulo superior que los
+instancia y una referencia a la subsección de este capítulo donde se describen.
+
+\input{tables/tab_modules.tex}
+
+El diseño del RTL sigue varias decisiones que afectan a la
+totalidad de los módulos. La primera es el estilo de codificación SystemVerilog
+establecido en el~ADR-010: todos los bloques secuenciales utilizan
+\texttt{always\_ff} con sensibilidad al flanco de subida del reloj, todos los
+bloques combinacionales utilizan \texttt{always\_comb} y las señales se declaran
+con el tipo \texttt{logic}, evitando el uso de \texttt{reg} y \texttt{wire}
+heredados de Verilog. Las constantes locales se definen mediante
+\texttt{localparam} dentro de cada módulo, y ninguna descripción combinacional
+produce latches inferidos, ya que todos los \texttt{always\_comb} cubren todas
+las combinaciones de entrada en sus estructuras \texttt{case} o
+\texttt{if-else}.
+
+La segunda decisión transversal es el uso de una arquitectura de memoria
+Harvard con buses de instrucciones y datos separados (ADR-001). Esta
+separación elimina los riesgos estructurales entre las etapas de búsqueda y
+acceso a memoria en el pipeline, y es transparente para el programador, ya que
+ambas memorias se cargan desde el mismo archivo \texttt{program.mem} mediante
+las macros de inicialización definidas en \texttt{mem\_config.vh}. La memoria
+de instrucciones del monociclo utiliza lectura combinacional (ADR-011) porque
+el ciclo único puede tolerar el retardo de la lógica de LUTs; la del pipeline,
+en cambio, utiliza lectura síncrona que permite la inferencia de bloques M10K
+dedicados, reduciendo el uso de ALMs.
+
+La tercera decisión es la separación estricta entre módulos compartidos y
+específicos de cada microarquitectura, siguiendo el límite definido en
+el~ADR-004. Los siete módulos del directorio \texttt{shared/} se instancian sin
+modificación en ambas implementaciones. Esta separación es un requisito
+metodológico del protocolo experimental: cualquier diferencia de rendimiento
+entre el monociclo y el pipeline debe atribuirse exclusivamente a la
+microarquitectura, no a variaciones en los componentes secundarios.
+
+El historial completo de decisiones de diseño, con la justificación de cada
+alternativa considerada y descartada, se documenta en el apéndice de registros
+de decisión arquitectural (\cref{app:adrs}).
