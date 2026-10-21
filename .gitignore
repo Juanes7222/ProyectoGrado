@@ -85,3 +85,4 @@ dist/
 /opencode.json
 /.opencode/
 context/
+instructions.md
