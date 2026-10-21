@@ -1,0 +1,49 @@
+\begin{table}[htbp]
+\centering
+\caption{Organización de la suite de verificación. Se indican el módulo de
+         prueba, las arquitecturas sobre las que se ejecuta, el número de
+         pruebas y el propósito de verificación.}
+\label{tab:suite_tests}
+\small
+\begin{tabular}{l c c p{5.5cm}}
+\toprule
+\textbf{Módulo} & \textbf{Arq.} & \textbf{Tests} & \textbf{Propósito} \\
+\midrule
+\multicolumn{4}{l}{\textbf{Pruebas de conformidad ISA}} \\
+\cmidrule(r){1-4}
+\texttt{test\_rv32i.py} & Mono & 37 & Suite oficial \texttt{rv32ui}: conjunto base entero \\
+\texttt{test\_rv32m.py} & Mono &  8 & Suite oficial \texttt{rv32um}: extensión M \\
+\texttt{test\_rv32mi.py} & Mono & 15 & Suite oficial \texttt{rv32mi}: modo máquina (7~PASS, 8~XFAIL) \\
+\texttt{test\_pipeline\_rv32i.py} & Pipe & 37 & Mismas 37~pruebas \texttt{rv32ui} sobre el pipeline \\
+\texttt{test\_pipeline\_rv32m.py} & Pipe &  8 & Mismas 8~pruebas \texttt{rv32um} sobre el pipeline \\
+\texttt{test\_pipeline\_rv32mi.py} & Pipe & 15 & Mismas 15~pruebas \texttt{rv32mi} sobre el pipeline \\
+\midrule
+\multicolumn{4}{l}{\textbf{Pruebas a nivel de instrucción}} \\
+\cmidrule(r){1-4}
+\texttt{test\_alu\_rv32i.py} & Ambas & 27 & Operaciones ALU con operandos límite \\
+\texttt{test\_branch.py} & Ambas & 20 & Saltos condicionales e incondicionales \\
+\texttt{test\_model\_vs\_dut.py} & Ambas &  4 & Comparación diferencial modelo Python vs DUT \\
+\midrule
+\multicolumn{4}{l}{\textbf{Pruebas específicas del pipeline}} \\
+\cmidrule(r){1-4}
+\texttt{test\_pipeline\_smoke.py} & Pipe &  4 & Integración básica: ciclo de 5~etapas \\
+\texttt{test\_pipeline\_hazards.py} & Pipe &  7 & \textit{Forwarding} y parada \textit{load-use} \\
+\texttt{test\_pipeline\_control.py} & Pipe &  4 & \textit{Flush} por ramas y saltos \\
+\texttt{test\_pipeline\_cpi.py} & Pipe &  4 & Verificación de contadores de rendimiento \\
+\midrule
+\multicolumn{4}{l}{\textbf{Prueba específica del monociclo}} \\
+\cmidrule(r){1-4}
+\texttt{test\_cpi\_one.py} & Mono & 45 & Invariante CPI~=~1 sobre 37~rv32ui~+~8~rv32um \\
+\midrule
+\multicolumn{4}{l}{\textbf{Total por arquitectura (excluyendo depuración)}} \\
+\cmidrule(r){1-4}
+& \textbf{Mono} & 156 & 37~+~8~+~15~+~27~+~20~+~4~+~45 \\
+& \textbf{Pipe} &  79 & 37~+~8~+~15~+~4~+~7~+~4~+~4 \\
+\midrule
+\multicolumn{4}{l}{\textbf{Pruebas complementarias (ambas arq.)}} \\
+\cmidrule(r){1-4}
+\texttt{test\_coremark\_smoke.py} & Ambas & 1 & \textit{Smoke test} con CoreMark (2000~ciclos) \\
+\texttt{test\_validation.py} & Ambas & 1 & Validación con volcado CSV de contadores \\
+\bottomrule
+\end{tabular}
+\end{table}
