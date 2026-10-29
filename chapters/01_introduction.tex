@@ -1,9 +1,9 @@
 \chapter{Introducción}
 \label{chap:introduccion}
 
-La literatura recoge diversas implementaciones de procesadores RISC-V RV32I y RV32IM en FPGA, tanto con una organización monociclo como con pipelines de cinco etapas. En estos trabajos se reportan resultados de frecuencia máxima, CPI y rendimiento para diferentes programas de prueba. Sin embargo, muchos evalúan una sola microarquitectura o utilizan plataformas y metodologías distintas, lo que dificulta establecer una comparación directa entre ambas alternativas. En particular, resulta necesario contar con evidencia experimental que permita comparar un procesador RV32IM monociclo y su versión segmentada, implementados sobre la misma FPGA y bajo condiciones de evaluación equivalentes.
+La literatura recoge diversas implementaciones de procesadores RISC-V RV32I y RV32IM en FPGA, tanto con una organización monociclo como con pipelines de cinco etapas. En estos trabajos se reportan resultados de frecuencia máxima, ciclos por instrucción (CPI) y rendimiento para diferentes programas de prueba. Sin embargo, muchos evalúan una sola microarquitectura o utilizan plataformas y metodologías distintas, lo que dificulta establecer una comparación directa entre ambas alternativas. En particular, resulta necesario contar con evidencia experimental que permita comparar un procesador RV32IM monociclo y su versión segmentada, implementados sobre la misma FPGA y bajo condiciones de evaluación equivalentes.
 
-Este proyecto aborda esa necesidad mediante el diseño e implementación, en SystemVerilog, de dos versiones de un procesador RISC-V RV32IM: una monociclo y otra con un pipeline de cinco etapas. Ambas se implementan sobre la tarjeta DE1-SoC y contemplan mecanismos para resolver riesgos de datos y de control. Además, se verifica su funcionamiento mediante suites de prueba estandarizadas y un modelo de referencia funcional. A partir de estas implementaciones, se realiza una comparación experimental que considera la frecuencia máxima, el CPI efectivo, el throughput, el rendimiento por MHz y el uso de recursos lógicos y bloques DSP de la FPGA.
+Este proyecto aborda esa necesidad mediante el diseño e implementación, en SystemVerilog, de dos versiones de un procesador RISC-V RV32IM: una monociclo y otra con un pipeline de cinco etapas. Ambas se implementan sobre la tarjeta DE1-SoC y contemplan mecanismos para resolver riesgos de datos y de control. Además, se verifica su funcionamiento mediante suites de prueba estandarizadas y un modelo de referencia funcional. A partir de estas implementaciones, se realiza una comparación experimental que considera la frecuencia máxima, el CPI efectivo, el desempeño y el uso de recursos lógicos y bloques DSP de la FPGA.
 
 \section{Planteamiento del problema}
 \label{sec:planteamiento}
@@ -17,14 +17,14 @@ En este trabajo, la comparación también debe considerar las características d
 Al revisar los trabajos relacionados, se identificaron tres limitaciones que dificultan aislar el efecto de la organización microarquitectural sobre el rendimiento y el uso de recursos:
 
 \begin{enumerate}
-  \item Evaluación de una sola microarquitectura por estudio. Cuando los resultados de diseños monociclo y segmentados proceden de trabajos distintos, las diferencias pueden deberse tanto a la microarquitectura como a las características particulares de cada procesador \cite{Goh2024UTHMRISCV,Wei2024NEORV32}.
+  \item Evaluación de una sola microarquitectura por estudio. Cuando los resultados de diseños monociclo y segmentados proceden de trabajos distintos, las diferencias pueden deberse tanto a la microarquitectura como a las características particulares de cada procesador \cite{Heinz2019Catalog,Wei2024NEORV32}.
 
   \item Uso de plataformas y herramientas de síntesis diferentes. Las características de las FPGA y las diferencias entre las herramientas y sus algoritmos de ubicación y encaminamiento pueden influir en la frecuencia máxima y en el uso de recursos, lo que dificulta atribuir las diferencias observadas exclusivamente a la microarquitectura \cite{Heinz2019Catalog}.
 
   \item Diferencias en los procedimientos de medición. Cuando los estudios utilizan programas de prueba distintos o reportan métricas de forma aislada, resulta difícil establecer una comparación directa entre sus resultados, especialmente si no se emplean criterios equivalentes para medir el CPI y la frecuencia de operación \cite{Yi2020CPI}.
 \end{enumerate}
 
-Estas limitaciones dificultan determinar, mediante los resultados publicados, cuánto rendimiento adicional puede obtenerse al segmentar un procesador y qué costo representa esa mejora en recursos de hardware. En la revisión bibliográfica realizada para este proyecto, no se identificaron estudios que compararan ambas variantes del mismo núcleo RV32IM sobre la FPGA Cyclone V integrada en la tarjeta DE1-SoC, una plataforma utilizada en actividades docentes de arquitectura de computadores \cite{terasicDE1SoC}. Esta ausencia de evidencia comparativa directa plantea la necesidad de evaluar las dos microarquitecturas sobre un mismo dispositivo, con condiciones de síntesis equivalentes y un procedimiento de medición común.
+Estas limitaciones dificultan determinar, mediante los resultados publicados, cuánto rendimiento adicional puede obtenerse al segmentar un procesador y qué costo representa esa mejora en recursos de hardware. En la revisión bibliográfica realizada para este proyecto, no se identificaron estudios que compararan ambas variantes del mismo núcleo RV32IM sobre la FPGA Cyclone V integrada en la tarjeta DE1-SoC, una plataforma utilizada en actividades docentes de arquitectura de computadores \cite{terasicDE1SoC}. El protocolo de búsqueda y los criterios de inclusión que sustentan esta afirmación se documentan en la~\cref{sec:protocolo_revision}. Esta ausencia de evidencia comparativa directa plantea la necesidad de evaluar las dos microarquitecturas sobre un mismo dispositivo, con condiciones de síntesis equivalentes y un procedimiento de medición común.
 
 \section{Pregunta de investigación}
 \label{sec:pregunta_investigacion}
@@ -34,8 +34,8 @@ los siguientes términos:
 
 \begin{quote}
 ¿La implementación de una microarquitectura RISC-V RV32IM segmentada en cinco etapas sobre FPGA
-mejora el rendimiento, en términos de throughput y frecuencia, frente a un procesador monociclo
-equivalente, manteniendo la corrección funcional?
+mejora el desempeño frente a un procesador monociclo equivalente, manteniendo la corrección
+funcional?
 \end{quote}
 
 % La pregunta se descompone en cuatro interrogantes específicos, cada uno
@@ -65,20 +65,20 @@ Determinar en qué medida la microarquitectura RISC-V RV32IM segmentada en cinco
 \subsection{Objetivos Específicos}
 \begin{enumerate}
 
-\item Desarrollar en SystemVerilog las microarquitecturas RV32IM monociclo y pipeline de cinco etapas con resolución de hazards de datos y control.
+\item Desarrollar en SystemVerilog las microarquitecturas RV32IM monociclo y pipeline de cinco etapas con resolución de riesgos de datos y control.
 
-\item Verificar la corrección funcional de ambas implementaciones mediante la suite riscv-tests y testbenches cocotb, cubriendo el conjunto RV32IM completo.
+\item Verificar la corrección funcional de ambas implementaciones mediante la suite \texttt{riscv-tests} \cite{RISCVFoundation2019} y bancos de pruebas en cocotb, cubriendo el conjunto RV32IM completo.
 
 \item Desarrollar un módulo de visualización de los estados internos del pipeline sobre la DE1-SoC como contribución al uso docente en el curso de arquitectura de computadores.
 
-\item Comparar experimentalmente ambas microarquitecturas midiendo frecuencia máxima, CPI efectivo, throughput y utilización de recursos sobre la DE1-SoC.
+\item Comparar experimentalmente ambas microarquitecturas midiendo frecuencia máxima, ciclos por instrucción (CPI) efectivo, desempeño (throughput) y utilización de recursos sobre la DE1-SoC.
 
 \end{enumerate}
 
 \section{Justificación}
 \label{sec:justificacion}
 
-Desde el punto de vista científico y tecnológico, este proyecto permitirá obtener resultados experimentales sobre las diferencias de rendimiento y uso de recursos entre un procesador monociclo y su equivalente segmentado. Al desarrollar ambas versiones del mismo núcleo, verificar su funcionamiento con la misma suite de pruebas y utilizar las mismas restricciones de síntesis sobre un único dispositivo, se reducen las diferencias debidas a factores externos a la microarquitectura. De esta manera, los resultados permitirán analizar con mayor precisión las ventajas y limitaciones de cada alternativa, en relación con los trabajos revisados que evalúan procesadores sobre plataformas y bajo condiciones diferentes \cite{Heinz2019Catalog,Wei2024NEORV32}.
+Desde el punto de vista científico y tecnológico, este proyecto permitirá obtener resultados experimentales sobre las diferencias de rendimiento y uso de recursos entre un procesador monociclo y su equivalente segmentado. Al desarrollar ambas versiones del mismo núcleo, verificar su funcionamiento con la misma suite de pruebas y utilizar las mismas restricciones de síntesis sobre un único dispositivo, se reducen las diferencias debidas a factores externos a la microarquitectura. De esta manera, los resultados permitirán determinar en qué medida la segmentación modifica el desempeño y a qué costo en recursos, en relación con los trabajos revisados que evalúan procesadores sobre plataformas y bajo condiciones diferentes \cite{Heinz2019Catalog,Wei2024NEORV32}.
 
 En el ámbito educativo, el desarrollo de un procesador RV32IM sobre la DE1-SoC permite trabajar con las restricciones reales de una FPGA, como la disponibilidad de lógica programable, memoria embebida, bloques DSP y márgenes de temporización. Además, el módulo de visualización de los estados internos del pipeline ofrecerá una herramienta para observar cómo avanzan las instrucciones por las distintas etapas y cómo actúan los mecanismos de resolución de riesgos. Esto puede facilitar la comprensión de conceptos de arquitectura de computadores mediante la observación del funcionamiento del procesador implementado en hardware reconfigurable.
 

@@ -1,7 +1,25 @@
 \chapter{Abstract}
 
-Pipelining is the predominant microarchitectural technique for increasing processor throughput in RISC designs by overlapping the execution of multiple instructions. Although the literature reports numerous implementations of RV32IM processors on FPGAs, both single-cycle and five-stage pipelined, existing studies typically evaluate only one microarchitecture or rely on heterogeneous platforms and measurement protocols, leaving a gap in directly comparable, reproducible empirical evidence that contrasts both variants of the same core under controlled conditions.
-This project addresses that gap by designing and implementing in SystemVerilog a RISC-V RV32IM processor in two microarchitectures, single-cycle and five-stage pipeline with data and control hazard resolution, on the Intel Cyclone V DE1-SoC FPGA. Functional correctness of both implementations is verified using the riscv-tests suite and cocotb-based testbenches covering the full RV32IM instruction set. Through homogeneous synthesis runs with Intel Quartus Prime and a unified measurement protocol, the two designs are experimentally compared across maximum operating frequency, effective CPI, throughput, and utilization of logic elements, memory blocks, and DSP blocks. An additional contribution is a pipeline state visualization module integrated into the same board, designed as a teaching aid for computer architecture courses.
-The pipelined microarchitecture is expected to achieve higher throughput than its single-cycle counterpart by sustaining a higher clock frequency, even accounting for the CPI penalty introduced by hazards. The results will provide quantitative, replicable evidence on the real design trade-offs between both microarchitectures on a mid-range FPGA platform widely used in educational settings.
+Pipelining is a widely used microarchitectural technique for increasing processor throughput by overlapping the 
+execution of multiple instructions. Although the literature reports several implementations of RISC-V processors on 
+FPGAs, direct comparisons between single-cycle and pipelined microarchitectures of the same processor under 
+equivalent implementation and evaluation conditions remain limited. This makes it difficult to determine how the 
+benefits and costs of each organization translate into actual performance on a specific FPGA platform.
 
-\textbf{Keywords:} RISC-V, RV32IM, pipeline, single-cycle, FPGA, DE1-SoC, SystemVerilog, hazards, functional verification, performance.
+This project aims to design and implement a RISC-V RV32IM processor using two microarchitectures, a single-cycle 
+organization and a five-stage pipeline with data and control hazard resolution, on the Intel Cyclone V FPGA 
+included in the DE1-SoC board. Both implementations are described in SystemVerilog and undergo functional 
+verification using the riscv-tests suite and cocotb-based testbenches. Their implementation and execution behavior 
+are evaluated under a common experimental methodology using Intel Quartus Prime. The comparison considers maximum 
+operating frequency, effective cycles per instruction (CPI), throughput, and FPGA resource utilization, including 
+adaptive logic modules, registers, memory blocks, and DSP blocks. Additionally, a pipeline state visualization 
+module is developed and integrated into the board as a teaching aid for computer architecture courses.
+
+The experimental results are used to analyze the trade-offs between both microarchitectures in terms of execution 
+performance and hardware resource utilization. In particular, the study examines whether the potential reduction in 
+clock period provided by pipelining compensates for the additional cycles introduced by pipeline hazards and the 
+resources required to implement the pipeline. The findings provide empirical evidence of the behavior of both 
+organizations on the same FPGA platform and help identify the conditions under which each microarchitecture offers 
+advantages.
+
+\textbf{Keywords:} RISC-V, RV32IM, pipelining, single-cycle processor, FPGA, DE1-SoC, SystemVerilog, hazard resolution, functional verification, performance.
