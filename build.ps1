@@ -1,28 +1,47 @@
 # Compila los diagramas de figures/diagrams/ que cambiaron y luego el
 # documento. Los diagramas son documentos standalone: cada .tex produce su
-# PDF y el capítulo lo incluye con \includegraphics. Los auxiliares de los
-# diagramas van a out_dir/diagrams/ para no ensuciar figures/diagrams/.
+# PDF y el capítulo lo incluye con \includegraphics.
+#
+# La búsqueda es recursiva, de modo que figures/diagrams/modulos/ puede
+# organizarse en subcarpetas (procesador, monociclo, segmentado, consola)
+# sin tocar este script. Los auxiliares de cada diagrama van a
+# out_dir/diagrams/ conservando la misma estructura de carpetas.
 #
 # Uso:  .\build.ps1
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$root = (Get-Location).Path
+$diagramsDir = Join-Path $root 'figures\diagrams'
 
-$tmp = 'out_dir/diagrams'
-New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+foreach ($tex in Get-ChildItem $diagramsDir -Recurse -Filter '*.tex') {
+    # Skip style files
+    if ($tex.Name -like 'estilo_*') { continue }
 
-foreach ($tex in Get-ChildItem 'figures/diagrams/*.tex') {
     $pdf = [IO.Path]::ChangeExtension($tex.FullName, 'pdf')
     if ((Test-Path $pdf) -and (Get-Item $pdf).LastWriteTime -gt $tex.LastWriteTime) {
         continue
     }
-    Write-Host "diagrama: $($tex.Name)"
-    & pdflatex -interaction=nonstopmode -halt-on-error "-output-directory=$tmp" $tex.FullName |
-        Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "pdflatex falló en $($tex.Name); revisa $tmp/$($tex.BaseName).log"
+
+    # Resolve relative path strictly under figures/diagrams
+    $relPath = [IO.Path]::GetRelativePath($diagramsDir, $tex.DirectoryName)
+    $tmp = [IO.Path]::GetFullPath((Join-Path $root "out_dir\diagrams\$relPath"))
+    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+
+    $displayRel = [IO.Path]::GetRelativePath($root, $tex.FullName).Replace('\', '/')
+    Write-Host "diagrama: $displayRel"
+
+    Push-Location $tex.DirectoryName
+    try {
+        # Execute pdflatex using fully normalized Windows paths
+        & pdflatex -interaction=nonstopmode -halt-on-error "-output-directory=$tmp" $tex.Name | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "pdflatex falló en $displayRel; revisa $tmp\$($tex.BaseName).log"
+        }
+    } finally {
+        Pop-Location
     }
-    Copy-Item "$tmp/$($tex.BaseName).pdf" $pdf -Force
+    Copy-Item (Join-Path $tmp "$($tex.BaseName).pdf") $pdf -Force
 }
 
 & latexmk -pdf -outdir=out_dir main.tex
