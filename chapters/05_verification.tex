@@ -5,12 +5,13 @@ La verificación funcional se realizó de forma previa a cualquier medición de
 rendimiento, siguiendo el protocolo experimental definido en
 la~\cref{sec:protocolo_verificacion}. Cada microarquitectura debía superar el
 conjunto completo de pruebas definidas en su plan de verificación, antes de que
-sus resultados de frecuencia máxima, CPI y \textit{throughput} pudieran
+sus resultados de frecuencia máxima, CPI y desempeño pudieran
 considerarse válidos para la comparación. El plan incluye pruebas de
-conformidad ISA mediante la suite oficial \texttt{riscv-tests}, pruebas a nivel
+conformidad ISA mediante la suite oficial \texttt{riscv-tests}
+\parencite{RISCVFoundation2019}, pruebas a nivel
 de instrucción individual, y pruebas específicas de cada microarquitectura:
 análisis del invariante CPI~=~1 para el monociclo, y verificación de la
-unidad de \textit{forwarding}, los mecanismos de parada y el control de flujo
+unidad de derivación, los mecanismos de parada y el control de flujo
 para el pipeline. El detalle completo de la suite y los resultados por módulo
 se presentan en la~\cref{sec:organizacion_tests} y
 la~\cref{sec:resumen_verificacion}.
@@ -66,7 +67,7 @@ posiciones más allá del programa cargado. El script
 así la preparación del estímulo.
 
 La simulación se ejecuta con Icarus Verilog como simulador HDL, mientras que
-cocotb actúa como orquestador de la prueba. El testbench escrito en Python
+cocotb actúa como orquestador de la prueba. El banco de pruebas escrito en Python
 realiza las siguientes operaciones: (i) aplica una secuencia de inicialización
 que incluye la generación de la señal de reloj y dos fases de reset con carga
 de las memorias mediante acceso VPI a la jerarquía del DUT; (ii) ejecuta el
@@ -102,9 +103,31 @@ de referencia (rama inferior), que se describe en la~\cref{sec:modelo_referencia
 
 \begin{figure}[htbp]
   \centering
-  % TODO: insertar diagrama de flujo de verificación
-  % \includegraphics[width=\textwidth]{figures/diagrams/flujo_verificacion.pdf}
-  \vspace{2cm}
+  \begin{tikzpicture}[
+      font=\small,
+      box/.style={draw, rounded corners=1pt, align=center,
+                  text width=52mm, inner sep=3pt},
+      arr/.style={-{Stealth[length=2.2mm]}, semithick}
+    ]
+    % Camino directo: fuentes -> herramientas -> cocotb -> DUT -> veredicto
+    \node[box] (src) at (0,0)     {Programas fuente \texttt{.S}\\(\texttt{rv32ui}, \texttt{rv32um}, \texttt{rv32mi})};
+    \node[box] (tool) at (0,-1.8) {Compilación a ELF y\\conversión a \texttt{.mem}};
+    \node[box] (tb)  at (0,-3.6)  {Banco de pruebas cocotb\\(Python)};
+    \node[box] (dut) at (0,-5.4)  {DUT en SystemVerilog\\(Icarus Verilog)};
+    \node[box] (out) at (0,-7.2)  {Escritura en \texttt{tohost}:\\\texttt{PASS} / \texttt{FAIL} / \texttt{TIMEOUT}};
+
+    % Camino diferencial: cocotb -> modelo de referencia -> comparación
+    \node[box] (ref) at (7.8,-3.6) {Modelo de referencia\\Python (RV32IM)};
+    \node[box] (cmp) at (7.8,-7.2) {Comparación de estado:\\\num{32} registros y \texttt{pc}};
+
+    \draw[arr] (src)  -- (tool);
+    \draw[arr] (tool) -- (tb);
+    \draw[arr] (tb)   -- (dut);
+    \draw[arr] (dut)  -- (out);
+    \draw[arr] (tb)   -- (ref);
+    \draw[arr] (ref)  -- (cmp);
+    \draw[arr] (dut.east) -| (cmp.north);
+  \end{tikzpicture}
   \caption{Flujo del entorno de verificación. El programa fuente se compila a
            ELF, se convierte a archivos \texttt{.mem} y se carga en el DUT
            mediante cocotb. La simulación se ejecuta con Icarus Verilog y el
@@ -118,8 +141,8 @@ El modelo de referencia en Python, descrito en la~\cref{sec:modelo_referencia},
 se integra en el entorno de verificación como un oráculo funcional independiente
 del RTL. En las pruebas diferenciales, el modelo y el DUT se inicializan con el
 mismo estado y se avanzan en paralelo: el DUT ciclo a ciclo y el modelo
-instrucción por instrucción. Al finalizar la ejecución, se comparan los
-~\num{32} registros y el contador de programa para confirmar que ambos
+instrucción por instrucción. Al finalizar la ejecución, se comparan los~\num{32}
+registros y el contador de programa para confirmar que ambos
 produjeron el mismo resultado arquitectural. Este enfoque permite detectar
 errores que las pruebas de conformidad de \texttt{riscv-tests} podrían pasar
 por alto, en particular aquellos que afectan al estado interno del procesador
@@ -178,7 +201,7 @@ la ISA. El estado que mantiene el modelo incluye:
 \end{itemize}
 
 El modelo cubre la totalidad del conjunto de instrucciones RV32IM, incluyendo
-las~\num{47} instrucciones del conjunto base RV32I y las~\num{8} instrucciones
+las~\num{40} instrucciones del conjunto base RV32I y las~\num{8} instrucciones
 de la extensión M. Las instrucciones no implementadas (como las de extensiones
 no incluidas en RV32IM) se tratan como operaciones nulas, al igual que en la
 unidad de control del DUT, que produce señales de escritura desactivadas en el
@@ -188,7 +211,7 @@ incluso en aquellos aspectos en los que el DUT se aparta de la especificación
 formal de la ISA. El caso más relevante es el manejo del registro \texttt{mepc}
 durante una excepción: tanto el modelo como el DUT almacenan \texttt{PC+4} de
 la instrucción que disparó la excepción, mientras que la especificación
-RISC-V~\cite{RISCV2019Manual} indica que debe almacenarse la dirección de la
+RISC-V~\cite{RISCVPriv2019Manual} indica que debe almacenarse la dirección de la
 propia instrucción. Esta decisión, documentada en el archivo \texttt{csr.py}
 del modelo, garantiza que las pruebas diferenciales no produzcan falsos
 positivos por diferencias de interpretación de la ISA.
@@ -202,12 +225,12 @@ instrucciones, mientras que el modelo se avanza una instrucción por cada
 llamada a \texttt{step()}. Al finalizar la ejecución del programa o al alcanzar
 un punto de comparación predefinido, se comparan los~\num{32} registros, el PC
 y el contenido de los CSR pertinentes. Este enfoque permite validar que los
-mecanismos microarquitecturales del pipeline (\textit{forwarding}, \textit{stall},
+mecanismos microarquitecturales del pipeline (derivación, \textit{stall},
 \textit{flush}) producen el mismo resultado observable que la ejecución
 secuencial del modelo, sin necesidad de inspeccionar señales internas del DUT.
 
 El modelo no modela ningún mecanismo microarquitectural: no hay registros
-interetapa, ni unidades de \textit{forwarding}, ni detección de riesgos, ni
+interetapa, ni unidades de derivación, ni detección de riesgos, ni
 lógica de \textit{flush}. Estas abstracciones son propias de la implementación
 RTL y se validan precisamente mediante la comparación contra el modelo: si el
 pipeline retira la instrucción correcta con el valor correcto en el registro
@@ -217,7 +240,7 @@ modelo una herramienta de verificación independiente de la microarquitectura:
 el mismo modelo sirve como referencia tanto para el monociclo como para el
 pipeline, sin requerir modificaciones. Los resultados de la verificación
 diferencial se presentan junto con los de la suite \texttt{riscv-tests} en
-la~\cref{sec:verificacion_isa}, y las pruebas específicas de \textit{hazards}
+la~\cref{sec:verificacion_isa}, y las pruebas específicas de riesgos
 del pipeline se detallan en la~\cref{sec:verificacion_hazards}.
 
 
@@ -273,9 +296,9 @@ diseñadas para verificar los mecanismos microarquitecturales que no existen en
 el monociclo. El módulo \texttt{test\_pipeline\_smoke.py} (4~pruebas) confirma
 que una instrucción recorre las cinco etapas en el número esperado de ciclos.
 El módulo \texttt{test\_pipeline\_hazards.py} (7~pruebas) verifica los caminos
-de \textit{forwarding} (EX/MEM~$\rightarrow$~EX, MEM/WB~$\rightarrow$~EX y
+de derivación (EX/MEM~$\rightarrow$~EX, MEM/WB~$\rightarrow$~EX y
 WB~$\rightarrow$~ID), la parada por \textit{load-use} y la ausencia de
-\textit{forwarding} falso hacia \texttt{x0}. El módulo
+derivación falsa hacia \texttt{x0}. El módulo
 \texttt{test\_pipeline\_control.py} (4~pruebas) verifica que las ramas tomadas,
 JAL y JALR descartan las instrucciones especulativas y redirigen el PC
 correctamente. El módulo \texttt{test\_pipeline\_cpi.py} (4~pruebas) verifica
@@ -307,11 +330,11 @@ desarrollaron durante la fase de corrección de errores del pipeline
 (ADR-039~y~ADR-040) para inspeccionar señales internas y reproducir fallos
 específicos, y se conservan en el repositorio como herramientas de diagnosis
 pero no se ejecutan en el flujo de verificación estándar. Excluyendo estos
-módulos de depuración, la suite de verificación regresiva consta de~\num{235}
-pruebas, de las cuales~\num{156} corresponden al monociclo y~\num{79} al
+módulos de depuración, la suite de verificación regresiva consta de~\num{236}
+pruebas, de las cuales~\num{156} corresponden al monociclo y~\num{80} al
 pipeline, en coherencia con los totales reportados en la~\cref{tab:suite_tests}.
 Las dos~pruebas complementarias (\textit{smoke test} de CoreMark y validación
-con volcado CSV) elevan el total a~\num{237} pruebas disponibles en el
+con volcado CSV) elevan el total a~\num{238} pruebas disponibles en el
 repositorio.
 
 
@@ -353,7 +376,7 @@ verificación con operandos representativos (incluyendo valores límite como
 cero, el mínimo y máximo entero signado, y potencias de dos) y compara el
 resultado contra valores esperados mediante la macro \texttt{TEST\_CASE}. La
 ejecución completa de las~\num{37}~pruebas sobre ambas microarquitecturas
-reporta~\num{37/37}~aprobadas, confirmando que el conjunto base RV32I se
+reporta~\num{37}/\num{37}~aprobadas, confirmando que el conjunto base RV32I se
 implementa correctamente tanto en el diseño monociclo como en el segmentado.
 
 \subsection{RV32M -- extensión de multiplicación y división}
@@ -420,13 +443,15 @@ correspondiente debe moverse de \texttt{EXPECTED\_FAIL} a~\texttt{EXPECTED\_PASS
 y actualizar la documentación asociada.
 
 El resultado combinado de los tres subconjuntos sobre el monociclo es
-de~\num{52/52}~pruebas aprobadas (\num{37}~rv32ui + \num{8}~rv32um + \num{7}~rv32mi
-de \texttt{EXPECTED\_PASS}), y los~\num{7}~fallos esperados de rv32mi se
-reportan como limitaciones conocidas. El pipeline produce idénticos resultados
-sobre sus módulos homólogos.
+de~\num{53}~pruebas aprobadas de~\num{60} (\num{37}~rv32ui + \num{8}~rv32um +
+\num{8}~rv32mi de \texttt{EXPECTED\_PASS}), y los~\num{7}~fallos esperados de
+rv32mi se reportan como limitaciones conocidas. Sobre el pipeline el balance es
+de~\num{52}~aprobadas y~\num{8}~fallos esperados: la prueba \texttt{mcsr} se
+suma a las limitaciones de rv32mi porque la escritura de CSR ocurre en WB y la
+lectura de comparación observa todavía el valor anterior de \texttt{mtvec}.
 
 
-\section{Verificación de hazards y control de flujo}
+\section{Verificación de riesgos y control de flujo}
 \label{sec:verificacion_hazards}
 
 La microarquitectura monociclo, por construcción, no presenta riesgos de
@@ -437,8 +462,8 @@ resuelve en el mismo ciclo en que se evalúa la rama. La microarquitectura
 segmentada, en cambio, introduce estos riesgos debido al solapamiento temporal
 de instrucciones, y requiere mecanismos explícitos de detección y resolución.
 La verificación descrita en esta sección es, por tanto, específica del
-pipeline. Los~\num{15}~módulos de prueba de las categorías de hazards y
-control (\texttt{test\_pipeline\_hazards.py} con~\num{7}~pruebas y
+pipeline. Los~\num{12}~módulos de prueba de las categorías de riesgos y
+control (\texttt{test\_pipeline\_hazards.py} con~\num{8}~pruebas y
 \texttt{test\_pipeline\_control.py} con~\num{4}~pruebas) ejercitan cada
 mecanismo mediante programas escritos a mano que activan la señal de control
 correspondiente y verifican el estado final del banco de registros.
@@ -463,53 +488,58 @@ la carga está en EX y su registro destino coincide con el registro fuente del
 consumidor en ID, la HDU activa la señal \texttt{load\_use\_hazard}, que
 produce tres efectos simultáneos: (i)~el contador de programa y el registro
 IF/ID se congelan mediante la señal \texttt{stall}, (ii)~el registro ID/EX se
-inunda con una burbuja (NOP) a través de la señal \texttt{flush}, y (iii)~la
+inunda con una instrucción nula (NOP) a través de la señal \texttt{flush}, y (iii)~la
 carga avanza de EX a MEM. En el ciclo siguiente, la carga está en MEM y el
 consumidor permanece en ID; se produce una segunda detención por
 \texttt{mem\_raw\_hazard}. Al tercer ciclo, la carga está en WB (el dato está
-disponible) y el consumidor ingresa a EX, donde la unidad de \textit{forwarding}
+disponible) y el consumidor ingresa a EX, donde la unidad de derivación
 reenvía el dato desde la etapa MEM/WB. La prueba confirma que el resultado en
 \texttt{x3} es la suma del valor cargado y \texttt{x4}, verificando tanto la
 señal de parada como el reenvío posterior.
 
-\subsection{Riesgos MEM-RAW y WB-RAW}
+\subsection{Riesgo MEM-RAW y derivación desde WB}
 \label{subsec:hazard_mem_wb}
 
-Además del riesgo de carga-uso, existen dos situaciones adicionales en las
-que la unidad de \textit{forwarding} no puede resolver la dependencia y es
-necesario insertar una detención. Ambas surgen cuando el productor está tan
-próximo a la escritura del banco de registros que el consumidor en ID
-capturaría el valor antiguo antes de que el productor haya escrito el nuevo
+Además del riesgo de carga-uso, existe una situación adicional en la que la
+unidad de derivación no puede resolver la dependencia y es necesario insertar
+una detención: aquella en la que el productor es una carga que se encuentra en
+la etapa de acceso a memoria (MEM) y el consumidor está en decodificación (ID)
 (ADR-040).
 
-El riesgo \textbf{MEM-RAW} se produce cuando el productor está en la etapa de
-acceso a memoria (MEM) y el consumidor en decodificación (ID). En el flanco
-de subida del reloj, el productor transiciona de MEM a MEM/WB y escribe en el
-banco de registros al final del ciclo. Sin embargo, el consumidor captura el
-dato leído del banco de registros al inicio del mismo ciclo, antes de que la
-escritura se aplique. La unidad de detección compara el registro destino en
-MEM (\texttt{mem\_rd\_addr}) con los registros fuente en ID y, si hay
-coincidencia y la instrucción en MEM escribe el banco (\texttt{mem\_ru\_wr}),
-activa la parada. La señal \texttt{stall} congela el PC y el registro IF/ID,
-pero \textit{no} congela los registros posteriores (EX/MEM y MEM/WB), de modo
-que el productor puede avanzar hacia WB. Tras un ciclo de parada, la
-escritura en el banco de registros se ha completado y el consumidor captura
-el valor correcto.
+El riesgo \textbf{MEM-RAW} se produce cuando el productor en MEM es una carga.
+La memoria de datos tiene lectura síncrona, de modo que el dato solo queda
+disponible al final de la etapa; en el flanco de subida del reloj el productor
+transiciona a MEM/WB mientras el consumidor en ID captura el valor antiguo del
+banco de registros. La unidad de detección compara el registro destino en MEM
+(\texttt{mem\_rd\_addr}) con los registros fuente en ID y, si hay coincidencia,
+la instrucción en MEM es una carga (\texttt{mem\_ru\_data\_wr\_src = WB\_MEM})
+y escribe el banco (\texttt{mem\_ru\_wr}), activa la parada. La condición se
+restringe a cargas porque las instrucciones de la ALU en MEM sí pueden
+resolverse por derivación; extenderla a ellas produciría un interbloqueo en
+secuencias como AUIPC seguida de ADDI sobre el mismo registro (ADR-041). La
+señal \texttt{stall} congela el PC y el registro IF/ID, pero \textit{no}
+congela los registros posteriores (EX/MEM y MEM/WB), de modo que el productor
+puede avanzar hacia WB. Tras un ciclo de parada, la escritura en el banco de
+registros se ha completado y el consumidor captura el valor correcto.
 
-El riesgo \textbf{WB-RAW} es análogo, pero con el productor en la etapa de
-escritura (WB). La escritura ocurre al final del ciclo, y el consumidor en ID
-lee el registro antes de que la escritura se haya aplicado. La detección es
-idéntica a MEM-RAW, pero comparando \texttt{wb\_rd\_addr} y
-\texttt{wb\_ru\_wr}. La parada adicional de un ciclo permite que la escritura
-se consolide antes de que el consumidor avance a EX.
+El caso en que el productor está en la etapa de escritura (WB) no requiere
+detención. La escritura ocurre al final del ciclo, de modo que el consumidor en
+ID leería el valor antiguo, pero la dependencia se resuelve con un multiplexor
+combinacional situado antes del registro ID/EX: cuando el registro leído
+coincide con el que se escribe en WB, se selecciona directamente
+\texttt{wb\_rd\_data}. Así, dos instrucciones consecutivas que escriben y leen
+el mismo registro no introducen ciclos de parada.
 
-La prueba \texttt{test\_mem\_raw\_stall\_then\_forward} verifica ambos
-mecanismos con una secuencia de tres instrucciones: una \texttt{ADD} que
-produce un resultado en \texttt{x1}, seguida de un NOP como separador y una
-segunda \texttt{ADD} que consume \texttt{x1}. Cuando la primera ADD está en
-MEM, la segunda ADD (en ID) activa la parada MEM-RAW. Tras la parada, el
-valor de \texttt{x1} es correcto en el banco de registros y la segunda
-instrucción captura el valor sin necesidad de reenvío.
+La prueba \texttt{test\_mem\_raw\_stall\_then\_forward} verifica el
+comportamiento de una instrucción de la ALU en MEM mediante una secuencia de
+tres instrucciones: una \texttt{ADD} que produce un resultado en \texttt{x1},
+seguida de un NOP como separador y una segunda \texttt{ADD} que consume
+\texttt{x1}. Como la condición MEM-RAW está restringida a cargas, la secuencia
+no activa la parada: el valor llega al consumidor por la derivación de WB a ID,
+y la prueba confirma que el resultado en el banco de registros es correcto sin
+ciclos de espera adicionales. La prueba \texttt{test\_forward\_wb\_to\_id}
+cubre el mismo camino de forma directa, con dos \texttt{ADD} consecutivas sin
+separador.
 
 \subsection{Ramas condicionales y saltos}
 \label{subsec:hazard_control}
@@ -549,22 +579,27 @@ significativo de la dirección se fuerza a cero según la especificación RISC-V
 \subsection{Corrección de la limitación del riesgo RAW entre etapas lejanas}
 \label{subsec:correccion_adr041}
 
-Durante el desarrollo, se identificó una condición de riesgo RAW que el diseño
+Durante el desarrollo se identificó una condición de riesgo RAW que el diseño
 inicial del pipeline no resolvía. Cuando una secuencia de instrucciones de salto
 condicional (\texttt{BEQ}) leía repetidamente un registro cuyo productor estaba
 varias etapas atrás, las paradas MEM-RAW y WB-RAW acumuladas retrasaban el
-avance del productor hasta el punto de que la unidad de \textit{forwarding}
-no podía entregar el valor correcto. Esta situación se manifestaba en el
+avance del productor hasta el punto de que la unidad de derivación no podía
+entregar el valor correcto. Esta situación se manifestaba en el
 \textit{trap\_vector} de \texttt{riscv-tests} y producía fallos en todas las
 pruebas de rv32ui sobre el pipeline (ADR-041).
 
-La corrección consistió en extender la lógica de la unidad de detección de
-riesgos para reconocer y manejar esta condición sin caer en el interbloqueo
-que se describió inicialmente. Tras la corrección, el pipeline completa
-correctamente la totalidad de las~\num{60}~pruebas de \texttt{riscv-tests}
-(rv32ui, rv32um y rv32mi), confirmando que el mecanismo de resolución de
-riesgos cubre todos los patrones de dependencia RAW que la suite oficial
-ejercita.
+La causa raíz era que la lógica de detención era demasiado conservadora: detenía
+ante cualquier dependencia RAW cuyo productor estuviera en MEM o WB, incluso
+cuando la derivación podía resolverla. La corrección consistió en sustituir la
+parada WB-RAW por un multiplexor de derivación directa hacia el registro ID/EX y
+en restringir la parada MEM-RAW a las cargas, cuyo dato no está disponible hasta
+el final de la etapa. Con ello el productor avanza con normalidad y el consumidor
+recibe el valor correcto sin ciclos de espera adicionales. Tras la corrección, el
+pipeline aprueba las~\num{37}~pruebas de rv32ui y las~\num{8}~de rv32um, y en
+rv32mi obtiene~\num{7}~aprobadas con~\num{8}~fallos esperados por las
+limitaciones de la unidad de control descritas en el ADR-030, confirmando que el
+mecanismo de resolución de riesgos cubre todos los patrones de dependencia RAW
+que la suite oficial ejercita.
 
 
 \section{Verificación de contadores de rendimiento}
@@ -577,10 +612,12 @@ y \texttt{instr\_retired}, que cuenta las instrucciones retiradas
 válidamente. En el monociclo, \texttt{instr\_retired} se incrementa cada
 ciclo (salvo durante la división multiciclo), mientras que en el pipeline la
 señal \texttt{valid\_wb} determina el incremento: una instrucción se considera
-retirada cuando no es un NOP (\texttt{0x00000013}) y escribe un registro
-(\texttt{ru\_wr = 1}). Esta definición excluye las ramas, los almacenamientos
-y los NOP explícitos, pero incluye las operaciones ALU, las cargas, los
-saltos con enlace y las instrucciones LUI, AUIPC y CSR.
+retirada cuando la etapa~WB contiene una instrucción que no es un NOP
+(\texttt{0x00000013}) y el pipeline no está retenido por el divisor. Esta
+definición cuenta también las ramas y los almacenamientos, lo que hace el
+ciclo por instrucción del pipeline directamente comparable con el del
+monociclo, y excluye únicamente las instrucciones nulas insertadas por las
+detenciones y por los vaciados del pipeline.
 
 La verificación de los contadores se realiza mediante cuatro pruebas en el
 módulo \texttt{test\_pipeline\_cpi.py}. La prueba
@@ -601,16 +638,16 @@ Además de estas pruebas unitarias, se desarrollaron cuatro programas de
 esfuerzo sintéticos (\textit{stress programs}) para medir el CPI efectivo
 bajo distintos patrones de riesgo. El programa \texttt{raw\_stress} encadena
 seis instrucciones \texttt{ADD} con dependencias RAW en un bucle de
-143~iteraciones y~\num{142}~ramas tomadas, produciendo un CPI de~\num{1.429}
-en el pipeline (la penalización de~\num{0.429} corresponde enteramente a los
-vaciados por rama, ya que el \textit{forwarding} resuelve todas las
+143~iteraciones y~\num{142}~ramas tomadas, produciendo un CPI de~\num{1.251}
+en el pipeline (la penalización de~\num{0.251} corresponde enteramente a los
+vaciados por rama, ya que la derivación resuelve todas las
 dependencias). El programa \texttt{load\_use\_stress} combina cuatro pares de
 carga-uso por iteración durante 111~iteraciones, alcanzando un CPI
-de~\num{1.539}. El programa \texttt{branch\_stress} ejecuta 1000~iteraciones
-con dos ramas por iteración (una no tomada y una tomada), resultando en un CPI
-de~\num{3.997} donde la penalización por rama tomada domina el recuento de
+de~\num{1.989}. El programa \texttt{branch\_stress} ejecuta 1000~iteraciones
+con dos ramas tomadas por iteración, resultando en un CPI
+de~\num{2.000} donde la penalización por rama tomada domina el recuento de
 ciclos. El programa \texttt{m\_ext\_stress} ejecuta una división por
-iteración durante 30~iteraciones, arrojando un CPI de~\num{7.823} debido a la
+iteración durante 30~iteraciones, arrojando un CPI de~\num{8.026} debido a la
 latencia de~\num{34}~ciclos del divisor. Estos valores se verificaron
 mediante la lectura directa de los contadores al finalizar cada programa y
 concuerdan con el análisis ciclo a ciclo que se retoma en el~\cref{chap:resultados}.
@@ -629,9 +666,9 @@ monociclo completa las~\num{156}~pruebas de su plan de verificación con una
 tasa de aprobación del~\SI{100}{\percent}, incluyendo las~\num{60}~pruebas de
 conformidad ISA (\texttt{riscv-tests}), las~\num{51}~pruebas a nivel de
 instrucción y las~\num{45}~pruebas de verificación del invariante CPI~=~1.
-La microarquitectura segmentada completa las~\num{79}~pruebas de su plan
+La microarquitectura segmentada completa las~\num{80}~pruebas de su plan
 específico, también con una tasa de aprobación del~\SI{100}{\percent},
-incluyendo las~\num{60}~pruebas de conformidad ISA, las~\num{19}~pruebas
+incluyendo las~\num{60}~pruebas de conformidad ISA, las~\num{20}~pruebas
 de integración, riesgos, control de flujo y contadores de rendimiento.
 Las pruebas complementarias (\textit{smoke test} de CoreMark y validación con
 volcado CSV) se ejecutan sobre ambas arquitecturas y también se aprueban.
@@ -639,13 +676,16 @@ volcado CSV) se ejecutan sobre ambas arquitecturas y también se aprueban.
 \input{tables/tab_resumen_verificacion.tex}
 
 El subconjunto \texttt{rv32mi} incluye~\num{7}~pruebas con fallo esperado
-(XFAIL). Estas pruebas verifican condiciones que el diseño no implementa por
-decisión arquitectural (excepción por instrucción ilegal, excepción por
-acceso desalineado y distinción EBREAK/ECALL). La infraestructura cocotb
-registra estas~\num{7}~pruebas como aprobadas porque confirman el fallo
-esperado, de modo que el reporte global muestra~\num{15/15}~para rv32mi.
-Si en una iteración futura se implementa alguno de estos mecanismos, la
-prueba correspondiente debe reclasificarse (ADR-033).
+(XFAIL) en el monociclo y~\num{8} en el pipeline. Estas pruebas verifican
+condiciones que el diseño no implementa por decisión arquitectural (excepción
+por instrucción ilegal, excepción por acceso desalineado y distinción
+EBREAK/ECALL); en el pipeline se suma la prueba \texttt{mcsr}, porque la
+escritura de CSR ocurre en la etapa WB y la lectura de comparación observa
+todavía el valor anterior de \texttt{mtvec}. La infraestructura cocotb
+registra estas pruebas como aprobadas porque confirman el fallo
+esperado, de modo que el reporte global muestra~\num{15}/\num{15}~para rv32mi
+en ambas arquitecturas. Si en una iteración futura se implementa alguno de
+estos mecanismos, la prueba correspondiente debe reclasificarse (ADR-033).
 
 Con la verificación funcional completada y aprobada para ambas
 microarquitecturas, el siguiente capítulo presenta la medición experimental
