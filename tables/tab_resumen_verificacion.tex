@@ -2,9 +2,10 @@
 \centering
 \caption{Resultados de verificación por módulo y arquitectura.
          Todos los módulos reportan~\num{100}\,\% de aprobación.
-         Las pruebas \texttt{rv32mi} incluyen~\num{7}~fallos esperados
-         (XFAIL) que la infraestructura cocotb registra como aprobados
-         porque confirman la limitación documentada.}
+         Las pruebas \texttt{rv32mi} incluyen fallos esperados (XFAIL) que
+         la infraestructura cocotb registra como aprobados porque confirman
+         la limitación documentada:~\num{7} en el monociclo y~\num{8} en el
+         pipeline.}
 \label{tab:resumen_verificacion}
 \small
 \begin{tabular}{l c c c}
@@ -27,13 +28,13 @@
 \cmidrule(r){1-4}
 \texttt{test\_pipeline\_rv32i.py}   & 37 & 37 & — \\
 \texttt{test\_pipeline\_rv32m.py}   &  8 &  8 & — \\
-\texttt{test\_pipeline\_rv32mi.py}  & 15 & 15 & 7~XFAIL \\
+\texttt{test\_pipeline\_rv32mi.py}  & 15 & 15 & 8~XFAIL \\
 \texttt{test\_pipeline\_smoke.py}   &  4 &  4 & — \\
-\texttt{test\_pipeline\_hazards.py} &  7 &  7 & — \\
+\texttt{test\_pipeline\_hazards.py} &  8 &  8 & — \\
 \texttt{test\_pipeline\_control.py} &  4 &  4 & — \\
 \texttt{test\_pipeline\_cpi.py}     &  4 &  4 & — \\
 \midrule
-\textbf{Total pipeline}        & 79 & 79 & \\
+\textbf{Total pipeline}        & 80 & 80 & \\
 \midrule
 \multicolumn{4}{l}{\textbf{Complementarias}} \\
 \cmidrule(r){1-4}

@@ -20,14 +20,14 @@
 \midrule
 \multicolumn{4}{l}{\textbf{Pruebas a nivel de instrucción}} \\
 \cmidrule(r){1-4}
-\texttt{test\_alu\_rv32i.py} & Ambas & 27 & Operaciones ALU con operandos límite \\
-\texttt{test\_branch.py} & Ambas & 20 & Saltos condicionales e incondicionales \\
-\texttt{test\_model\_vs\_dut.py} & Ambas &  4 & Comparación diferencial modelo Python vs DUT \\
+\texttt{test\_alu\_rv32i.py} & Mono & 27 & Operaciones ALU con operandos límite \\
+\texttt{test\_branch.py} & Mono & 20 & Saltos condicionales e incondicionales \\
+\texttt{test\_model\_vs\_dut.py} & Mono &  4 & Comparación diferencial modelo Python vs DUT \\
 \midrule
 \multicolumn{4}{l}{\textbf{Pruebas específicas del pipeline}} \\
 \cmidrule(r){1-4}
 \texttt{test\_pipeline\_smoke.py} & Pipe &  4 & Integración básica: ciclo de 5~etapas \\
-\texttt{test\_pipeline\_hazards.py} & Pipe &  7 & \textit{Forwarding} y parada \textit{load-use} \\
+\texttt{test\_pipeline\_hazards.py} & Pipe &  8 & Derivación, parada \textit{load-use} y derivación WB--ID \\
 \texttt{test\_pipeline\_control.py} & Pipe &  4 & \textit{Flush} por ramas y saltos \\
 \texttt{test\_pipeline\_cpi.py} & Pipe &  4 & Verificación de contadores de rendimiento \\
 \midrule
@@ -38,11 +38,11 @@
 \multicolumn{4}{l}{\textbf{Total por arquitectura (excluyendo depuración)}} \\
 \cmidrule(r){1-4}
 & \textbf{Mono} & 156 & 37~+~8~+~15~+~27~+~20~+~4~+~45 \\
-& \textbf{Pipe} &  79 & 37~+~8~+~15~+~4~+~7~+~4~+~4 \\
+& \textbf{Pipe} &  80 & 37~+~8~+~15~+~4~+~8~+~4~+~4 \\
 \midrule
-\multicolumn{4}{l}{\textbf{Pruebas complementarias (ambas arq.)}} \\
+\multicolumn{4}{l}{\textbf{Pruebas complementarias}} \\
 \cmidrule(r){1-4}
-\texttt{test\_coremark\_smoke.py} & Ambas & 1 & \textit{Smoke test} con CoreMark (2000~ciclos) \\
+\texttt{test\_coremark\_smoke.py} & Mono & 1 & \textit{Smoke test} con CoreMark (2000~ciclos) \\
 \texttt{test\_validation.py} & Ambas & 1 & Validación con volcado CSV de contadores \\
 \bottomrule
 \end{tabular}

@@ -42,12 +42,14 @@
 \usepackage{booktabs}           % \toprule, \midrule, \bottomrule
 \usepackage{longtable}          
 \usepackage{multirow}           
-\usepackage{siunitx}            
+\usepackage{siunitx}             
 \sisetup{
     output-decimal-marker = {,},
     group-separator = {.},
     group-minimum-digits = 4
 }
+% Unidad de rendimiento del procesador: millones de instrucciones por segundo.
+\DeclareSIUnit{\MIPS}{MIPS}
 
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -190,6 +192,9 @@
 \usepackage{xurl}
 \setlength{\emergencystretch}{2em}
 
+\usepackage{xltabular}
+\usepackage{array}
+
 \crefname{figure}{figura}{figuras}
 \crefname{table}{tabla}{tablas}
 \crefname{equation}{ecuación}{ecuaciones}
@@ -201,7 +206,7 @@
 
 \newcommand{\thetitle}{Procesador RISC-V segmentado RV32IM con módulo de visualización de estados en FPGA DE1-SoC}
 \newcommand{\theauthor}{Juan Esteban Cardona Blandón}
-\newcommand{\theadvisor}{Carlos Augusto Meneses Escobar}
+\newcommand{\theadvisor}{Gustavo Adolfo Gutiérrez Sabogal}
 \newcommand{\theinstitution}{Universidad Tecnológica de Pereira}
 \newcommand{\thefaculty}{Facultad de Ingenierías}
 \newcommand{\theprogram}{Ingeniería de Sistemas y Computación}

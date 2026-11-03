@@ -1,48 +1,208 @@
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{l l p{3.5cm} p{6.5cm}} 
+\renewcommand{\arraystretch}{1.15}
+
+\begin{xltabular}{\textwidth}{
+  >{\raggedright\arraybackslash}p{5.3cm}
+  >{\raggedright\arraybackslash}p{3.7cm}
+  X
+}
+
+\caption{
+  Inventario de los módulos implementados en el RTL.
+  Los módulos ubicados en \texttt{shared/} se reutilizan en ambas
+  microarquitecturas. Los redactores de pantalla, en cambio,
+  tienen implementaciones específicas para cada arquitectura.
+}
+\label{tab:modulos_rtl} \\
+
 \toprule
-\textbf{Módulo} & \textbf{Directorio} & \textbf{Instanciado en} & \textbf{Descripción} \\
+\textbf{Módulo (archivo)} &
+\textbf{Instanciado en} &
+\textbf{Descripción} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{Módulo (archivo)} &
+\textbf{Instanciado en} &
+\textbf{Descripción} \\
 \midrule
 \endhead
-\bottomrule
+
+\midrule
 \endfoot
-%
-% Compartidos
-%
-\texttt{alu\_rv32im} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & ALU RV32IM: 20 operaciones, multiplicador combinacional, divisor secuencial radix-2 (\cref{subsec:alu}) \\
-\texttt{branch\_unit} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Evaluador de 6 condiciones de salto y máscara LSB para JALR (\cref{subsec:branch_unit}) \\
-\texttt{csr\_file} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Archivo CSR modo máquina mínimo: \texttt{mstatus}, \texttt{mtvec}, \texttt{mepc}, \texttt{mcause}; manejo ECALL/MRET (\cref{subsec:csr_trap}) \\
-\texttt{imm\_gen} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Generador de inmediatos para formatos I, S, B, U, J (\cref{subsec:imm_gen}) \\
-\texttt{perf\_counters} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Contadores de ciclo e instrucciones retiradas; modo monociclo/pipeline por parámetro (\cref{subsec:perf_counters}) \\
-\texttt{register\_file} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Banco de registros 32×32, lectura asíncrona, escritura síncrona, reseteo completo (\cref{subsec:register_file}) \\
-\texttt{seven\_segment} & shared & \texttt{top\_single\_cycle}, \texttt{top\_pipeline} & Decodificador hexadecimal a 7 segmentos (ánodo común) \\
-%
-%  Monociclo
-%
-\midrule
-\texttt{control\_unit} & single\_cycle & \texttt{top\_single\_cycle} & Decodificador combinacional: opcode/funct3/funct7 $\rightarrow$ señales de control (\cref{subsec:control_unit}) \\
-\texttt{data\_memory} & single\_cycle & \texttt{top\_single\_cycle} & Memoria de datos con lectura combinacional, escritura síncrona con habilitación por byte \\
-\texttt{instruction\_memory} & single\_cycle & \texttt{top\_single\_cycle} & Memoria de instrucciones de lectura combinacional (ADB-011) \\
-\texttt{pc} & single\_cycle & \texttt{top\_single\_cycle} & Contador de programa con redirección por salto/trampa y parada por división \\
-\texttt{top\_single\_cycle} & single\_cycle & (módulo superior) & Procesador RV32IM monociclo completo con E/S de la DE1-SoC \\
-%
-% Segmentado
-%
-\midrule
-\texttt{control\_unit} & pipeline & \texttt{top\_pipeline} & Misma lógica de decodificación que la versión monociclo, en módulo separado \\
-\texttt{data\_memory\_pipe} & pipeline & \texttt{top\_pipeline} & Memoria de datos con lectura registrada, cuatro arreglos de 8 bits para inferencia M10K \\
-\texttt{ex\_mem\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa EX/MEM: propagación de resultado ALU y señales de control (\cref{subsec:interstage_regs}) \\
-\texttt{forwarding\_unit} & pipeline & \texttt{top\_pipeline} & Unidad de adelantamiento EX/MEM y MEM/WB para resolución de riesgos RAW (\cref{subsec:forwarding}) \\
-\texttt{hazard\_detection} & pipeline & \texttt{top\_pipeline} & Detección de riesgos: \textit{load-use}, \textit{div busy} y MEM-RAW restringido a cargas (\cref{subsec:hazard_detection}) \\
-\texttt{id\_ex\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa ID/EX: \textit{flush} en bifurcación/trampa/\textit{load-use}, \textit{stall} solo en división \\
-\texttt{if\_id\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa IF/ID: captura de PC e instrucción; \textit{flush} y \textit{stall} separados \\
-\texttt{instruction\_memory\_pipe} & pipeline & \texttt{top\_pipeline} & Memoria de instrucciones síncrona (M10K) con mux de dirección para redirección en \textit{flush} \\
-\texttt{mem\_wb\_register} & pipeline & \texttt{top\_pipeline} & Registro interetapa MEM/WB: propagación a WB; nunca se vacía (\textit{flush}) \\
-\texttt{pc\_unit} & pipeline & \texttt{top\_pipeline} & Unidad de PC: predicción \textit{not-taken}, redirección por bifurcación/trampa, parada por riesgo \\
-\texttt{top\_pipeline} & pipeline & (módulo superior) & Procesador RV32IM segmentado de cinco etapas completo con E/S de la DE1-SoC \\
+
 \bottomrule
-\caption{Inventario completo de módulos del RTL. Los módulos compartidos (\texttt{shared/}) se instancian sin modificación en ambas microarquitecturas.}
-\label{tab:modulos_rtl}
-\end{longtable}
+\endlastfoot
+
+% Shared processor modules
+\multicolumn{3}{l}{\textbf{Módulos compartidos del procesador (\texttt{shared/})}} \\
+\midrule
+
+\texttt{alu\_rv32im} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Unidad aritmética y lógica compatible con RV32IM. Implementa 20 operaciones, un multiplicador combinacional y una unidad iterativa de división y resto (\cref{subsec:alu}) \\
+
+\texttt{branch\_unit} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Evalúa las seis condiciones de salto condicional y ajusta la dirección de destino de las instrucciones \texttt{JALR} (\cref{subsec:branch_unit}) \\
+
+\texttt{csr\_file} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Banco mínimo de registros de control y estado (CSR) para el modo máquina. Incluye \texttt{mstatus}, \texttt{mtvec}, \texttt{mepc} y \texttt{mcause}, y permite gestionar las instrucciones \texttt{ECALL} y \texttt{MRET} (\cref{subsec:pipeline_datapath}) \\
+
+\texttt{imm\_gen} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Genera valores inmediatos de 32 bits a partir de los formatos de instrucción I, S, B, U y J (\cref{subsec:imm_gen}) \\
+
+\texttt{perf\_counters} \newline
+(\texttt{perf\_counter.sv}) &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Contabiliza los ciclos de reloj y las instrucciones según el criterio de cada microarquitectura. Permite seleccionar el comportamiento de conteo mediante un parámetro (\cref{subsec:perf_counters}) \\
+
+\texttt{register\_file} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Banco de 32 registros de 32 bits, con lectura asíncrona, escritura síncrona y reinicio de sus posiciones (\cref{subsec:register_file}) \\
+
+\texttt{seven\_segment} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Decodifica valores hexadecimales para su representación en los displays de siete segmentos de la tarjeta (\cref{subsec:visualizacion}) \\
+
+% Shared visualization modules
+\midrule
+\multicolumn{3}{l}{\textbf{Módulos compartidos del subsistema de visualización (\texttt{shared/})}} \\
+\midrule
+
+\texttt{step\_mode\_ctrl} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Controla la ejecución paso a paso. Permite retener el estado del procesador mediante \texttt{SW[9]} y avanzar un ciclo por cada pulsación de \texttt{KEY[1]} (\cref{subsec:visualizacion}) \\
+
+\texttt{vga\_pll} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Genera el reloj de píxel de \SI{74.25}{\mega\hertz} a partir del reloj de \SI{50}{\mega\hertz} de la tarjeta (\cref{subsec:visualizacion}) \\
+
+\texttt{vga\_controller\_1280x720} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Genera las señales de sincronización y controla la temporización de la salida de video con resolución 1280 $\times$ 720 a \SI{60}{\hertz} (\cref{subsec:visualizacion}) \\
+
+\texttt{video\_memory} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Almacena el contenido de la consola en 160 $\times$ 45 posiciones de 16 bits, cada una con información del carácter y su apariencia. Utiliza bloques de memoria dedicados M10K (\cref{subsec:visualizacion}) \\
+
+\texttt{vga\_text\_mode} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Convierte los caracteres y sus atributos en píxeles para la salida VGA, utilizando una paleta de colores (\cref{subsec:visualizacion}) \\
+
+\texttt{vga\_font\_rom} &
+\texttt{vga\_text\_mode} &
+Almacena los patrones gráficos de los caracteres, representados mediante matrices de 8 $\times$ 16 píxeles. Su contenido se inicializa desde \texttt{vga\_font\_rom.hex} (\cref{subsec:visualizacion}) \\
+
+\texttt{vga\_mem\_shadow} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Mantiene una copia de la memoria de datos para permitir su consulta desde la ventana de memoria de la consola sin interferir con los accesos del procesador (\cref{subsec:visualizacion}) \\
+
+\texttt{vga\_rom\_shadow} &
+\texttt{top\_single\_cycle}, \newline
+\texttt{top\_pipeline} &
+Mantiene una copia de la memoria de instrucciones para permitir su consulta desde la ventana de programa de la consola (\cref{subsec:visualizacion}) \\
+
+% Single-cycle architecture
+\midrule
+\multicolumn{3}{l}{\textbf{Microarquitectura monociclo (\texttt{single\_cycle/})}} \\
+\midrule
+
+\texttt{control\_unit} &
+\texttt{top\_single\_cycle} &
+Decodifica los campos de la instrucción y determina las operaciones que deben realizar los componentes del camino de datos (\cref{subsec:monociclo_control}) \\
+
+\texttt{data\_memory} &
+\texttt{top\_single\_cycle} &
+Memoria de datos con lectura combinacional y escritura síncrona. Permite modificar bytes individuales según el ancho del acceso (\cref{subsec:memorias}) \\
+
+\texttt{instruction\_memory} &
+\texttt{top\_single\_cycle} &
+Memoria de instrucciones con lectura combinacional, implementada mediante lógica distribuida de la FPGA, de acuerdo con el ADR-011 (\cref{subsec:memorias}) \\
+
+\texttt{pc} &
+\texttt{top\_single\_cycle} &
+Gestiona el contador de programa, incluyendo la actualización secuencial, las redirecciones por saltos y excepciones, y las detenciones durante las operaciones de división (\cref{subsec:monociclo_datapath}) \\
+
+\texttt{screen\_writer\_single\_cycle} &
+\texttt{top\_single\_cycle} &
+Organiza la información del procesador monociclo y actualiza el contenido de la consola de visualización (\cref{subsec:visualizacion}) \\
+
+\texttt{top\_single\_cycle} &
+Módulo superior &
+Integra el procesador RV32IM monociclo, sus componentes de entrada y salida y la interfaz con los dispositivos de la tarjeta DE1-SoC \\
+
+% Pipelined architecture
+\midrule
+\multicolumn{3}{l}{\textbf{Microarquitectura segmentada (\texttt{pipeline/})}} \\
+\midrule
+
+\texttt{control\_unit} &
+\texttt{top\_pipeline} &
+Implementa la lógica de decodificación de instrucciones utilizada en la arquitectura monociclo, adaptada a la organización de la versión segmentada (\cref{subsec:pipeline_datapath}) \\
+
+\texttt{data\_memory\_pipe} &
+\texttt{top\_pipeline} &
+Memoria de datos con lectura registrada. Organiza el almacenamiento en cuatro arreglos de 8 bits para facilitar la inferencia de bloques M10K (\cref{subsec:memorias}) \\
+
+\texttt{ex\_mem\_register} &
+\texttt{top\_pipeline} &
+Registro interetapa EX/MEM. Conserva y transfiere hacia la etapa de acceso a memoria los resultados de la ALU y la información de control necesaria (\cref{subsec:interstage_regs}) \\
+
+\texttt{forwarding\_unit} &
+\texttt{top\_pipeline} &
+Resuelve determinados riesgos de datos mediante la derivación de resultados desde las etapas EX/MEM y MEM/WB hacia las operaciones que los necesitan (\cref{subsec:forwarding}) \\
+
+\texttt{hazard\_detection\_unit} &
+\texttt{top\_pipeline} &
+Detecta riesgos de datos asociados a dependencias después de cargas, a la ocupación de la unidad de división y a determinadas dependencias con resultados de memoria (\cref{subsec:hazard_detection}) \\
+
+\texttt{id\_ex\_register} &
+\texttt{top\_pipeline} &
+Registro interetapa ID/EX. Transfiere la información de la decodificación a la ejecución y permite invalidar su contenido ante bifurcaciones, excepciones y dependencias después de cargas. También permite retener su estado durante las operaciones de división (\cref{subsec:interstage_regs}) \\
+
+\texttt{if\_id\_register} &
+\texttt{top\_pipeline} &
+Registro interetapa IF/ID. Conserva la dirección y la instrucción obtenidas durante la búsqueda, y permite retener o invalidar su contenido según las condiciones de ejecución (\cref{subsec:interstage_regs}) \\
+
+\texttt{instruction\_memory\_pipe} &
+\texttt{top\_pipeline} &
+Memoria de instrucciones con lectura síncrona, organizada para utilizar bloques M10K. Incorpora la selección de la dirección de lectura necesaria para atender las redirecciones del flujo de ejecución (\cref{subsec:memorias}) \\
+
+\texttt{mem\_wb\_register} &
+\texttt{top\_pipeline} &
+Registro interetapa MEM/WB. Conserva los resultados obtenidos durante el acceso a memoria y los transfiere a la etapa de escritura. No contempla un mecanismo de vaciado de su contenido (\cref{subsec:interstage_regs}) \\
+
+\texttt{pc\_unit} &
+\texttt{top\_pipeline} &
+Gestiona el contador de programa mediante una estrategia de predicción estática de saltos no tomados. También controla las redirecciones por bifurcaciones y excepciones, y las detenciones necesarias ante riesgos de ejecución (\cref{subsec:pipeline_datapath}) \\
+
+\texttt{screen\_writer\_pipeline} &
+\texttt{top\_pipeline} &
+Organiza la información de la arquitectura segmentada para la consola de visualización. Presenta el estado de las cinco etapas, los riesgos de ejecución y los contadores de rendimiento (\cref{subsec:visualizacion}) \\
+
+\texttt{top\_pipeline} &
+Módulo superior &
+Integra el procesador RV32IM segmentado de cinco etapas, sus componentes de entrada y salida y la interfaz con los dispositivos de la tarjeta DE1-SoC \\
+
+\bottomrule
+\end{xltabular}
+\endgroup
