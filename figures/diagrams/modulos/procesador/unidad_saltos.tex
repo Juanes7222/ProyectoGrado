@@ -1,0 +1,55 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (4.7,5.55) {Unidad de saltos};
+\node[nombre] at (4.7,0.22) {rtl/shared/branch\_unit.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_rs1) at (-0.2,4.30) {rs1\_data[31:0]};
+\node[pin] (i_rs2) at (-0.2,3.75) {rs2\_data[31:0]};
+\node[pin] (i_op)  at (-0.2,2.10) {br\_op[4:0]};
+\node[pinout] (o_br)   at (9.6,4.30) {branch};
+\node[pinout] (o_mask) at (9.6,1.35) {mask\_pc\_lsb};
+
+% ============ bloques internos ============
+\node[control, minimum height=1.2cm] (tipo) at (1.9,2.10)
+  {Tipo de salto\\\tiny br\_op[4:3]};
+\node[bloque, minimum height=1.6cm, text width=3.6cm, align=center] (cmp) at (5.4,4.05)
+  {\textbf{Comparador}\\
+   igual, distinto, menor,\\mayor o igual (con y sin signo)};
+\node[control, minimum height=0.9cm, fill=green!12] (uno) at (5.4,2.55)
+  {siempre 1};
+\node[control, minimum height=0.9cm] (jalr) at (5.4,1.35)
+  {es JALR};
+
+% ============ conexiones ============
+% Entradas de datos a comparador
+\draw[bus] (i_rs1.east) -- (cmp.west |- i_rs1.east);
+\draw[bus] (i_rs2.east) -- (cmp.west |- i_rs2.east);
+\node[ancho] at (2.8,4.45) {32};
+
+% Entrada de operación a tipo de salto
+\draw[senal] (i_op.east) -- (tipo.west);
+
+% Señales de control hacia bloques internos (por fuera a la izquierda)
+\draw[senal] (tipo.east |- {0,2.35}) -- (3.1,2.35) -- (3.1,3.45) -- (cmp.west |- {0,3.45});
+\draw[senal] (tipo.east |- {0,1.85}) -- (3.9,1.85) -- (3.9,2.55) -- (uno.west);
+\draw[senal] (tipo.east |- {0,1.35}) -- (jalr.west);
+
+% Salidas combinadas hacia branch (por fuera a la derecha)
+\draw[senal] (cmp.east) -- (7.7,4.05) -- (7.7,4.30) -- (o_br.west);
+\draw[senal] (uno.east) -- (7.7,2.55) -- (7.7,4.30);
+\fill (7.7,4.30) circle (1.5pt);
+
+% Salida a mask_pc_lsb
+\draw[senal] (jalr.east) -- (o_mask.west);
+
+% ============ notas y marco ============
+\node[nota, anchor=north west] at (0.15,0.95)
+  {branch = 1 si el salto se toma\\
+   mask\_pc\_lsb = 1 solo en JALR};
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

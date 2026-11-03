@@ -1,0 +1,63 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.0,7.00) {Contadores de rendimiento};
+\node[nombre] at (5.0,-0.20) {rtl/shared/perf\_counter.sv};
+
+% ============ entradas ============
+\node[pin] (i_clk)  at (-0.2,6.40) {clk};
+\node[pin] (i_rst)  at (-0.2,5.90) {rst\_n};
+\node[pin] (i_en)   at (-0.2,5.00) {enable};
+\node[pin] (i_div)  at (-0.2,3.80) {div\_busy};
+\node[pin] (i_wb)   at (-0.2,3.20) {valid\_wb};
+\node[pin] (i_done) at (-0.2,1.35) {program\_done};
+
+% ============ salidas ============
+\node[pinout] (o_cyc)   at (10.2,4.90) {cycle\_count[63:0]};
+\node[pinout] (o_ins)   at (10.2,3.70) {instr\_retired[63:0]};
+\node[pinout] (o_sync)  at (10.2,2.70) {program\_done\_synced};
+\node[pinout] (o_cdone) at (10.2,1.70) {cycles\_at\_done[63:0]};
+\node[pinout] (o_idone) at (10.2,1.00) {instr\_at\_done[63:0]};
+
+% ============ bloques internos ============
+\node[control, minimum height=1.4cm, text width=2.0cm, align=center] (modo) at (1.9,3.50)
+  {Habilitación\\según el modo};
+\node[registro, minimum height=1.1cm, text width=2.6cm, align=center] (cyc) at (5.4,4.90)
+  {Contador de ciclos};
+\node[registro, minimum height=1.1cm, text width=2.6cm, align=center] (ins) at (5.4,3.70)
+  {Contador de\\instrucciones};
+\node[control, minimum height=1.1cm, text width=1.8cm, align=center] (sync) at (8.0,2.70)
+  {Memoria\\del fin};
+\node[registro, minimum height=1.3cm, text width=2.6cm, align=center] (cap) at (5.4,1.35)
+  {Captura al terminar\\\tiny copia congelada};
+
+% ============ reloj y reinicio (caída vertical limpia) ============
+\draw[reloj] (i_clk.east) -- (5.8,6.40) -- (cyc.north -| {5.8,0});
+\draw[reloj] (i_rst.east) -- (5.0,5.90) -- (cyc.north -| {5.0,0});
+\node[nota, anchor=west] at (1.8,6.55) {reloj y reinicio};
+
+% ============ habilitación ============
+\draw[senal] (i_en.east) -- (1.9,5.00) -- (modo.north);
+\draw[senal] (i_div.east) -- (modo.west |- i_div.east);
+\draw[senal] (i_wb.east)  -- (modo.west |- i_wb.east);
+\draw[senal] (modo.east)  -- (ins.west |- modo.east);
+
+% ============ conteo ============
+\draw[bus] (cyc.east) -- node[ancho, pos=0.6, above] {64} (o_cyc.west);
+\draw[bus] (ins.east) -- node[ancho, pos=0.6, above] {64} (o_ins.west);
+
+% ============ fin del programa y captura ============
+\draw[senal] (i_done.east) -- (cap.west |- i_done.east);
+
+\draw[bus] (cap.east |- o_cdone.west) -- node[ancho, pos=0.6, above] {64} (o_cdone.west);
+\draw[bus] (cap.east |- o_idone.west) -- node[ancho, pos=0.6, above] {64} (o_idone.west);
+
+\draw[senal] (cap.north) -- (5.4,2.70) -- (sync.west);
+\draw[senal] (sync.east) -- (o_sync.west);
+
+% ============ marco ============
+\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\end{tikzpicture}
+\end{document}

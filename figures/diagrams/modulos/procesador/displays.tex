@@ -1,0 +1,23 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (3.9,3.55) {Controlador de displays de siete segmentos};
+\node[nombre] at (3.9,0.15) {rtl/shared/seven\_segment.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_val) at (-0.2,2.10) {val[3:0]};
+\node[pinout] (o_dis) at (8.20,2.10) {display[6:0]};
+
+% ============ bloque interno ============
+\node[bloque, minimum height=1.3cm] (dec) at (3.90,2.10)
+  {\textbf{Decodificador hexadecimal}\\
+   \tiny 0 a F $\rightarrow$ siete segmentos};
+
+\draw[senal] (0,2.10) -- (dec.west);
+\draw[senal] (dec.east) -- (8.00,2.10);
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}
