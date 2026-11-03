@@ -1,0 +1,146 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\begin{document}
+    \begin{tikzpicture}[
+        >=Stealth,
+        node distance=0.85cm,
+        block/.style={
+            draw=black!65,
+            rounded corners=3pt,
+            fill=gray!8,
+            minimum width=4.2cm,
+            minimum height=0.85cm,
+            align=center,
+            font=\small
+        },
+        critical/.style={
+            block,
+            draw=orange!80!black,
+            fill=orange!10,
+            line width=1pt
+        },
+        auxiliary/.style={
+            block,
+            minimum width=3.3cm,
+            minimum height=0.9cm
+        },
+        pathcritical/.style={
+            ->,
+            draw=orange!85!black,
+            line width=1.5pt
+        },
+        pathaux/.style={
+            ->,
+            draw=black!55,
+            dashed,
+            line width=0.9pt
+        },
+        pathdsp/.style={
+            ->,
+            draw=blue!65!black,
+            dashed,
+            line width=1.2pt
+        }
+    ]
+
+    % Main instruction path
+    \node[critical] (pc) at (0,0)
+        {\textbf{PC}\\Contador de programa};
+
+    \node[critical, below=of pc] (imem)
+        {\textbf{Memoria de instrucciones}\\Lectura combinacional};
+
+    \node[critical, below=of imem] (instruction)
+        {\textbf{Instrucción}\\Opcode, rs1, rd e inmediato};
+
+    \node[auxiliary, below left=1.0cm and 2.7cm of instruction]
+        (control)
+        {\textbf{Unidad de control}\\Generación de señales};
+
+    \node[critical, below=1.0cm of instruction] (regread)
+        {\textbf{Banco de registros}\\Lectura de rs1};
+
+    \node[auxiliary, below right=1.0cm and 2.7cm of instruction]
+        (immediate)
+        {\textbf{Generador de inmediato}\\Extensión de signo};
+
+    \node[critical, below=2.2cm of regread] (mux)
+        {\textbf{Multiplexores de entrada}\\Selección de operandos};
+
+    \node[critical, below=of mux] (alu)
+        {\textbf{ALU}\\Cálculo de dirección efectiva};
+
+    \node[critical, below=of alu] (dmem)
+        {\textbf{Memoria de datos}\\Lectura combinacional};
+
+    \node[critical, below=of dmem] (wb)
+        {\textbf{Multiplexor WB}\\Selección del dato de retorno};
+
+    \node[critical, below=of wb] (regwrite)
+        {\textbf{Banco de registros}\\Escritura en rd};
+
+    % Alternative multiplication path
+    \node[auxiliary, right=3.3cm of alu] (dsp)
+        {\textbf{Bloques DSP}\\Multiplicación};
+
+    % Main critical candidate path
+    \draw[pathcritical] (pc) -- (imem);
+    \draw[pathcritical] (imem) -- (instruction);
+    \draw[pathcritical] (instruction) -- (regread);
+    \draw[pathcritical] (regread) -- (mux);
+    \draw[pathcritical] (mux) -- (alu);
+    \draw[pathcritical] (alu) -- (dmem);
+    \draw[pathcritical] (dmem) -- (wb);
+    \draw[pathcritical] (wb) -- (regwrite);
+
+    % Auxiliary control and immediate paths
+    \draw[pathaux] (instruction) -| (control);
+    \draw[pathaux] (instruction) -| (immediate);
+
+    \draw[pathaux]
+        (control.south) |- 
+        node[pos=0.75, left, font=\scriptsize]
+        {Señales de control}
+        (mux.west);
+
+    \draw[pathaux]
+        (immediate.south) |- (mux.east);
+
+    % Alternative DSP path
+    \draw[pathdsp]
+        (mux.east) -- ++(0.9,0) |- (dsp.west);
+
+    \draw[pathdsp]
+        (dsp.south) |- (wb.east);
+
+    \node[
+        font=\scriptsize,
+        text=blue!65!black,
+        align=center
+    ] at (5.3,-7.0)
+        {Ruta alternativa\\de multiplicación};
+
+    % Legend
+    \node[
+        draw=orange!80!black,
+        fill=orange!10,
+        rounded corners=2pt,
+        font=\scriptsize,
+        inner sep=5pt
+    ] at (-3.3,-12.8)
+        {Ruta candidata de LW};
+
+    \node[
+        draw=blue!65!black,
+        fill=blue!5,
+        rounded corners=2pt,
+        font=\scriptsize,
+        inner sep=5pt
+    ] at (3.2,-12.8)
+        {Ruta alternativa mediante DSP};
+
+    \end{tikzpicture}
+
+\end{document}

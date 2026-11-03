@@ -1,0 +1,28 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=10cm,
+  height=8cm,
+  ybar,
+  bar width=28pt,
+  ylabel={Cantidad de recursos},
+  xtick={1,2},
+  xticklabels={{Elementos lógicos adaptativos},{Registros}},
+  x tick label style={font=\small},
+  ymin=0,
+  ymax=22000,
+  legend style={at={(0.5,-0.18)},anchor=north,legend columns=2},
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize},
+]
+\addplot coordinates {(1,11400) (2,18897)};
+\addplot coordinates {(1,3634) (2,3910)};
+\legend{Monociclo,Pipeline}
+\end{axis}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,134 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  blk/.style={draw, fill=blue!6, align=center, inner sep=3pt},
+  mem/.style={blk, fill=green!12},
+  bus/.style={-{Latex[length=2mm]}, semithick},
+  ctl/.style={-{Latex[length=1.5mm]}, dashed, semithick},
+  lbl/.style={font=\scriptsize, inner sep=1pt, fill=white},
+  w/.style={font=\tiny, inner sep=0.5pt, fill=white},
+  mux/.pic={\draw[fill=white] (-0.34,0.40) -- (0.34,0.21) -- (0.34,-0.21) -- (-0.34,-0.40) -- cycle;},
+  mux3/.pic={\draw[fill=white] (-0.34,0.62) -- (0.34,0.32) -- (0.34,-0.32) -- (-0.34,-0.62) -- cycle;},
+  alu/.pic={\draw[fill=blue!10] (-0.55,0.62) -- (0.55,0.62) -- (0.55,-0.10)
+            -- (0,-0.62) -- (-0.55,-0.10) -- cycle;
+            \node[font=\scriptsize] at (0,0.18) {ALU};}
+]
+
+% ===== Bloques =====
+\node[blk, minimum width=1.0cm, minimum height=1.1cm] (pc) at (1.2,8.6) {PC};
+\node[mem, minimum width=1.8cm, minimum height=1.6cm] (imem) at (4.3,8.6) {Memoria de\\instrucciones};
+\node[blk, minimum width=17.2cm, minimum height=0.8cm] (cu) at (9.5,12.9) {Unidad de control};
+\node[blk, minimum width=2.0cm, minimum height=1.7cm] (rf) at (7.6,9.45) {Banco de\\registros};
+\node[blk, minimum width=1.7cm, minimum height=0.7cm] (ext) at (7.6,3.4) {Extensión\\de signo};
+\node[mem, minimum width=1.8cm, minimum height=1.6cm] (dmem) at (14.6,8.6) {Memoria de\\datos};
+\node[blk, minimum width=2.0cm, minimum height=0.8cm] (br) at (7.6,6.0) {Unidad de\\saltos};
+
+% ===== Multiplexores y ALU =====
+\pic at (9.9,10.9)  {mux3};   % operando A de la ALU: 0 / PC / rs1
+\pic at (10.4,8.3)  {mux};    % operando B de la ALU: inm / rs2
+\pic at (17.3,10.0) {mux3};   % resultado a escribir en el banco de registros
+\pic[rotate=90] at (1.2,6.6) {mux};   % seleccion del siguiente PC
+\pic at (12.4,9.6) {alu};
+
+% ===== Senales de control (debajo del camino de datos) =====
+\draw[ctl] (6.95,12.5) -- (6.95,10.35);
+\node[lbl] at (7.05,10.62) [anchor=west] {RegWrite};
+% ImmSrc se corta donde cruza PCSrc, para que el cruce no parezca conexion
+\draw[ctl,-] (5.9,12.5) -- (5.9,6.75);
+\draw[ctl] (5.9,6.45) -- (5.9,3.95) -- (7.6,3.95) -- (7.6,3.79);
+\node[lbl] at (6.35,4.18) {ImmSrc};
+\draw[ctl] (9.9,12.5) -- (9.9,11.56);
+\node[lbl] at (9.8,11.98) [anchor=east] {ALUASrc};
+\draw[ctl] (10.4,12.5) -- (10.4,8.72);
+\node[lbl] at (10.3,9.6) [anchor=east] {ALUSrc};
+\draw[ctl] (12.4,12.5) -- (12.4,10.26);
+\node[lbl] at (12.6,10.5) [anchor=west] {ALUOp};
+\draw[ctl] (15.0,12.5) -- (15.0,9.44);
+\node[lbl] at (14.85,9.68) [anchor=east] {MemWrite};
+\draw[ctl] (17.3,12.5) -- (17.3,10.66);
+\node[lbl] at (17.14,11.2) [anchor=east] {ResultSrc};
+% BrOp baja por la izquierda del banco de registros y entra por arriba de la
+% unidad de saltos, sin cruzar PCSrc (que va a y=6.6)
+\draw[ctl] (6.45,12.5) -- (6.45,7.6) -- (6.85,7.6) -- (6.85,6.4);
+\node[lbl] at (6.35,7.75) [anchor=east] {BrOp};
+
+% ===== Camino de datos =====
+\draw[bus] (pc.east) -- (3.4,8.6) node[lbl, pos=0.42, above] {PC};
+\node[w] at (2.5,8.45) {32};
+
+\draw[bus] (5.2,9.0) -- (6.6,9.0);
+\node[w] at (5.5,8.82) {32};
+
+\draw[bus] (4.3,9.4) -- (4.3,12.5);          % instruccion a la unidad de control
+\draw[bus] (5.35,9.0) -- (5.35,3.4) -- (6.75,3.4);   % instruccion a la extension de signo
+
+% --- operando A de la ALU: 0 / PC / rs1 ---
+\draw[bus] (9.0,11.24) -- (9.56,11.24) node[lbl, pos=0.45, above] {0};
+\draw[bus] (1.2,10.9) -- (9.56,10.9);
+\node[lbl] at (7.55,11.06) {PC};
+\draw[bus] (8.6,10.2) -- (9.1,10.2) -- (9.1,10.56) -- (9.56,10.56)
+  node[lbl, pos=0.55, above] {rs1};
+
+% --- operando B de la ALU: inm / rs2 ---
+\draw[bus] (8.6,9.4) -- (8.9,9.4) -- (8.9,8.5) -- (10.06,8.5);
+\node[lbl] at (9.5,8.63) {rs2};
+\draw[bus] (8.45,3.4) -- (8.85,3.4) -- (8.85,8.1) -- (10.06,8.1);
+\node[lbl] at (9.45,7.97) {inm};
+
+% --- ALU ---
+\draw[bus] (10.24,10.9) -- (10.7,10.9) -- (10.7,10.05) -- (11.85,10.05);
+\draw[bus] (10.74,8.3) -- (11.0,8.3) -- (11.0,9.55) -- (11.85,9.55);
+
+\draw[bus] (12.95,9.86) -- (13.15,9.86) -- (13.15,10.34) -- (16.96,10.34);
+\draw[bus] (13.15,9.86) -- (13.15,9.1) -- (13.7,9.1);
+\node[lbl] at (13.45,8.9) {dir.};
+
+% --- memoria de datos y seleccion del resultado ---
+\draw[bus] (15.5,8.9) -- (16.0,8.9) -- (16.0,10.0) -- (16.96,10.0);
+
+\draw[bus] (17.64,10.0) -- (18.0,10.0) -- (18.0,11.75) -- (8.2,11.75) -- (8.2,10.3);
+\node[lbl] at (15.95,11.95) {resultado (WB)};
+\node[w] at (17.82,11.3) {32};
+
+% --- siguiente PC: PC+4 y destino de salto ---
+\node[circle, draw, minimum size=0.5cm, font=\scriptsize] (pc4) at (1.2,11.4) {+};
+\draw[bus] (1.2,9.15) -- (1.2,11.15);
+\draw[bus] (0.55,11.4) -- (0.95,11.4);
+\node[lbl] at (0.72,11.2) {4};
+
+\draw[bus] (1.2,11.65) -- (1.2,11.9) -- (0.3,11.9) -- (0.3,2.0) -- (16.6,2.0) -- (16.6,9.66) -- (16.96,9.66);
+\draw[bus] (0.3,6.26) -- (0.8,6.26);
+
+\draw[bus] (12.4,8.98) -- (12.4,2.8) -- (2.2,2.8) -- (2.2,6.26) -- (1.6,6.26);
+\node[lbl] at (5.2,2.99) {destino de salto};
+\node[w] at (12.25,5.0) [anchor=east] {32};
+
+\node[w] at (9.0,1.82) {32};
+
+\draw[bus] (1.2,6.94) -- (1.2,8.05);
+
+% --- condicion de salto: selecciona el multiplexor del PC ---
+\draw[ctl] (6.75,6.2) -- (6.2,6.2) -- (6.2,6.6) -- (1.51,6.6);
+\node[lbl] at (3.9,6.78) {PCSrc};
+
+% --- operandos para la unidad de saltos (ADR 007) ---
+\draw[bus] (7.2,8.6) -- (7.2,6.4);
+\draw[bus] (8.2,8.6) -- (8.2,6.4);
+
+% ===== Marcas de ancho =====
+\node[w] at (8.85,10.05) {32};
+\node[w] at (8.65,3.56) {32};
+\node[w] at (2.35,10.72) {32};
+
+% ===== Puntos de bifurcacion =====
+\fill (1.2,10.9) circle (1.1pt);
+\fill (0.3,6.26) circle (1.1pt);
+\fill (5.35,9.0) circle (1.1pt);
+\fill (13.15,9.86) circle (1.1pt);
+
+\end{tikzpicture}
+\end{document}

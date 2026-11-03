@@ -1,0 +1,23 @@
+\begin{table}[htbp]
+\centering
+\caption{Evaluación de la hipótesis de trabajo por programa. El criterio
+empleado es el definido en el protocolo de medición: la hipótesis de
+investigación se considera sostenida para un programa cuando el extremo
+inferior de la dispersión del \textit{speedup} supera la unidad, y en caso
+contrario la hipótesis nula no se descarta.}
+\label{tab:hipotesis}
+\small
+\begin{tabular}{lrrrl}
+\toprule
+\textbf{Programa} & \textbf{\textit{Speedup} medio} &
+\textbf{Desviación estándar} & \textbf{Extremo inferior} & \textbf{Veredicto} \\
+\midrule
+\texttt{raw\_stress}      & 0.823 & 0.016 & 0.807 & H$_0$ no descartada \\
+\texttt{load\_use\_stress} & 0.517 & 0.010 & 0.508 & H$_0$ no descartada \\
+\texttt{branch\_stress}   & 0.515 & 0.010 & 0.505 & H$_0$ no descartada \\
+\texttt{m\_ext\_stress}   & 0.972 & 0.018 & 0.954 & H$_0$ no descartada \\
+\texttt{coremark\_iter1}  & 0.736 & 0.014 & 0.722 & H$_0$ no descartada \\
+\texttt{coremark\_iter10} & 0.734 & 0.014 & 0.720 & H$_0$ no descartada \\
+\bottomrule
+\end{tabular}
+\end{table}

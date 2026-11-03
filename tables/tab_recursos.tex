@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\caption{Utilización de recursos de la FPGA por microarquitectura, expresada como
+media $\pm$ desviación estándar de las cinco réplicas de síntesis, con la
+diferencia relativa entre ambos tratamientos. Los bloques M10K son el
+contador del \textit{fitter} y los bits de memoria el total de bits de
+almacenamiento en bloque reportados por la herramienta.}
+\label{tab:recursos}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Recurso} & \textbf{Monociclo} & \textbf{Pipeline} & \textbf{Diferencia} \\
+\midrule
+Elementos lógicos adaptativos & $11400 \pm 34$ & $3634 \pm 9$ & $-68.1\,\%$ \\
+Registros & $18897 \pm 16$ & $3910 \pm 12$ & $-79.3\,\%$ \\
+Bloques de memoria M10K & $31 \pm 0$ & $35 \pm 0$ & $+12.9\,\%$ \\
+Bloques DSP & $7 \pm 0$ & $10 \pm 0$ & $+42.9\,\%$ \\
+Bits de memoria en bloque & $229888 \pm 0$ & $246272 \pm 0$ & $+7.1\,\%$ \\
+Pines utilizados & $85 \pm 0$ & $85 \pm 0$ & $0.0\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,194 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  blk/.style={draw, fill=blue!6, align=center, inner sep=3pt},
+  mem/.style={blk, fill=green!12},
+  reg/.style={draw, fill=orange!30, minimum width=0.34cm, inner sep=0pt},
+  bus/.style={-{Latex[length=2mm]}, semithick},
+  ctl/.style={-{Latex[length=1.5mm]}, dashed, semithick},
+  lbl/.style={font=\scriptsize, inner sep=1pt, fill=white},
+  w/.style={font=\tiny, inner sep=0.5pt, fill=white},
+  mux/.pic={\draw[fill=white] (-0.32,0.38) -- (0.32,0.20) -- (0.32,-0.20) -- (-0.32,-0.38) -- cycle;},
+  mux4/.pic={\draw[fill=white] (-0.34,0.55) -- (0.34,0.28) -- (0.34,-0.28) -- (-0.34,-0.55) -- cycle;},
+  alu/.pic={\draw[fill=blue!10] (-0.50,0.58) -- (0.50,0.58) -- (0.50,-0.10)
+            -- (0,-0.58) -- (-0.50,-0.10) -- cycle;
+            \node[font=\scriptsize] at (0,0.16) {ALU};}
+]
+% ===== Etapas =====
+\foreach \x/\s in {2.4/IF, 6.3/ID, 10.4/EX, 13.6/MEM, 16.4/WB}
+  \node[font=\footnotesize\bfseries, gray!55!black] at (\x,13.65) {\s};
+
+% ===== Bloques =====
+\node[blk, minimum width=0.9cm, minimum height=1.0cm] (pc) at (1.4,8.2) {PC};
+\node[blk, minimum width=0.9cm, minimum height=0.55cm] (pc4) at (1.4,11.6) {PC+4};
+\node[mem, minimum width=1.4cm, minimum height=1.2cm] (imem) at (4.3,8.2) {Mem.\\instr.};
+\node[blk, minimum width=1.7cm, minimum height=1.6cm] (rf) at (7.6,9.0) {Banco de\\registros};
+\node[blk, minimum width=1.6cm, minimum height=0.6cm] (ext) at (6.9,6.4) {Extensión};
+\node[blk, minimum width=4.6cm, minimum height=0.75cm] (cu) at (7.4,12.8) {Unidad de control};
+\node[blk, minimum width=1.4cm, minimum height=1.7cm, inner sep=2pt, font=\scriptsize] (exsel) at (10.25,8.95)
+  {Derivación\\y selección};
+\node[blk, minimum width=1.9cm, minimum height=0.7cm] (bu) at (12.4,5.25) {Ramificación};
+\node[blk, minimum width=2.7cm, minimum height=0.95cm] (hdu) at (6.2,2.9) {Detección\\de riesgos};
+\node[mem, minimum width=1.4cm, minimum height=1.2cm] (dmem) at (13.9,8.2) {Mem.\\datos};
+\node[blk, minimum width=1.2cm, minimum height=0.5cm] (csr) at (16.6,7.1) {CSR};
+
+\pic[rotate=-90] at (1.4,9.6) {mux};
+\pic at (11.7,8.6) {alu};
+\pic at (16.25,8.2) {mux4};
+
+% ===== Registros interetapa =====
+\foreach \x in {5.6, 8.9, 12.7, 15.0}
+  \node[reg, minimum height=3.6cm] at (\x,8.4) {};
+\node[font=\tiny, gray!45!black] at (5.6,10.52) {IF/ID};
+\node[font=\tiny, gray!45!black] at (9.2,10.52) {ID/EX};
+\node[font=\tiny, gray!45!black] at (12.85,10.52) {EX/MEM};
+\node[font=\tiny, gray!45!black] at (15.35,10.52) {MEM/WB};
+% ===== Etapa IF =====
+% PC -> memoria de instrucciones
+\draw[bus] (1.85,8.2) -- (3.6,8.2);
+\node[lbl] at (2.6,8.45) {PC};
+\node[w] at (2.6,7.95) {32};
+% PC -> PC+4
+\draw[bus] (0.95,8.2) -- (0.6,8.2) -- (0.6,11.6) -- (0.95,11.6);
+% PC+4 y destino redirigido -> mux de siguiente PC
+\draw[bus] (1.25,11.33) -- (1.25,9.92);
+\node[lbl] at (2.42,10.2) {redir.};
+% mux -> PC
+\draw[bus] (1.4,9.28) -- (1.4,8.7);
+% memoria de instrucciones -> IF/ID
+\draw[bus] (5.0,8.2) -- (5.43,8.2);
+\node[w] at (5.24,8.45) {instr.};
+
+% ===== Etapa ID =====
+% instruccion desde IF/ID hacia control, extension y banco de registros
+\draw[bus] (5.77,8.2) -- (6.75,8.2);
+\fill (6.3,8.2) circle (0.6pt);
+\fill (5.95,8.2) circle (0.6pt);
+\draw[bus] (6.3,8.2) -- (6.3,12.42);
+\draw[bus] (5.95,8.2) -- (5.95,3.375);
+\draw[bus] (5.95,6.4) -- (6.1,6.4);
+\fill (5.95,6.4) circle (1pt);
+% lecturas del banco de registros -> ID/EX
+\draw[bus] (8.45,9.5) -- (8.73,9.5);
+\draw[bus] (8.45,8.6) -- (8.73,8.6);
+% inmediato -> ID/EX
+\draw[bus] (7.7,6.4) -- (7.85,6.4) -- (7.85,7.1) -- (8.73,7.1);
+\node[lbl] at (8.1,6.9) {inm.};
+% ===== Etapa EX =====
+% operandos desde ID/EX (seleccionados por alua_src / alub_src)
+\draw[bus] (9.07,9.45) -- (9.55,9.45);
+\node[w] at (9.31,9.65) {rs1};
+\draw[bus] (9.07,9.05) -- (9.55,9.05);
+\node[w] at (9.31,9.25) {PC};
+\draw[bus] (9.07,8.55) -- (9.55,8.55);
+\node[w] at (9.31,8.35) {rs2};
+% inmediato desde ID/EX
+\draw[bus] (9.07,7.1) -- (9.6,7.1) -- (9.6,8.1);
+\node[lbl] at (9.25,7.32) {inm.};
+% resultados de EX/MEM y MEM/WB para la derivación
+\draw[bus] (12.53,7.6) -- (10.4,7.6) -- (10.4,8.1);
+\node[lbl] at (10.85,7.35) {EX/MEM};
+\draw[bus] (15.0,6.6) -- (15.0,5.9) -- (10.05,5.9) -- (10.05,8.1);
+\node[lbl] at (10.2,5.65) {MEM/WB};
+% salidas hacia la ALU
+\draw[bus] (10.95,9.15) -- (11.2,9.15);
+\draw[bus] (10.95,8.72) -- (11.2,8.72);
+% resultado de la ALU -> EX/MEM
+\draw[bus] (12.2,8.85) -- (12.53,8.85);
+
+% ===== Etapa MEM =====
+% direccion y dato de escritura
+\draw[bus] (12.87,8.4) -- (13.2,8.4);
+\draw[bus] (12.87,7.9) -- (13.2,7.9);
+\node[w] at (13.06,8.58) {dir.};
+\node[w] at (13.06,7.7) {rs2};
+
+% ===== Etapa WB =====
+% dato de la memoria de datos: se deriva al multiplexor sin pasar por MEM/WB
+\draw[bus] (14.6,8.4) -- (14.86,8.4);
+\draw[semithick] (14.86,8.4) arc[start angle=180, end angle=0, radius=0.14];
+\draw[bus] (15.14,8.4) -- (15.91,8.4);
+% resultado de la ALU
+\draw[bus] (15.17,8.6) -- (15.91,8.6);
+% PC+4 desde MEM/WB
+\draw[bus] (15.17,8.1) -- (15.91,8.1);
+\node[w] at (15.5,8.3) {PC+4};
+% lectura de CSR
+\draw[bus] (16.0,7.1) -- (15.55,7.1) -- (15.55,7.8) -- (15.91,7.8);
+\node[w, right] at (15.62,7.45) {CSR};
+% resultado de WB -> banco de registros
+\draw[bus] (16.59,8.2) -- (17.45,8.2) -- (17.45,1.6) -- (8.35,1.6) -- (8.35,8.2);
+\node[w] at (13.4,1.42) {32};
+% direccion de destino desde MEM/WB al banco de registros
+\draw[bus] (15.0,10.2) -- (15.0,10.75) -- (6.95,10.75) -- (6.95,9.8);
+\node[lbl] at (14.1,11.0) {rd};
+% derivación de WB a ID: adelanta el dato antes de la escritura en el banco
+\fill (8.35,7.6) circle (1pt);
+\draw[bus] (8.35,7.6) -- (8.73,7.6);
+\node[w, align=center] at (8.25,7.9) [anchor=east] {derivación\\WB--ID};
+% ===== Control =====
+% unidad de control -> registro ID/EX -> etapa EX (alu_op, alua_src, alub_src)
+\draw[ctl] (8.8,12.425) -- (8.8,10.2);
+\draw[ctl] (9.07,9.9) -- (11.6,9.9) -- (11.6,9.18);
+\draw[ctl] (10.75,9.9) -- (10.75,9.8);
+\node[lbl, right] at (8.9,11.0) {alu\_op, alua\_src, alub\_src};
+% EX/MEM -> memoria de datos
+\draw[ctl] (12.87,7.4) -- (13.9,7.4) -- (13.9,7.6);
+\node[w, align=center] at (13.5,7.02) {MemWrite,\\dm\_ctrl};
+% MEM/WB -> multiplexor de escritura
+\draw[ctl] (15.17,8.9) -- (16.25,8.9) -- (16.25,8.62);
+\node[w, align=center] at (15.75,9.2) {RegWrite,\\ResultSrc};
+
+% ===== Ramificación =====
+% operandos desde la etapa EX
+\draw[bus] (9.78,8.1) -- (9.78,5.5) -- (11.45,5.5);
+\node[lbl] at (10.85,5.18) {rs1, rs2};
+% vaciado de IF/ID e ID/EX por ramificacion tomada
+\draw[ctl] (11.45,5.4) -- (5.68,5.4);
+\fill (5.68,5.4) circle (1pt);
+\node[lbl] at (7.95,5.18) {ramificación};
+% seleccion del multiplexor de PC
+\draw[dashed, semithick] (12.4,4.9) -- (12.4,2.2) -- (0.8,2.2) -- (0.8,8.05);
+\draw[ctl] (0.8,8.35) -- (0.8,9.6) -- (1.06,9.6);
+\node[lbl] at (10.6,2.4) {branch\_taken};
+
+% ===== Detección de riesgos =====
+% rs1 y rs2 de la instruccion en ID (la misma que alimenta al generador de inmediatos)
+\node[w] at (6.35,4.3) {rs1, rs2};
+% rd de la instruccion en EX (ID/EX) y de la instruccion en MEM (EX/MEM)
+\draw[bus] (8.78,6.6) -- (8.78,4.9) -- (6.75,4.9) -- (6.75,3.375);
+\node[w] at (7.35,4.72) {rd (EX)};
+\draw[bus] (12.55,6.6) -- (12.55,3.9) -- (7.4,3.9) -- (7.4,3.375);
+\node[w] at (9.9,4.08) {rd (MEM)};
+% divisor ocupado
+\draw[ctl] (11.7,8.02) -- (11.7,7.9) -- (11.15,7.9) -- (11.15,4.4) -- (7.1,4.4) -- (7.1,3.375);
+\node[lbl] at (8.95,4.62) {div\_busy};
+% stall: detiene PC e IF/ID
+\draw[ctl] (4.85,2.9) -- (1.15,2.9) -- (1.15,7.7);
+\fill (4.3,2.9) circle (1pt);
+\draw[ctl] (4.3,2.9) -- (4.3,6.6) -- (5.43,6.6);
+\node[lbl] at (3.35,2.7) {stall};
+% flush: vacia IF/ID e ID/EX
+\draw[ctl] (5.68,3.375) -- (5.68,6.6);
+\fill (5.68,5.8) circle (1pt);
+\draw[ctl] (5.68,5.8) -- (8.73,5.8) -- (8.73,6.6);
+\node[lbl] at (7.95,5.62) {flush};
+
+% ===== Trampa =====
+% la trampa tiene prioridad sobre la ramificacion
+\pic[rotate=-90] at (3.2,10.83) {mux};
+\draw[bus] (12.45,8.85) -- (12.45,11.30) -- (3.40,11.30) -- (3.40,11.15);
+\node[lbl] at (7.6,11.50) {destino de salto};
+\draw[bus] (17.2,7.1) -- (17.9,7.1) -- (17.9,11.75) -- (3.00,11.75) -- (3.00,11.15);
+\node[lbl] at (14.6,12.0) {destino de trampa};
+\draw[ctl] (2.35,10.83) -- (2.9,10.83);
+\node[lbl, left] at (2.75,11.02) {trampa};
+% salida del multiplexor de trampa -> multiplexor de PC
+\draw[bus] (3.2,10.51) -- (1.68,10.51) -- (1.68,9.92);
+% END
+\end{tikzpicture}
+\end{document}

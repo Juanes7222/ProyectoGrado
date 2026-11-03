@@ -1,0 +1,28 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{pgfplots}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=13cm,
+  height=8cm,
+  ybar,
+  bar width=9pt,
+  ylabel={Desempeño (MIPS)},
+  xtick={1,2,3,4,5,6},
+  xticklabels={{raw\_stress},{load\_use\_stress},{branch\_stress},{m\_ext\_stress},{coremark\_iter1},{coremark\_iter10}},
+  x tick label style={rotate=30,anchor=east,font=\small},
+  ymin=0,
+  ymax=60,
+  legend style={at={(0.5,-0.32)},anchor=north,legend columns=2},
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize},
+]
+\addplot coordinates {(1,52.92) (2,52.92) (3,52.92) (4,6.98) (5,52.92) (6,52.92)};
+\addplot coordinates {(1,43.52) (2,27.37) (3,27.23) (4,6.78) (5,38.94) (6,38.85)};
+\legend{Monociclo,Pipeline}
+\end{axis}
+\end{tikzpicture}
+\end{document}

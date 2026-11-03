@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\caption{Estudios revisados, clasificados por ISA, organización
+microarquitectural, plataforma y métricas reportadas. La última columna indica si
+el trabajo compara una variante monociclo y una segmentada del mismo núcleo.}
+\label{tab:nucleos_comparados}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{1.8cm}p{2.2cm}p{2.2cm}p{2.3cm}p{2.6cm}p{1.8cm}@{}}
+\toprule
+\textbf{Trabajo} & \textbf{ISA} & \textbf{Organización} &
+\textbf{Plataforma} & \textbf{Métricas reportadas} &
+\textbf{¿Mismo núcleo, ambas?} \\
+\midrule
+\textcite{Li2024NRP} & RV32I & Segmentada, 5 etapas &
+Xilinx Artix-7 (Arty A7-35T) & CoreMark/MHz, mejora relativa &
+No \\
+\addlinespace
+\textcite{Wei2024NEORV32} & RV32I y\newline RV32IMC\newline +Zfinx &
+Segmentada (NEORV32) &
+FPGA Intel, Quartus Prime & CoreMark, LUT, registros &
+No (configuraciones de ISA) \\
+\addlinespace
+\textcite{Heinz2019Catalog} & RV32I / RV32IM & Mixta (catálogo) &
+Xilinx Virtex-7, Virtex UltraScale+, Zynq UltraScale+, Zynq-7000 &
+CoreMark/MHz, área & No (núcleos distintos) \\
+\addlinespace
+\textcite{Islam2020RVCoreP32IM} & RV32I, RV32IM & Segmentada, 5 etapas &
+Xilinx Artix-7 & Dhrystone, CoreMark, Embench, LUT, DSP &
+No (RV32I frente a RV32IM) \\
+\addlinespace
+\textcite{Najjar2018Pipeline} & RISC de 32 bits & Segmentada, 5 etapas &
+No especificada (simulación RTL) & Ciclos de espera, CPI, recursos &
+No \\
+\addlinespace
+Este trabajo & RV32IM & Monociclo y segmentada, 5 etapas &
+Intel Cyclone~V (DE1-SoC) & F\textsubscript{max}, CPI, IPC, MIPS,
+ALM, FF, DSP, M10K & Sí \\
+\bottomrule
+\end{tabular}
+\end{table}
