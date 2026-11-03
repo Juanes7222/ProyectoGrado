@@ -1,0 +1,69 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (4.90,7.35) {Contador de programa (monociclo)};
+\node[nombre] at (4.90,0.10) {rtl/single\_cycle/pc.sv};
+
+% ============ entradas ============
+\node[pin] (i_clk)  at (-0.2,6.55) {clk};
+\node[pin] (i_rst)  at (-0.2,6.15) {rst\_n};
+\node[pin] (i_alu)  at (-0.2,4.50) {alu\_res[31:0]};
+\node[pin] (i_mask) at (-0.2,3.95) {mask\_pc\_lsb};
+\node[pin] (i_br)   at (-0.2,3.40) {branch};
+\node[pin] (i_trap) at (-0.2,2.95) {trap\_entry};
+\node[pin] (i_mret) at (-0.2,2.55) {mret\_exec};
+\node[pin] (i_tgt)  at (-0.2,1.85) {trap\_target[31:0]};
+\node[pin] (i_mepc) at (-0.2,1.30) {mepc\_value[31:0]};
+\node[pin] (i_div)  at (-0.2,0.90) {div\_busy};
+\node[pin] (i_step) at (-0.2,0.50) {step\_hold};
+
+% ============ salidas ============
+\node[pinout] (o_pc)  at (10.60,3.60) {pc[31:0]};
+\node[pinout] (o_pc4) at (10.60,5.70) {pc\_plus4[31:0]};
+
+% ============ bloques internos ============
+\node[bloque, minimum height=1.2cm] (mas) at (2.20,4.20)
+  {Máscara de JALR\\\tiny bit 0 a cero};
+\node[bloque, minimum height=3.9cm] (mux) at (4.90,2.45)
+  {\textbf{Selección del}\\\textbf{siguiente PC}};
+\node[control, minimum height=0.9cm] (stop) at (2.30,0.80)
+  {Detención\\\tiny conserva el PC};
+\node[registro, minimum height=1.2cm] (reg) at (8.55,3.60)
+  {Registro\\del PC};
+\node[bloque, minimum height=1.0cm] (sum) at (8.55,5.70)
+  {Sumador\\\tiny +4};
+
+% ============ reloj y reinicio ============
+\draw[reloj] (0,6.55) -- (6.95,6.55) -- (6.95,3.20) -- (7.70,3.20);
+\draw[reloj, -] (0,6.15) -- (1.45,6.15) -- (1.45,6.55);
+\node[nota, anchor=west] at (3.40,6.72) {reloj y reinicio};
+
+% ============ camino del PC ============
+\draw[bus]   (0,4.50) -- (mas.west |- 0,4.50);
+\draw[senal] (0,3.95) -- (mas.west |- 0,3.95);
+\draw[bus]   (mas.east) -- (mux.west |- 0,4.20);
+\draw[senal] (0,3.40) -- (mux.west |- 0,3.40);
+\draw[senal] (0,2.95) -- (mux.west |- 0,2.95);
+\draw[senal] (0,2.55) -- (mux.west |- 0,2.55);
+\draw[bus]   (0,1.85) -- (mux.west |- 0,1.85);
+\draw[bus]   (0,1.30) -- (mux.west |- 0,1.30);
+
+% ============ detención ============
+\draw[senal] (0,0.90) -- (stop.west |- 0,0.90);
+\draw[senal] (0,0.50) -- (stop.west |- 0,0.50);
+\draw[senal] (stop.east) -- (mux.west |- 0,0.80);
+
+% ============ registro y sumador ============
+\draw[bus] (mux.east) -- (7.00,2.45) -- (7.00,3.60) -- (reg.west);
+\draw[bus] (reg.east) -- (10.40,3.60);
+\draw[bus] (reg.north) -- (sum.south);
+\draw[bus] (sum.east) -- (10.40,5.70);
+\draw[bus] (sum.west) -- (7.20,5.70) -- (7.20,4.85) -- (5.40,4.85) -- (mux.north -| 5.40,0);
+\node[ancho] at (10.10,3.82) {32};
+\node[ancho] at (10.10,5.92) {32};
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

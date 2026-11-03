@@ -1,0 +1,65 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (6.0,7.5) {Memoria de datos (monociclo)};
+\node[nombre] at (6.0,-0.2) {rtl/single\_cycle/data\_memory.sv};
+
+% ============ entradas ============
+\node[pin] (i_clk)  at (-0.2,6.8) {clk};
+\node[pin] (i_addr) at (-0.2,6.1) {addr[31:0]};
+\node[pin] (i_wdat) at (-0.2,5.1) {wr\_data[31:0]};
+\node[pin] (i_wr)   at (-0.2,4.1) {dm\_wr};
+\node[pin] (i_ctrl) at (-0.2,3.4) {dm\_ctrl[2:0]};
+
+% ============ salidas ============
+\node[pinout] (o_rdat) at (12.0,4.8) {rd\_data[31:0]};
+\node[pinout] (o_be)   at (12.0,1.5) {dbg\_wr\_be[3:0]};
+\node[pinout] (o_wd)   at (12.0,0.8) {dbg\_wr\_data[31:0]};
+
+% ============ bloques internos ============
+\node[control, minimum height=1.2cm, minimum width=2.4cm] (rep) at (2.0,5.1)
+  {Dato repetido\\en cada byte};
+\node[control, minimum height=1.2cm, minimum width=2.4cm] (be) at (2.0,3.75)
+  {Habilitación de\\bytes\\\tiny be[3:0]};
+\node[bloque, minimum height=1.2cm, minimum width=2.6cm] (idx) at (6.0,2.3)
+  {Índice de palabra\\\tiny addr[14:2]};
+\node[memoria, minimum height=2.0cm, text width=3.2cm, align=center] (arr) at (6.0,4.8)
+  {\textbf{Arreglo de palabras}\\\tiny 8192 $\times$ 32};
+\node[bloque, minimum height=1.8cm, text width=2.6cm, align=center] (sel) at (9.8,4.8)
+  {Selección de ancho\\y extensión\\\tiny byte · media · palabra};
+
+% ============ reloj ============
+\draw[reloj] (i_clk.east) -- (6.0,6.8) -- (arr.north);
+\node[nota, anchor=west] at (2.2,6.98) {reloj};
+
+% ============ dirección ============
+\draw[bus] (i_addr.east) -- (4.2,6.1) -- (4.2,2.3) -- (idx.west);
+
+% ============ escritura ============
+\draw[bus]   (i_wdat.east) -- (rep.west);
+\draw[senal] (i_wr.east)   -- (be.west |- i_wr.east);
+\draw[senal] (i_ctrl.east) -- (be.west |- i_ctrl.east);
+
+\draw[bus]   (rep.east) -- node[ancho, pos=0.5, above] {32} (arr.west |- rep.east);
+\draw[senal] (be.east)  -- (arr.west |- be.east);
+
+% ============ conexión índice a arreglo ============
+\draw[bus] (idx.north) -- (arr.south);
+
+% ============ lectura ============
+\draw[bus] (arr.east) -- node[ancho, pos=0.5, above] {32} (sel.west);
+\draw[bus] (sel.east) -- node[ancho, pos=0.6, above] {32} (o_rdat.west);
+\node[nota, anchor=north] at (7.9,3.6) {lectura inmediata, sin reloj};
+
+% ============ salidas de depuración ============
+\draw[senal] (be.south) -- (2.0,1.5) -- (o_be.west) node[ancho, pos=0.85, above] {4};
+
+\fill (3.5,5.1) circle (1.5pt);
+\draw[bus] (3.5,5.1) -- (3.5,0.8) -- (o_wd.west) node[ancho, pos=0.85, above] {32};
+
+% ============ marco ============
+\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\end{tikzpicture}
+\end{document}
