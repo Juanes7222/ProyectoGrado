@@ -1,0 +1,45 @@
+% Estilos y convenciones comunes a los diagramas de bloque de los módulos.
+%
+% Convenciones de lectura (las mismas en todos los diagramas):
+%   - línea continua y gruesa : flujo de datos
+%   - línea discontinua       : señal de control
+%   - línea punteada          : reloj o reinicio
+%   - número junto al canal   : ancho del bus en bits
+%   - el nombre del módulo aparece arriba y el archivo .sv abajo
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+
+\tikzset{
+  % marco exterior del módulo
+  marco/.style={draw=black!45, rounded corners=5pt, line width=0.6pt},
+  titulo/.style={font=\footnotesize\bfseries, text=black!85},
+  nombre/.style={font=\tiny\ttfamily, text=black!45},
+  % bloques internos
+  % Los bloques llevan un ancho de texto fijo: así el recuadro siempre contiene
+  % su contenido y el texto se ajusta dentro, sin desbordarse.
+  bloque/.style={draw, rounded corners=1.5pt, fill=blue!7, align=center,
+                 inner sep=2.5pt, font=\scriptsize},
+  memoria/.style={draw, fill=green!12, align=center, 
+                  inner sep=2.5pt, font=\scriptsize},
+  registro/.style={draw, fill=orange!22, align=center, 
+                   inner sep=2.5pt, font=\scriptsize},
+  control/.style={draw, fill=violet!10, align=center, 
+                  inner sep=2.5pt, font=\scriptsize},
+  suma/.style={draw, circle, fill=white, inner sep=1pt, font=\scriptsize},
+  % conexiones
+  bus/.style={-{Latex[length=2mm]}, semithick},
+  senal/.style={-{Latex[length=1.5mm]}, dashed, semithick},
+  reloj/.style={-{Latex[length=1.3mm]}, densely dotted, semithick},
+  union/.style={semithick},
+  % puertos
+  pin/.style={font=\scriptsize, anchor=east, align=left, inner sep=2pt, text=black!80},
+  pinout/.style={font=\scriptsize, anchor=west, align=left, inner sep=2pt, text=black!80},
+  ancho/.style={font=\tiny, inner sep=1pt, fill=white},
+  nota/.style={font=\tiny, align=left, inner sep=1.5pt, text=black!70},
+  % franja de explicación, siempre fuera del marco del módulo
+  banda/.style={font=\tiny, align=left, draw=black!20, fill=black!3,
+                rounded corners=2pt, inner sep=4pt, text=black!75},
+}
