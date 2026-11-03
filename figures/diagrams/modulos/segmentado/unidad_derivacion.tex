@@ -1,0 +1,51 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.20,7.15) {Unidad de derivación};
+\node[nombre] at (5.20,0.30) {rtl/pipeline/forwarding\_unit.sv};
+
+% ============ entradas ============
+\node[pin] (i_ex1)  at (-0.2,6.20) {ex\_rs1\_addr[4:0]};
+\node[pin] (i_memd) at (-0.2,5.60) {mem\_rd\_addr[4:0]};
+\node[pin] (i_memw) at (-0.2,5.10) {mem\_ru\_wr};
+\node[pin] (i_wbd)  at (-0.2,3.05) {wb\_rd\_addr[4:0]};
+\node[pin] (i_wbw)  at (-0.2,2.55) {wb\_ru\_wr};
+\node[pin] (i_ex2)  at (-0.2,1.75) {ex\_rs2\_addr[4:0]};
+
+% ============ salidas ============
+\node[pinout] (o_a) at (10.40,5.60) {fwd\_a\_sel[1:0]};
+\node[pinout] (o_b) at (10.40,2.30) {fwd\_b\_sel[1:0]};
+
+% ============ bloques internos ============
+\node[bloque, minimum height=2.2cm, minimum width=3.2cm] (a) at (7.20,5.60)
+  {\textbf{Operando A}\\\tiny ¿MEM escribe rs1?\\\tiny ¿WB escribe rs1?};
+\node[bloque, minimum height=2.2cm, minimum width=3.2cm] (b) at (7.20,2.30)
+  {\textbf{Operando B}\\\tiny ¿MEM escribe rs2?\\\tiny ¿WB escribe rs2?};
+\node[nota] at (7.20,3.95) {la etapa MEM tiene prioridad sobre WB};
+
+% ============ registros de origen ============
+\draw[senal] (0,6.20) -- (a.west |- 0,6.20);
+\draw[senal] (0,1.75) -- (b.west |- 0,1.75);
+
+% ============ escritura de la etapa MEM ============
+\draw[senal]     (0,5.60) -- (a.west |- 0,5.60);
+\draw[senal, -]  (0,5.10) -- (1.55,5.10) -- (1.55,5.60);
+\fill (1.55,5.60) circle (1pt);
+\draw[senal]     (1.55,5.60) -- (1.55,3.25) -- (b.west |- 0,3.25);
+
+% ============ escritura de la etapa WB ============
+\draw[senal, -] (0,3.05) -- (2.05,3.05) -- (2.05,4.80);
+\draw[senal]    (2.05,4.80) -- (a.west |- 0,4.80);
+\draw[senal, -] (0,2.55) -- (2.05,2.55);
+\fill (2.05,2.55) circle (1pt);
+\draw[senal]    (2.05,2.55) -- (b.west |- 0,2.55);
+
+% ============ selección ============
+\draw[senal] (a.east) -- (10.20,5.60);
+\draw[senal] (b.east) -- (10.20,2.30);
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

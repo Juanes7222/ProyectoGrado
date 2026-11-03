@@ -1,0 +1,66 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ frame ============
+\node[titulo] at (5.0,7.30) {Registro interetapa ID/EX};
+\node[nombre] at (5.0,-0.20) {rtl/pipeline/id\_ex\_register.sv};
+
+% ============ inputs ============
+\node[pin] (i_clk)   at (-0.2,6.60) {clk};
+\node[pin] (i_rst)   at (-0.2,6.10) {rst};
+\node[pin] (i_stall) at (-0.2,5.60) {stall};
+\node[pin] (i_flush) at (-0.2,5.10) {flush};
+\node[pin] (i_datos) at (-0.2,4.00) {id\_pc, id\_instruction,\\
+                                     \phantom{id\_}id\_rs1\_data, id\_rs2\_data,\\
+                                     \phantom{id\_}id\_imm};
+\node[pin] (i_dir)   at (-0.2,2.70) {id\_rs1\_addr,\\
+                                     \phantom{id\_}id\_rs2\_addr,\\
+                                     \phantom{id\_}id\_rd\_addr};
+\node[pin] (i_ctl)   at (-0.2,1.50) {señales de control\\\tiny alu, memoria, escritura};
+\node[pin] (i_csr)   at (-0.2,0.60) {señales de CSR\\y excepción};
+
+% ============ outputs ============
+\node[pinout] (o_datos) at (10.2,4.00) {ex\_pc, ex\_instruction,\\
+                                         \phantom{ex\_}ex\_rs1\_data, ex\_rs2\_data,\\
+                                         \phantom{ex\_}ex\_imm};
+\node[pinout] (o_dir)   at (10.2,2.70) {ex\_rs1\_addr,\\
+                                         \phantom{ex\_}ex\_rs2\_addr,\\
+                                         \phantom{ex\_}ex\_rd\_addr};
+\node[pinout] (o_ctl)   at (10.2,1.50) {mismas señales\\para la etapa EX};
+\node[pinout] (o_csr)   at (10.2,0.60) {mismas señales\\para la etapa EX};
+
+% ============ main register block ============
+\node[registro, minimum height=4.4cm, text width=3.2cm, align=center] (reg) at (5.0,2.60)
+  {\textbf{175 bits}\\
+   contador de programa\\
+   instrucción\\
+   operandos leídos\\
+   inmediato\\
+   direcciones de\\registro\\
+   señales de control\\
+   señales de CSR\\y excepción};
+
+% ============ data and control connections ============
+\draw[bus]   (i_datos.east) -- (reg.west |- i_datos.east);
+\draw[bus]   (i_dir.east)   -- (reg.west |- i_dir.east);
+\draw[senal] (i_ctl.east)   -- (reg.west |- i_ctl.east);
+\draw[senal] (i_csr.east)   -- (reg.west |- i_csr.east);
+
+\draw[bus]   (reg.east |- o_datos.west) -- (o_datos.west);
+\draw[bus]   (reg.east |- o_dir.west)   -- (o_dir.west);
+\draw[senal] (reg.east |- o_ctl.west)   -- (o_ctl.west);
+\draw[senal] (reg.east |- o_csr.west)   -- (o_csr.west);
+
+% ============ top control connections ============
+\draw[reloj] (i_clk.east)   -- (6.2,6.60) -- (reg.north -| {6.2,0});
+\draw[reloj] (i_rst.east)   -- (5.5,6.10) -- (reg.north -| {5.5,0});
+\draw[senal] (i_stall.east) -- (4.8,5.60) -- (reg.north -| {4.8,0});
+\draw[senal] (i_flush.east) -- (4.1,5.10) -- (reg.north -| {4.1,0});
+
+\node[nota, anchor=west] at (1.8,6.85) {reloj, reinicio, detención y vaciado};
+
+% ============ bounding box frame ============
+\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\end{tikzpicture}
+\end{document}

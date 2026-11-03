@@ -1,0 +1,49 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.2,5.75) {Registro interetapa IF/ID};
+\node[nombre] at (5.2,0.20) {rtl/pipeline/if\_id\_register.sv};
+
+% ============ entradas ============
+\node[pin] (i_clk)   at (-0.2,5.10) {clk};
+\node[pin] (i_rst)   at (-0.2,4.55) {rst};
+\node[pin] (i_stall) at (-0.2,3.95) {stall};
+\node[pin] (i_flush) at (-0.2,3.35) {flush};
+\node[pin] (i_pc)    at (-0.2,2.50) {if\_pc[31:0]};
+\node[pin] (i_ins)   at (-0.2,1.80) {if\_instruction[31:0]};
+
+% ============ salidas ============
+\node[pinout] (o_pc)  at (10.4,2.50) {id\_pc[31:0]};
+\node[pinout] (o_ins) at (10.4,1.80) {id\_instruction[31:0]};
+
+% ============ registro ============
+\node[registro, minimum height=2.0cm, text width=3.2cm, align=center] (reg) at (5.2,2.15)
+  {\textbf{Dos campos}\\
+   contador de programa\\
+   instrucción};
+
+% ============ buses de datos ============
+\draw[bus] (i_pc.east) -- (reg.west |- i_pc.east);
+\draw[bus] (i_ins.east) -- (reg.west |- i_ins.east);
+
+\draw[bus] (reg.east |- o_pc.west) -- (o_pc.west);
+\draw[bus] (reg.east |- o_ins.west) -- (o_ins.west);
+
+\node[ancho] at (2.6,2.70) {32};
+\node[ancho] at (2.6,2.00) {32};
+
+% ============ control ============
+% Se distribuyen las descensos a lo largo de la cara superior de la caja 'reg'
+\draw[reloj] (i_clk.east) -- (6.5,5.10) -- (reg.north -| {6.5,0});
+\draw[reloj] (i_rst.east) -- (5.8,4.55) -- (reg.north -| {5.8,0});
+\draw[senal] (i_stall.east) -- (4.9,3.95) -- (reg.north -| {4.9,0});
+\draw[senal] (i_flush.east) -- (4.1,3.35) -- (reg.north -| {4.1,0});
+
+\node[nota, anchor=west] at (2.1,5.30) {reloj y reinicio};
+
+% ============ marco ============
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

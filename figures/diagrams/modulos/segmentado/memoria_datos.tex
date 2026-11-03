@@ -1,0 +1,60 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.30,7.35) {Memoria de datos (segmentado)};
+\node[nombre] at (5.30,0.30) {rtl/pipeline/data\_memory\_pipe.sv};
+
+% ============ entradas ============
+\node[pin] (i_clk)  at (-0.2,6.80) {clk};
+\node[pin] (i_addr) at (-0.2,6.25) {addr[31:0]};
+\node[pin] (i_wdat) at (-0.2,5.60) {wr\_data[31:0]};
+\node[pin] (i_wr)   at (-0.2,4.45) {dm\_wr};
+\node[pin] (i_ctrl) at (-0.2,3.85) {dm\_ctrl[2:0]};
+
+% ============ salidas ============
+\node[pinout] (o_rdat) at (11.20,5.60) {rd\_data[31:0]};
+\node[pinout] (o_be)   at (11.20,1.55) {dbg\_wr\_be[3:0]};
+\node[pinout] (o_wd)   at (11.20,0.95) {dbg\_wr\_data[31:0]};
+
+% ============ bloques internos ============
+\node[control, minimum height=1.2cm, minimum width=2.5cm] (rep) at (1.90,5.60)
+  {Dato repetido\\en cada byte};
+\node[control, minimum height=1.2cm, minimum width=2.5cm] (be) at (1.90,4.10)
+  {Habilitación de\\bytes\\\tiny be[3:0]};
+\node[memoria, minimum height=2.6cm, minimum width=2.3cm] (arr) at (5.90,5.20)
+  {\textbf{Cuatro arreglos}\\\textbf{de 8 bits}\\\tiny uno por byte\\\tiny \texttt{ramstyle = M10K}};
+\node[registro, minimum height=1.2cm, minimum width=2.3cm] (regc) at (5.90,2.70)
+  {Registro del control\\y de la posición};
+\node[bloque, minimum height=1.9cm, minimum width=2.4cm] (sel) at (8.90,5.20)
+  {Selección de ancho\\y extensión\\\tiny byte · media · palabra};
+
+% ============ reloj ============
+\draw[reloj] (0,6.80) -- (5.90,6.80) -- (5.90,6.50);
+\node[nota, anchor=west] at (2.20,6.98) {reloj};
+
+% ============ dirección ============
+\draw[bus] (0,6.25) -- (4.10,6.25) -- (4.10,2.70) -- (regc.west);
+\draw[bus] (regc.north) -- (arr.south);
+
+% ============ escritura ============
+\draw[bus]   (0,5.60) -- (rep.west);
+\draw[senal] (0,4.45) -- (be.west |- 0,4.45);
+\draw[senal] (0,3.85) -- (be.west |- 0,3.85);
+\draw[bus]   (rep.east) -- node[ancho, pos=0.5, above] {32} (arr.west |- 0,5.60);
+\draw[senal] (be.east) -- (arr.west |- 0,4.10);
+
+% ============ lectura ============
+\draw[bus] (arr.east) -- node[ancho, pos=0.5, above] {32} (sel.west |- 0,5.20);
+\draw[bus] (sel.east |- 0,5.60) -- (11.00,5.60) node[ancho, pos=0.8, above] {32};
+\node[nota, anchor=north] at (5.90,1.95) {lectura registrada};
+
+% ============ salidas de depuración ============
+\draw[senal] (be.south) -- (1.90,1.55) -- (11.00,1.55) node[ancho, pos=0.85, above] {4};
+\draw[bus] (3.30,5.60) -- (3.30,0.95) -- (11.00,0.95) node[ancho, pos=0.85, above] {32};
+\fill (3.30,5.60) circle (1pt);
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

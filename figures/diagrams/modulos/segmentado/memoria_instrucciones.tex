@@ -1,0 +1,46 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.10,7.00) {Memoria de instrucciones (segmentado)};
+\node[nombre] at (5.10,0.35) {rtl/pipeline/instruction\_memory\_pipe.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_clk)  at (-0.2,6.30) {clk};
+\node[pin] (i_addr) at (-0.2,3.40) {addr[31:0]};
+\node[pinout] (o_ins) at (10.50,3.90) {instruction[31:0]};
+
+% ============ bloques internos ============
+\node[bloque, minimum height=1.2cm, minimum width=2.2cm] (idx) at (1.90,3.40)
+  {Índice de\\palabra\\\tiny addr[n+1:2]};
+\node[memoria, minimum height=1.9cm, minimum width=2.4cm] (arr) at (5.20,3.90)
+  {\textbf{Bloques M10K}\\\tiny 2048 $\times$ 32};
+\node[registro, minimum height=1.0cm, minimum width=2.4cm] (reg) at (5.20,2.00)
+  {Lectura registrada};
+\node[control, minimum height=1.0cm, minimum width=2.6cm] (oob) at (8.60,1.50)
+  {Dirección fuera\\de rango};
+\node[bloque, minimum height=1.4cm, minimum width=2.2cm] (mux) at (8.60,3.90)
+  {Selección\\final};
+
+% ============ reloj ============
+\draw[reloj]    (0,6.30) -- (5.20,6.30) -- (5.20,4.85);
+\draw[reloj]    (0.55,6.30) -- (0.55,2.00) -- (3.90,2.00);
+\fill (0.55,6.30) circle (1pt);
+\node[nota, anchor=west] at (2.60,6.48) {reloj};
+
+% ============ dirección y lectura ============
+\draw[bus] (0,3.40) -- (idx.west);
+\draw[bus] (idx.east) -- node[ancho, pos=0.5, above] {32} (arr.west |- 0,3.40);
+\draw[bus] (arr.south) -- (reg.north);
+\draw[bus] (reg.east) -- (6.80,2.00) -- (6.80,3.90) -- (mux.west |- 0,3.90);
+\draw[bus] (mux.east) -- (10.30,3.90) node[ancho, pos=0.75, above] {32};
+
+% ============ dirección fuera de rango ============
+\draw[senal, -] (0.40,3.40) -- (0.40,0.60) -- (8.60,0.60) -- (8.60,1.00);
+\draw[senal]    (oob.north) -- (mux.south);
+\fill (0.40,3.40) circle (1pt);
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}
