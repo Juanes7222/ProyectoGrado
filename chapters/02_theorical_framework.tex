@@ -379,7 +379,9 @@ físicamente en FPGA. El estudio abarca cuatro plataformas de Xilinx, la VC709 c
 UltraScale+, la ZCU102 con Zynq UltraScale+ y la PYNQ con Zynq-7000. En el catálogo se incluyen desde procesadores 
 de diseño sencillo, orientados a reducir el consumo de recursos, hasta implementaciones que buscan un mayor 
 rendimiento. Para comparar sus características, los autores realizan las etapas de síntesis, ubicación y ruteo, y 
-ejecutan directamente CoreMark sobre cada implementación en la FPGA.
+ejecutan directamente CoreMark sobre cada implementación en la FPGA. El proceso de implementación física se repite 
+cinco veces por núcleo, de modo que los valores reportados no dependan de una única corrida de ubicación y 
+enrutamiento.
 
 Los resultados muestran que no todos los núcleos ofrecen el mismo equilibrio entre rendimiento y utilización de 
 recursos. Algunas implementaciones, como PicoRV32, priorizan un diseño compacto que requiere menos LUT y 
