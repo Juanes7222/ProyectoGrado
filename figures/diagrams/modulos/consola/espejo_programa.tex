@@ -1,0 +1,37 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (4.90,5.40) {Copia espejo de la memoria de instrucciones};
+\node[nombre] at (4.90,2.40) {rtl/shared/vga\_rom\_shadow.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_clk) at (-0.2,4.35) {rd\_clk};
+\node[pin] (i_adr) at (-0.2,3.20) {rd\_addr[31:0]};
+\node[pinout] (o_dat) at (10.00,3.20) {rd\_data[31:0]};
+
+% ============ bloques internos ============
+\node[bloque, minimum height=1.2cm, minimum width=2.2cm] (idx) at (2.00,3.20)
+  {Índice de\\palabra};
+\node[memoria, minimum height=1.9cm, minimum width=3.6cm] (mem) at (5.40,3.20)
+  {\textbf{Copia del programa}\\\tiny 2048 $\times$ 32, en M10K};
+\node[registro, minimum height=1.0cm, minimum width=2.0cm] (reg) at (8.30,3.20)
+  {Lectura\\registrada};
+
+% ============ reloj ============
+\draw[reloj] (0,4.35) -- (8.30,4.35) -- (reg.north);
+\draw[reloj] (5.40,4.35) -- (mem.north);
+\fill (5.40,4.35) circle (1pt);
+
+% ============ camino de la instrucción ============
+\draw[bus] (0,3.20) -- (idx.west);
+\draw[bus] (idx.east) -- (mem.west);
+\draw[bus] (mem.east) -- (reg.west);
+\draw[bus] (reg.east) -- (9.80,3.20);
+\node[ancho] at (3.35,3.42) {32};
+\node[ancho] at (9.45,3.42) {32};
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

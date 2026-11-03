@@ -1,0 +1,33 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (4.8,5.35) {Generador del reloj de píxel (PLL)};
+\node[nombre] at (4.8,0.22) {rtl/shared/vga\_pll.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_clk) at (-0.2,4.10) {clk\_in\\(50 MHz)};
+\node[pin] (i_rst) at (-0.2,3.00) {rst\_in};
+\node[pinout] (o_clk) at (9.8,4.10) {clk\_out\\(74{,}25 MHz)};
+\node[pinout] (o_lock) at (9.8,3.00) {locked};
+
+% ============ bloques internos ============
+\node[control, minimum height=1.4cm] (div) at (2.3,4.10)
+  {Divisor\\de entrada\\(entre 200)};
+\node[control, minimum height=1.4cm] (osc) at (5.1,4.10)
+  {Oscilador\\controlado\\(× 297)};
+\node[bloque, minimum height=1.0cm] (lock) at (5.1,2.60)
+  {Detector\\de enganche};
+
+\draw[bus] (0,4.10) -- (div.west);
+\draw[bus] (div.east) -- (osc.west);
+\draw[bus] (osc.east) -- (9.6,4.10);
+\draw[senal] (0,3.00) -- (2.30,3.00) -- (div.south);
+\draw[senal] (osc.south) -- (lock.north);
+\draw[senal] (lock.east) -- (9.20,2.60) -- (9.20,3.00) -- (9.60,3.00);
+\node[nota, anchor=west] at (6.10,4.28) {74{,}25 MHz};
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

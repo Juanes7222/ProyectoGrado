@@ -1,0 +1,46 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../estilo_modulo}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.40,6.40) {Copia espejo de la memoria de datos};
+\node[nombre] at (5.40,0.20) {rtl/shared/vga\_mem\_shadow.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_wclk) at (-0.2,5.90) {wr\_clk};
+\node[pin] (i_en)   at (-0.2,5.35) {wr\_en};
+\node[pin] (i_addr) at (-0.2,4.90) {wr\_addr[31:0]};
+\node[pin] (i_data) at (-0.2,4.45) {wr\_data[31:0]};
+\node[pin] (i_be)   at (-0.2,4.00) {wr\_be[3:0]};
+\node[pin] (i_radr) at (-0.2,2.20) {rd\_addr[31:0]};
+\node[pin] (i_rclk) at (-0.2,1.00) {rd\_clk};
+\node[pinout] (o_dat) at (10.80,2.40) {rd\_data[31:0]};
+
+% ============ bloques internos ============
+\node[registro, minimum height=2.0cm, minimum width=2.6cm] (wr) at (2.20,4.60)
+  {Escritura\\\tiny reloj del procesador};
+\node[memoria, minimum height=2.0cm, minimum width=2.8cm] (mem) at (6.20,4.20)
+  {\textbf{Cuatro carriles}\\\textbf{de un byte}\\\tiny byte 0 a byte 3};
+\node[registro, minimum height=1.2cm, minimum width=2.4cm] (rd) at (9.30,2.40)
+  {Lectura\\\tiny reloj de píxel};
+
+% ============ escritura ============
+\draw[reloj] (0,5.90) -- (2.20,5.90) -- (wr.north);
+\draw[senal] (0,5.35) -- (wr.west |- 0,5.35);
+\draw[bus]   (0,4.90) -- (wr.west |- 0,4.90);
+\draw[bus]   (0,4.45) -- (wr.west |- 0,4.45);
+\draw[senal] (0,4.00) -- (wr.west |- 0,4.00);
+\draw[bus]   (wr.east) -- (mem.west |- 0,4.60);
+\node[ancho] at (4.15,4.82) {32};
+
+% ============ lectura ============
+\draw[bus] (mem.south) -- (6.20,2.40) -- (rd.west);
+\node[ancho] at (7.15,2.62) {32};
+\draw[bus] (0,2.20) -- (7.80,2.20) -- (7.80,2.10) -- (rd.west |- 0,2.10);
+\draw[reloj] (0,1.00) -- (9.30,1.00) -- (rd.south);
+\draw[bus] (rd.east) -- (10.60,2.40);
+\node[ancho] at (10.66,2.62) {32};
+
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}
