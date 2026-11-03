@@ -1,56 +1,49 @@
 \chapter{Metodología}
 \label{chap:metodologia}
 
-
-
 \section{Enfoque y tipo de investigación}
 \label{sec:enfoque}
 
-Este estudio se clasifica como una investigación cuantitativa de carácter
-experimental controlado. Se adopta un diseño de medidas repetidas en el que dos
-microarquitecturas de procesador, monociclo y segmentada en cinco etapas, se
-implementan, verifican y evalúan bajo condiciones homogéneas de síntesis y
-ejecución sobre una misma plataforma FPGA~\cite{Patterson2017Computer}. El
-propósito principal es aislar el efecto de la variable independiente, el tipo de
-microarquitectura, frente a factores externos como la carga de trabajo, la
-configuración del entorno de síntesis o las variaciones entre dispositivos, con
-el fin de determinar si la arquitectura segmentada proporciona una mejora
-cuantificable en rendimiento y cuál es el costo asociado en términos de área
-ocupada en la FPGA~\cite{Chu2011FPGA}.
+Este trabajo se desarrolla bajo un enfoque cuantitativo y un diseño experimental comparativo. Su propósito es 
+evaluar las diferencias entre dos microarquitecturas de procesador, monociclo y segmentada en cinco etapas, 
+mediante su implementación y evaluación sobre una misma plataforma FPGA. Ambas implementaciones se someten a 
+condiciones equivalentes de síntesis y ejecución, con el fin de analizar cómo influye la organización 
+microarquitectural en el desempeño y en la utilización de los recursos disponibles en el dispositivo.
 
-Ambos tratamientos implementan el mismo subconjunto de la ISA RISC-V (RV32IM,
-que incluye el conjunto base RV32I y la extensión de multiplicación y división
-M) en lenguaje SystemVerilog, comparten los mismos módulos funcionales (ALU,
-banco de registros, memorias, generador de inmediatos y unidad de salto), y se
-sintetizan con idénticas restricciones de temporización sobre el mismo
-dispositivo~\cite{RISCV2019Manual,Harris2021Digital}. La única diferencia
-controlada entre los tratamientos es la organización microarquitectural del
-camino de datos y la lógica de control asociada, lo que garantiza que cualquier
-diferencia observada en las variables de respuesta sea atribuible a la
-microarquitectura y no a variaciones en componentes secundarios.
+La variable independiente del estudio es el tipo de microarquitectura, con dos variantes, monociclo y segmentada. 
+Como variables de respuesta se consideran la frecuencia máxima de operación, los ciclos por instrucción (CPI), el 
+desempeño durante la ejecución de los programas de prueba y la utilización de recursos de la FPGA. Para que las 
+diferencias observadas puedan relacionarse con la organización microarquitectural, se mantienen constantes, en la 
+medida de lo posible, las condiciones de implementación y evaluación, como el dispositivo utilizado, las 
+herramientas de síntesis, las restricciones de temporización y las cargas de trabajo.
 
-La validez interna del estudio se fortalece mediante tres estrategias. En primer
-lugar, se realizan cinco réplicas independientes de síntesis para cada
-combinación de tratamiento y programa de prueba, con semillas distintas de
-\textit{place-and-route}, conforme a las prácticas recomendadas para cuantificar
-la variabilidad introducida por las herramientas EDA~\cite{Heinz2019Catalog}. En
-segundo lugar, la verificación funcional de ambas implementaciones se lleva a
-cabo mediante la suite oficial \texttt{riscv-tests} y un modelo de referencia en
-Python, garantizando que las métricas de rendimiento correspondan a ejecuciones
-funcionalmente correctas~\cite{RISCVFoundation2019}. En tercer lugar, el
-protocolo de medición utiliza contadores de desempeño integrados en el propio
-diseño RTL, lo que evita la intrusión de instrumentación externa sobre el
-comportamiento temporal del procesador.
+Ambas implementaciones soportan la misma ISA RISC-V RV32IM, que comprende el conjunto base RV32I y la extensión M 
+para operaciones de multiplicación y división. Los diseños se describen en SystemVerilog y comparten una misma base 
+de módulos funcionales, entre ellos la unidad aritmético-lógica (ALU), el banco de registros, las memorias, el 
+generador de inmediatos y la unidad de salto. Las diferencias entre las implementaciones se concentran en la 
+organización del camino de datos y en la lógica de control necesaria para cada microarquitectura. De esta manera, 
+se busca que la comparación se centre en los efectos de estas decisiones de diseño y no en diferencias innecesarias 
+entre los componentes funcionales.
 
-Este diseño experimental es coherente con los objetivos específicos del
-proyecto: la implementación modular de ambas microarquitecturas (objetivo~1),
-la verificación funcional del conjunto RV32IM (objetivo~2) y la comparación
-experimental de la frecuencia máxima, el CPI efectivo, el throughput y la
-utilización de recursos sobre la FPGA DE1-SoC (objetivo~3). Los resultados
-obtenidos constituyen evidencia cuantitativa y reproducible sobre los
-compromisos reales entre ambas microarquitecturas en una plataforma FPGA de
-capacidad media, ampliamente utilizada en entornos
-educativos~\cite{terasicDE1SoC}.
+Para mejorar la confiabilidad de los resultados, se contemplan tres aspectos durante el desarrollo experimental. En 
+primer lugar, se realizan cinco ejecuciones de implementación para cada microarquitectura, utilizando distintas 
+semillas de ubicación y enrutamiento (\textit{place-and-route}) en Intel Quartus Prime. Esto permite observar la 
+variabilidad que puede introducir el proceso de implementación de la herramienta y evitar que la comparación 
+dependa de una única ejecución. En segundo lugar, ambas implementaciones se someten a un proceso de verificación 
+funcional mediante el conjunto de pruebas \texttt{riscv-tests}, bancos de pruebas desarrollados con \texttt{cocotb} 
+y un modelo de referencia en Python. Con ello se comprueba el comportamiento de los diseños antes de utilizar sus 
+resultados en la evaluación de desempeño \parencite{RISCVFoundation2019}. En tercer lugar, se emplean contadores de 
+desempeño integrados en el diseño RTL para registrar información durante la ejecución de los programas. Estos 
+contadores se utilizan bajo los mismos criterios en ambas implementaciones, de modo que las mediciones se obtengan 
+mediante un procedimiento equivalente.
+
+El diseño experimental permite abordar los objetivos del proyecto mediante la implementación modular de las dos 
+microarquitecturas, la verificación funcional de las instrucciones RV32IM y la comparación de su comportamiento 
+sobre la FPGA Intel Cyclone V de la tarjeta DE1-SoC. A partir de las mediciones se busca determinar las diferencias 
+entre ambas organizaciones en términos de frecuencia máxima, CPI, desempeño y utilización de recursos. De esta 
+forma, el estudio proporciona evidencia experimental sobre las ventajas y limitaciones de cada microarquitectura 
+cuando se implementa bajo las mismas condiciones de hardware y evaluación.
+
 
 \section{Diseño experimental}
 \label{sec:diseno_experimental}
@@ -58,88 +51,118 @@ educativos~\cite{terasicDE1SoC}.
 \subsection{Tratamientos}
 \label{subsec:tratamientos}
 
-El estudio considera dos tratamientos, correspondientes a las dos
-microarquitecturas del procesador RV32IM implementadas en SystemVerilog sobre la
-FPGA Cyclone~V DE1-SoC:
+El diseño experimental contempla dos tratamientos, correspondientes a las microarquitecturas monociclo y segmentada 
+de un mismo procesador RISC-V RV32IM. Ambas implementaciones se desarrollan en SystemVerilog y se evalúan sobre la 
+FPGA Intel Cyclone V de la tarjeta DE1-SoC. La diferencia principal entre ellas radica en la organización del 
+camino de datos y en la lógica de control necesaria para gestionar la ejecución de las instrucciones.
+
 
 \begin{enumerate}
-\item \textbf{Tratamiento~1 - microarquitectura monociclo.} Cada instrucción se
-ejecuta en un único ciclo de reloj, con CPI~=~1 para todas las instrucciones
-del conjunto base RV32I y para las instrucciones de multiplicación de la
-extensión~M. Las instrucciones de división (\texttt{DIV}, \texttt{DIVU},
-\texttt{REM}, \texttt{REMU}) se implementan mediante una máquina de estados
-iterativa de 34 ciclos integrada en la ALU~\cite{Harris2021Digital}. El camino
-crítico abarca la totalidad del camino de datos dentro de un único período de
-reloj, lo que impone un límite a la frecuencia máxima alcanzable.
-\item \textbf{Tratamiento~2 - microarquitectura segmentada en cinco etapas.} El
-camino de datos se organiza en las etapas IF, ID, EX, MEM y~WB, separadas por
-registros interetapa. Esta segmentación reduce la profundidad lógica de cada
-etapa y permite incrementar la frecuencia de operación. El diseño incluye
-una unidad de \textit{forwarding} para resolver dependencias RAW entre
-instrucciones de tipo ALU sin penalización, una unidad de detección de hazards
-que inserta ciclos de espera en situaciones de \textit{load-use} y durante la
-ejecución de la división multiciclo, así como una política de predicción de
-saltos \textit{not-taken}, con una penalización de un ciclo cuando el salto
-resulta tomado~\cite{Patterson2017Computer}.
+    \item \textbf{Tratamiento 1 - microarquitectura monociclo.}
+
+    En esta implementación, cada instrucción se ejecuta en un único ciclo de reloj, con excepción de las 
+    operaciones de división y resto. Por tanto, las instrucciones del conjunto base RV32I y las operaciones de 
+    multiplicación de la extensión M presentan un número de ciclos por instrucción (CPI) igual a uno. En cambio, 
+    las instrucciones de división (\texttt{DIV}, \texttt{DIVU}, \texttt{REM} y \texttt{REMU}) utilizan una máquina 
+    de estados finitos iterativa que requiere 34 ciclos para completar la operación.
+
+    Esta excepción introduce una latencia adicional respecto al comportamiento habitual de la arquitectura 
+    monociclo. Además, debido a que el camino de datos debe completar las operaciones de cada instrucción dentro de 
+    un mismo período de reloj, la frecuencia máxima de funcionamiento está condicionada por la ruta lógica que 
+    presente el mayor retardo.
+
+    \item \textbf{Tratamiento 2 - microarquitectura segmentada en cinco etapas.}
+
+    En esta implementación, el camino de datos se divide en cinco etapas, correspondientes a búsqueda de 
+    instrucciones (IF), decodificación (ID), ejecución (EX), acceso a memoria (MEM) y escritura de resultados (WB). 
+    Estas etapas se encuentran separadas por registros interetapa, lo que permite solapar la ejecución de varias 
+    instrucciones y distribuir el trabajo entre diferentes períodos de reloj.
+
+    Para gestionar las dependencias entre instrucciones, el diseño incorpora una unidad de reenvío de datos que 
+    permite resolver determinadas dependencias de lectura después de escritura (RAW, del inglés \textit{Read After 
+    Write}) entre instrucciones que realizan operaciones de tipo ALU, evitando así la inserción de ciclos de espera 
+    cuando el resultado puede obtenerse de una etapa posterior. También dispone de una unidad de detección de 
+    riesgos que controla el avance de las instrucciones e introduce detenciones temporales cuando se presenta una 
+    dependencia de carga-uso (\textit{load-use}) o cuando una instrucción de división requiere varios ciclos para 
+    completarse.
+
+    En cuanto a los riesgos de control, se utiliza una política de predicción estática de saltos con estrategia de 
+    no tomado (\textit{not-taken}). Mediante esta política, el procesador asume inicialmente que los saltos no 
+    serán tomados y continúa obteniendo instrucciones de forma secuencial. Cuando se determina que un salto debe 
+    ejecutarse, se descartan las instrucciones obtenidas por el camino incorrecto y se redirige la ejecución hacia 
+    la dirección de destino. La penalización asociada a este proceso depende de la etapa en la que se resuelve el 
+    salto y de la lógica utilizada para actualizar el contador de programa \parencite{Patterson2017Computer}.
 \end{enumerate}
 
-Ambos tratamientos comparten aquellos módulos funcionales cuya interfaz no
-requiere modificaciones entre microarquitecturas: la ALU, el banco de
-registros, el generador de inmediatos, la unidad de salto y los contadores de
-desempeño. Esta compartición de módulos es un requisito del protocolo
-experimental, ya que cualquier diferencia observada en las variables de respuesta
-debe atribuirse exclusivamente a la organización microarquitectural. El detalle
-completo de esta separación se documenta en los registros de decisión
-arquitectónica (ADR) del repositorio del proyecto.
+Ambas implementaciones comparten los módulos funcionales que mantienen la misma interfaz y el mismo comportamiento 
+en las dos microarquitecturas. Entre ellos se encuentran la unidad aritmético-lógica (ALU), el banco de registros, 
+el generador de inmediatos, la unidad de salto y los contadores de desempeño. Asimismo, las operaciones de división 
+utilizan el mismo mecanismo iterativo en ambas versiones, con el propósito de mantener constante su implementación 
+y evitar que las diferencias observadas se deban a cambios en la unidad de división. Por otra parte, cada 
+microarquitectura dispone de la lógica de control y de los registros necesarios para su organización particular. La 
+separación de estos componentes y las decisiones adoptadas durante el diseño se documentan en los registros de 
+decisión arquitectónica del proyecto.
 
-La implementación y verificación del procesador monociclo se realizaron en
-primer lugar, utilizándose como referencia de corrección funcional para la
-versión segmentada. Esta estrategia permitió reutilizar íntegramente los mismos
-testbenches en ambas microarquitecturas y reducir el riesgo de errores en la
-interpretación de la ISA durante el desarrollo del
-pipeline~\cite{RISCV2019Manual}.
+El desarrollo de ambas implementaciones se realizó de forma secuencial. En primer lugar, se implementó y verificó 
+la arquitectura monociclo, que sirvió como referencia funcional durante el desarrollo de la versión segmentada. 
+Esto permitió utilizar una misma base de pruebas para evaluar ambas implementaciones y comprobar que ejecutaran 
+correctamente las instrucciones de la ISA RV32IM. De esta manera, se redujo la posibilidad de introducir 
+diferencias funcionales entre las versiones que pudieran afectar la comparación experimental.
+
 
 \subsection{Unidad experimental y réplicas}
 \label{subsec:unidad_experimental}
 
-La unidad experimental se define como cada instancia sintetizada del procesador,
-ya sea monociclo o segmentado, ejecutando un programa de prueba específico bajo
-condiciones controladas. Cada unidad se evalúa de forma independiente y su
-comportamiento se registra mediante contadores de desempeño integrados en el
-diseño RTL, los cuales capturan el número de ciclos transcurridos, las
-instrucciones retiradas y la señal de finalización del programa.
+La unidad experimental corresponde a cada implementación de una microarquitectura del procesador evaluada mediante 
+un programa de prueba determinado. Para estudiar la variabilidad introducida por el proceso de implementación 
+física, se realizaron cinco compilaciones independientes por cada tratamiento, utilizando en cada una una semilla 
+distinta para el proceso de ubicación y enrutamiento. En todas las compilaciones se conservaron el mismo código 
+RTL, las restricciones de temporización definidas en el archivo SDC y la configuración del proyecto.
 
-Para cada combinación de tratamiento y programa de prueba se ejecutaron cinco
-réplicas independientes de síntesis, cada una con una semilla distinta de
-\textit{place-and-route}. El RTL, las restricciones de temporización (archivo
-SDC) y la configuración del proyecto se mantuvieron idénticos entre réplicas de
-un mismo tratamiento. Este tamaño muestral sigue la práctica reportada
-por~\textcite{Heinz2019Catalog}, quien documenta desviaciones típicas del orden
-del~3\% en F\textsubscript{max} entre ejecuciones del flujo EDA y recomienda un
-mínimo de cinco réplicas para obtener estimaciones representativas de la media y
-la dispersión.
+El tamaño de cinco réplicas por tratamiento se adoptó siguiendo el criterio de \textcite{Heinz2019Catalog}, quienes 
+repiten el flujo de implementación física cinco veces por núcleo para cuantificar la variabilidad de la frecuencia 
+máxima atribuible a las herramientas de síntesis, ubicación y enrutamiento. Este número permite estimar la media y la 
+desviación estándar de las métricas estáticas sin que el costo de cada compilación haga inviable la campaña 
+experimental. Sobre esas cinco réplicas se calculan la media y la desviación estándar de la frecuencia máxima y de la 
+utilización de recursos, lo que permite describir tanto los valores obtenidos como su dispersión entre las distintas 
+ejecuciones del proceso de compilación.
+Por otra parte, las métricas relacionadas con la ejecución de los programas, como los ciclos transcurridos y las 
+instrucciones retiradas, se obtienen mediante los contadores de desempeño integrados en el RTL. A partir de estos 
+valores se calculan el CPI efectivo, las instrucciones por ciclo (IPC) y la latencia de cada programa de prueba. 
+Estas métricas se analizan por separado de las variaciones producidas durante el proceso de implementación física, 
+ya que describen el comportamiento de ejecución de las microarquitecturas y no la variabilidad de los resultados de 
+compilación.
 
 \subsection{Variables de respuesta, independientes y de control}
 \label{subsec:variables}
 
-La~\cref{tab:variables} presenta un resumen de las variables del diseño
-experimental, clasificadas en variables de respuesta (rendimiento y utilización
-de recursos), variable independiente (tipo de microarquitectura), factor
-secundario (programa de prueba) y variables de control (parámetros mantenidos
-constantes entre tratamientos). La tabla especifica, además, el instrumento de
-medición empleado para cada variable.
+La \cref{tab:variables} presenta las variables consideradas en el diseño
+experimental, organizadas en variables de respuesta, variable independiente,
+factor secundario y variables de control. También se especifica el instrumento
+o procedimiento utilizado para obtener cada una de las mediciones.
 
 \input{tables/tab_variables.tex}
 
-Las variables de respuesta se agrupan en dos categorías. Las métricas de
-rendimiento (F\textsubscript{max}, CPI efectivo, IPC, throughput y latencia
-total) se obtienen a partir de los contadores de desempeño integrados en el RTL
-y del análisis de temporización estática de Quartus. Las métricas de utilización
-de recursos (ALMs, registros, bloques DSP y bloques M10K) se extraen de los
-reportes del Fitter. La variable independiente principal es el tipo de
-microarquitectura, con dos niveles: monociclo y segmentada. Como factor
-secundario se consideran los distintos programas de prueba, que permiten analizar
-el comportamiento de cada arquitectura bajo diferentes patrones de carga.
+Las variables de respuesta se agrupan en dos categorías. La primera comprende
+las métricas relacionadas con el rendimiento del procesador, entre ellas la
+frecuencia máxima de operación, los ciclos por instrucción (CPI), las
+instrucciones por ciclo (IPC), el desempeño y la latencia total de ejecución.
+Estas métricas se obtienen mediante los contadores de desempeño integrados en
+el RTL y el análisis de temporización estática de Quartus Prime. La segunda
+categoría corresponde a la utilización de recursos de la FPGA, que incluye los
+elementos lógicos adaptativos (ALMs), los registros, los bloques DSP y los
+bloques de memoria M10K. Estos valores se extraen de los reportes generados
+durante el proceso de implementación.
+
+La variable independiente principal es el tipo de microarquitectura, que
+considera dos niveles: monociclo y segmentada en cinco etapas. Como factor
+secundario se contempla el programa de prueba, debido a que las distintas
+cargas de trabajo permiten analizar el comportamiento de ambas
+microarquitecturas ante diferentes patrones de ejecución. Finalmente, las
+variables de control reúnen las condiciones que se mantienen constantes
+durante la comparación, como la ISA implementada, el dispositivo FPGA, las
+herramientas de desarrollo y las restricciones de temporización.
+
 
 \subsection{Hipótesis de trabajo}
 \label{subsec:hipotesis}
@@ -150,13 +173,13 @@ formulan las siguientes hipótesis:
 \begin{description}
 \item[\textbf{H\textsubscript{1}} (hipótesis de investigación):] La
 implementación de una microarquitectura RISC-V RV32IM segmentada en cinco
-etapas sobre FPGA presenta un rendimiento superior, medido en términos de
-throughput, frente a un procesador monociclo equivalente, bajo condiciones
-controladas de síntesis, verificación y ejecución, manteniendo en ambos casos
-la corrección funcional.
+etapas sobre FPGA alcanza un desempeño superior, medido en instrucciones
+retiradas por unidad de tiempo, frente a un procesador monociclo equivalente,
+bajo condiciones controladas de síntesis, verificación y ejecución, manteniendo
+en ambos casos la corrección funcional.
 \item[\textbf{H\textsubscript{0}} (hipótesis nula):] No se observa una mejora de
-rendimiento en throughput a favor de la arquitectura segmentada con respecto a
-la monociclo; es decir, la diferencia de throughput entre ambas
+desempeño a favor de la arquitectura segmentada con respecto a
+la monociclo; es decir, la diferencia entre ambas
 microarquitecturas es nula o no favorable al pipeline dentro del margen de
 variación experimental.
 \end{description}
@@ -172,68 +195,106 @@ tratamiento estadístico se detalla en la~\cref{subsec:estadistica}.
 \subsection{Plataforma hardware}
 \label{subsec:hardware}
 
-Todo el diseño experimental se llevó a cabo sobre la tarjeta de desarrollo
-DE1-SoC de Terasic~\cite{terasicDE1SoC}, equipada con un dispositivo FPGA Intel
-Cyclone~V, modelo 5CSEMA5F31C6~\cite{intel2016cyclone}. Este dispositivo dispone
-de aproximadamente~\num{85000} elementos lógicos programables (LE), organizados
-en módulos lógicos adaptativos (ALM) de ocho entradas, \num{397} bloques de
-memoria embebida M10K con una capacidad total de \SI{4450}{\kibi\bit}, y
-\num{87} bloques DSP de precisión variable que permiten implementar
-multiplicadores de hasta $\SI{27}{\bit}\times\SI{27}{\bit}$~\cite{intel2018variable}.
-La tarjeta integra un oscilador de \SI{50}{\mega\hertz}, que se utilizó como
-señal de reloj principal del procesador, sin recurrir a los PLL internos del
-dispositivo.
+El diseño experimental se implementó sobre la tarjeta de desarrollo DE1-SoC
+de Terasic~\cite{terasicDE1SoC}, equipada con un dispositivo FPGA Intel
+Cyclone V, modelo 5CSEMA5F31C6~\cite{intel2016cyclone}. Este dispositivo
+dispone de aproximadamente \num{85000} elementos lógicos (LE), además de
+módulos lógicos adaptativos (ALM), que constituyen las unidades utilizadas
+para implementar la lógica digital. También integra \num{397} bloques de
+memoria embebida M10K, con una capacidad total de
+\SI{4450}{\kibi\bit}, y \num{87} bloques de procesamiento digital de señales
+(DSP), capaces de implementar multiplicadores de precisión variable de hasta
+$\SI{27}{\bit}\times\SI{27}{\bit}$~\cite{intel2018variable}.
 
-Los periféricos de la DE1-SoC empleados durante el desarrollo incluyen los seis
-displays de siete segmentos, utilizados por el módulo de visualización para
-mostrar la instrucción en la etapa WB del pipeline, y los diez LEDs rojos, que
-reflejan el valor del contador de programa (PC) en la etapa IF. La depuración y
-la captura de métricas se realizaron a través del puerto USB-Blaster integrado,
-que proporciona acceso JTAG al tejido de la FPGA y permite la instrumentación
-con SignalTap~II~\cite{intel2016cyclone}.
+La tarjeta dispone de un oscilador de \SI{50}{\mega\hertz}, utilizado como
+fuente del reloj principal del procesador. Por otra parte, se empleó un
+bucle de enganche de fase (PLL, del inglés \textit{Phase-Locked Loop}) para
+generar el reloj de píxel de \SI{74.25}{\mega\hertz} requerido por la salida
+VGA. De esta manera, el funcionamiento del procesador y la generación de la
+señal de video utilizan señales de reloj independientes.
+
+Durante el desarrollo se utilizaron varios periféricos de la tarjeta para
+visualizar información y controlar la ejecución del procesador. Los seis
+displays de siete segmentos muestran los 24 bits menos significativos de la
+instrucción en curso. En la implementación monociclo se presenta la
+instrucción que se encuentra en decodificación, mientras que en la
+arquitectura segmentada se muestra la instrucción ubicada en la etapa de
+escritura de resultados (WB). Los diez LED rojos reflejan los diez bits
+menos significativos del contador de programa. La salida VGA presenta una
+consola de texto con una resolución de
+$1280 \times 720$ píxeles y una frecuencia de actualización de
+\SI{60}{\hertz}, en la que se visualiza el estado interno del procesador.
+Además, el interruptor \texttt{SW[9]} y el pulsador \texttt{KEY[1]} se
+utilizan para habilitar y liberar, respectivamente, el modo de ejecución
+paso a paso.
+
+La programación de la FPGA se realizó mediante el puerto USB-Blaster
+integrado en la tarjeta, que permite acceder a los dispositivos de la cadena
+JTAG. Para esta tarea se utilizó la herramienta
+\texttt{quartus\_pgm}, seleccionando el dispositivo FPGA correspondiente
+dentro de dicha cadena.
 
 \subsection{Cadena de herramientas de síntesis}
 \label{subsec:herramientas_sintesis}
 
-Ambas microarquitecturas se describieron en SystemVerilog conforme al estándar
-IEEE~1800-2017~\cite{IEEE2017SystemVerilog}, utilizando un subconjunto del
-lenguaje limitado estrictamente a construcciones sintetizables: señales
-declaradas con el tipo \texttt{logic}, lógica combinacional modelada mediante
-\texttt{always\_comb} y elementos secuenciales descritos con \texttt{always\_ff}.
-Este estilo de codificación uniforme asegura que ambos diseños sean procesados
-por el mismo flujo de síntesis sin requerir adaptaciones específicas por
-tratamiento.
+Ambas microarquitecturas se describieron en SystemVerilog, conforme al
+estándar IEEE 1800-2017~\cite{IEEE2017SystemVerilog}. Para mantener un estilo
+de descripción uniforme, se utilizó un subconjunto del lenguaje orientado a
+la síntesis, basado en señales declaradas mediante el tipo \texttt{logic},
+bloques \texttt{always\_comb} para la lógica combinacional y bloques
+\texttt{always\_ff} para los elementos secuenciales. Esta restricción permite
+que ambas implementaciones se procesen mediante el mismo flujo de síntesis,
+sin necesidad de utilizar construcciones específicas para alguno de los
+tratamientos.
 
-La síntesis, la ubicación y el enrutamiento (\textit{place-and-route}) y el
-análisis de temporización estática se realizaron con Intel Quartus Prime. Las
-restricciones de temporización se definieron en un único archivo SDC, idéntico
-para ambas microarquitecturas, con un período de reloj objetivo de
-\SI{10}{\nano\second} (\SI{100}{\mega\hertz}). La F\textsubscript{max} se
-extrajo del reporte del \texttt{Timing Analyzer} bajo el modelo lento a
-\SI{85}{\celsius} (\textit{Slow 85°C Model}), que corresponde al
-\textit{corner} de temporización más restrictivo para el dispositivo Cyclone~V.
-La utilización de recursos (ALMs, registros, bloques DSP y bloques M10K) se
-obtuvo a partir del reporte del \texttt{Fitter}.
+La síntesis, la ubicación y el enrutamiento, así como el análisis de
+temporización estática, se realizaron con Intel Quartus Prime 25.1 Lite
+Edition. Se mantuvo un proyecto independiente para cada microarquitectura,
+con el propósito de evitar que la configuración específica de una
+implementación afectara a la otra. Las restricciones de temporización se
+definieron en un único archivo SDC, compartido por ambos proyectos, con un
+período objetivo de reloj de \SI{10}{\nano\second}, equivalente a una
+frecuencia de \SI{100}{\mega\hertz}.
 
-La captura de métricas en hardware se realizó con SignalTap~II, el analizador
-lógico embebido de Quartus, cuya configuración y automatización se describen en
-la~\cref{subsec:medicion_cpi}.
+La frecuencia máxima de operación ($f_{\max}$) se obtuvo del reporte del
+\texttt{Timing Analyzer}, utilizando el modelo de temporización lento a
+\SI{85}{\celsius} (\textit{Slow 85°C Model}) correspondiente al dispositivo
+Cyclone V. Este modelo permite evaluar el comportamiento temporal bajo
+condiciones de operación desfavorables para la velocidad del circuito. Por
+su parte, la utilización de recursos se obtuvo del reporte del
+\texttt{Fitter}, considerando la cantidad de módulos lógicos adaptativos
+(ALM), registros, bloques de procesamiento digital de señales (DSP) y
+bloques de memoria M10K utilizados por cada implementación.
 
 \subsection{Entorno de verificación}
 \label{subsec:herramientas_verificacion}
 
-La verificación funcional se automatizó mediante el framework cocotb,
-en su versión~2.0.1, que permite desarrollar testbenches en Python que
-interactúan con el simulador HDL a través de mecanismos de
-cosimulación~\cite{cocotbDocs}. Para todas las pruebas se utilizó Icarus Verilog
-como simulador HDL. El modelo de referencia de la ISA RV32IM se implementó como
-una biblioteca Python independiente, que ejecuta las instrucciones de forma
-secuencial y sin noción de ciclos de reloj, y se empleó para la comparación
-diferencial de los estados arquitecturales frente al diseño RTL.
-La~\cref{tab:herramientas} resume el entorno completo de desarrollo y
-verificación.
+La verificación funcional se automatizó mediante cocotb, en su versión
+2.0.1. Este entorno permite desarrollar bancos de pruebas en Python que
+interactúan con el simulador de hardware mediante mecanismos de
+cosimulación~\cite{cocotbDocs}. Para ejecutar las pruebas se utilizó
+Icarus Verilog 12.0 como simulador de lenguaje de descripción de hardware
+(HDL, del inglés \textit{Hardware Description Language}).
 
-% Tabla de herramientas
+El modelo de referencia de la arquitectura del conjunto de instrucciones
+(ISA, del inglés \textit{Instruction Set Architecture}) RV32IM se implementó
+como una biblioteca independiente en Python. Este modelo ejecuta las
+instrucciones de forma secuencial, sin representar ciclos de reloj ni etapas
+de procesamiento. Su función es proporcionar un resultado de referencia
+con el que se compara el estado arquitectural producido por el diseño
+descrito a nivel de transferencia entre registros (RTL, del inglés
+\textit{Register Transfer Level}). Esta comparación permite verificar que
+ambas implementaciones producen los mismos resultados arquitecturales para
+los programas de prueba.
+
+El flujo de trabajo, desde la compilación de los programas de prueba hasta
+la ejecución de las simulaciones y la generación de reportes, se automatizó
+mediante un archivo \texttt{Makefile}. Este archivo utiliza un entorno
+virtual de Python local al repositorio, lo que permite mantener controladas
+las versiones de las dependencias utilizadas durante la verificación.
+La~\cref{tab:herramientas} resume las principales herramientas empleadas
+en el desarrollo y la evaluación de las implementaciones.
+
 \begin{table}[H]
 \centering
 \caption{Entorno de desarrollo y verificación}
@@ -242,121 +303,155 @@ verificación.
 \toprule
 \textbf{Herramienta} & \textbf{Versión} & \textbf{Propósito} \\
 \midrule
-Intel Quartus Prime & 25.1std & Síntesis, P\&R, análisis de timing \\
-Icarus Verilog & \textgreater,12.0 & Simulador HDL para cocotb \\
-cocotb & 2.0.1 & \textit{Testbench} Python-HDL \\
-Python & 3.12.4 & Automatización, modelo de referencia \\
-RISC-V GNU Toolchain & 14.2.0 & Compilación de programas de prueba \\
-SignalTap~II & (integrado en Quartus) & Captura de métricas en hardware \\
+Intel Quartus Prime & 25.1std (Lite) & Síntesis, ubicación y enrutamiento, análisis de temporización \\
+Icarus Verilog & 12.0 & Simulación del diseño HDL \\
+cocotb & 2.0.1 & Desarrollo de bancos de pruebas en Python \\
+Python & 3.12.3 & Automatización y modelo de referencia \\
+RISC-V GNU Toolchain & 14.2.0 (xPack) & Compilación de programas de prueba \\
 Git & 2.52.0 & Control de versiones \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Las pruebas de conformidad de la ISA se ejecutaron utilizando la suite oficial
-\texttt{riscv-tests} del repositorio \texttt{\href{https://github.com/riscv-software-src/riscv-tests.git}{riscv/riscv-tests}}, incorporada como
-submódulo Git del proyecto para preservar la versión exacta
-empleada~\cite{RISCVFoundation2019}. Se utilizaron los subconjuntos
-\texttt{rv32ui} (37 pruebas del conjunto base entero en modo usuario),
-\texttt{rv32um} (8 pruebas correspondientes a la extensión de multiplicación y
-división) y \texttt{rv32mi} (15 pruebas de modo máquina, que cubren
-instrucciones CSR, ECALL, EBREAK y MRET). Los programas sintéticos empleados
-para la caracterización del CPI se escribieron en ensamblador RISC-V y se
-compilaron utilizando la misma cadena de herramientas.
+Las pruebas de conformidad con la ISA se ejecutaron mediante la suite
+\texttt{riscv-tests}, obtenida del repositorio oficial
+\href{https://github.com/riscv-software-src/riscv-tests}{riscv/riscv-tests}
+e incorporada al proyecto como submódulo de Git para conservar la versión
+utilizada durante los experimentos~\cite{RISCVFoundation2019}. Se emplearon
+los subconjuntos \texttt{rv32ui}, que contiene pruebas de instrucciones
+enteras del conjunto base en modo usuario; \texttt{rv32um}, que verifica
+las operaciones de multiplicación y división de la extensión M; y
+\texttt{rv32mi}, que incluye pruebas relacionadas con el modo máquina,
+como el acceso a registros de control y estado (CSR), las llamadas al
+entorno (ECALL), los puntos de interrupción (EBREAK) y el retorno desde
+una excepción (MRET).
+
+Por otra parte, los programas sintéticos utilizados para caracterizar los
+ciclos por instrucción (CPI) se escribieron en ensamblador RISC-V y se
+compilaron con la misma cadena de herramientas. De esta forma, se mantuvo
+un procedimiento uniforme para generar los programas ejecutados durante
+las pruebas y las mediciones experimentales.
 
 \section{Proceso de implementación}
 \label{sec:proceso_implementacion}
 
-El desarrollo de ambas microarquitecturas siguió un proceso iterativo y
-secuenciado, orientado a reducir el riesgo de errores en la interpretación de la
-ISA y a maximizar la reutilización de componentes entre tratamientos. En una
-primera etapa se implementó y verificó completamente el procesador monociclo,
-cuyo estado final del banco de registros y de la memoria de datos tras la
-ejecución de un programa se asumió como referencia de corrección: cualquier
-discrepancia observada en el pipeline se atribuye a errores en la lógica de
-segmentación y no a una interpretación incorrecta de la
-ISA~\cite{RISCV2019Manual}. Este enfoque permitió reutilizar de forma íntegra
-los mismos testbenches en ambas arquitecturas y reducir el esfuerzo de
-depuración del pipeline.
+El desarrollo de las dos microarquitecturas siguió un proceso iterativo y
+secuencial. Este procedimiento permitió validar primero el comportamiento
+funcional del procesador monociclo y utilizar esa implementación como
+referencia durante el desarrollo de la arquitectura segmentada. Para ello,
+se comparó el estado final del banco de registros y de la memoria de datos
+después de ejecutar los mismos programas de prueba en ambas
+implementaciones. Las diferencias encontradas permitieron identificar
+posibles errores en la lógica de segmentación, en el manejo de los riesgos
+o en el control del flujo de ejecución. Este enfoque también permitió
+reutilizar los mismos bancos de pruebas en ambos tratamientos y reducir
+el esfuerzo necesario para localizar y corregir errores en la arquitectura
+segmentada~\cite{RISCV2019Manual}.
 
-Dentro de cada microarquitectura, la implementación se organizó en dos
-iteraciones sucesivas: primero el conjunto base RV32I y, una vez validado, la
-extensión~M. Este orden facilitó aislar errores en la lógica
-aritmético-lógica fundamental antes de incorporar las operaciones de
-multiplicación y división, que introducen caminos combinacionales más profundos
-y, en el caso de la división, una máquina de estados multiciclo que interactúa
-directamente con la lógica de stalling del pipeline~\cite{Harris2021Digital}.
+Dentro de cada microarquitectura, la implementación se dividió en dos
+etapas. En primer lugar, se desarrolló y verificó el conjunto base RV32I.
+Una vez comprobado su funcionamiento, se incorporó la extensión M, que
+añade las operaciones de multiplicación y división. Esta secuencia permitió
+aislar los posibles errores de la lógica aritmético-lógica correspondiente
+al conjunto base antes de incorporar operaciones adicionales. La
+extensión M también introdujo la necesidad de verificar los caminos de
+multiplicación y la unidad iterativa de división, cuya ejecución multiciclo
+requiere coordinación con la lógica de control y, en la arquitectura
+segmentada, con los mecanismos de detención de la línea de procesamiento
+\cite{Harris2021Digital}.
 
-Todas las decisiones arquitectónicas y de proceso se documentaron mediante
-Architecture Decision Records (ADR), numerados secuencialmente y mantenidos en
-el repositorio del proyecto. Cada ADR consigna el contexto de la decisión, la
-alternativa adoptada, su justificación y las consecuencias derivadas. Entre las
-decisiones más relevantes para la validez del estudio se encuentran la
-definición precisa de la frontera entre módulos compartidos y específicos de
-cada microarquitectura, así como la adopción de un estilo de codificación
-SystemVerilog unificado. La descripción técnica completa de las
-microarquitecturas se presenta en el~\cref{chap:implementacion}, y el conjunto
-completo de ADRs se incluye en el~\cref{app:adrs}.
 
 \section{Protocolo de verificación funcional}
 \label{sec:protocolo_verificacion}
 
-La verificación funcional constituye un requisito previo indispensable para la
-validez de cualquier comparación de rendimiento entre las dos microarquitecturas.
-El protocolo establece que ambas implementaciones deben superar la totalidad de
-las pruebas definidas antes de proceder a la síntesis y a la medición
-experimental. El criterio de aceptación exige, para cada tratamiento, una tasa
-de aprobación del~\SI{100}{\percent} en todos los módulos de prueba aplicables,
-sin excepciones.
+El criterio de aceptación establece que cada tratamiento debe alcanzar una
+tasa de aprobación del \SI{100}{\percent} en todos los módulos de prueba
+aplicables. Es decir, ninguna de las pruebas previstas para una
+microarquitectura debe presentar fallos.
 
-La estrategia de verificación se estructuró en tres capas complementarias,
-todas implementadas como testbenches de cocotb. La primera capa, orientada a la
-conformidad con la ISA, ejecuta la suite oficial \texttt{riscv-tests}, que
-proporciona pruebas dirigidas para los subconjuntos \texttt{rv32ui},
-\texttt{rv32um} y \texttt{rv32mi}. El testbench carga cada prueba en la memoria
-de instrucciones del procesador, ejecuta la simulación y monitorea la dirección
-\texttt{tohost} predefinida; la prueba se considera superada si el valor
-almacenado coincide con el esperado.
+La estrategia de verificación se organizó en tres capas complementarias,
+implementadas mediante bancos de pruebas desarrollados con cocotb. La primera
+capa evalúa la conformidad con la arquitectura del conjunto de instrucciones
+(ISA, del inglés \textit{Instruction Set Architecture}) mediante la ejecución
+de la suite oficial \texttt{riscv-tests}. Esta suite incluye pruebas dirigidas
+a los grupos \texttt{rv32ui}, \texttt{rv32um} y \texttt{rv32mi}. Para ejecutar
+cada prueba, el banco de pruebas carga el programa correspondiente en la
+memoria de instrucciones del procesador, inicia la simulación y monitorea la
+dirección \texttt{tohost}, utilizada por la suite para comunicar el resultado
+de la ejecución. La prueba se considera superada cuando el valor almacenado
+en dicha dirección coincide con el valor esperado para una ejecución exitosa.
 
-La segunda capa corresponde a pruebas a nivel de instrucción individual. Estas
-pruebas ejercitan cada instrucción del conjunto RV32IM con operandos
-representativos, incluyendo casos límite como la división por cero y el
-desbordamiento aritmético, y verifican ciclo a ciclo el resultado en el banco de
-registros y en la memoria de datos. Las pruebas diferenciales comparan el estado
-arquitectural del diseño RTL frente al modelo de referencia en Python descrito en
-la~\cref{subsec:herramientas_verificacion} para cada instrucción de un programa
-de prueba.
+La segunda capa comprende pruebas de instrucciones individuales. Su objetivo
+es comprobar el comportamiento de cada instrucción del conjunto RV32IM con
+distintos operandos y condiciones de ejecución. Se incluyen casos límite,
+como la división por cero y las situaciones de desbordamiento aritmético cuyo
+comportamiento está definido por la arquitectura. Durante la ejecución, se
+verifican ciclo a ciclo los resultados producidos en el banco de registros y
+en la memoria de datos. Además, se realizan pruebas diferenciales que comparan
+el estado arquitectural del diseño descrito en SystemVerilog (RTL, del inglés
+\textit{Register Transfer Level}) con el estado obtenido mediante el modelo
+de referencia en Python, presentado en la
+\cref{subsec:herramientas_verificacion}. Esta comparación permite identificar
+diferencias en los resultados de las instrucciones y en las modificaciones
+que producen sobre el estado del procesador.
 
-La tercera capa agrupa las pruebas específicas de cada microarquitectura. Para el
-monociclo, un conjunto de 45 pruebas verifica el invariante CPI~=~1: por cada
-instrucción RV32I, excluyendo las de división, se comprueba que el contador de
-ciclos coincide con el contador de instrucciones retiradas. Para la arquitectura
-segmentada se diseñaron pruebas dirigidas a ejercitar los mecanismos de
-resolución de hazards, incluyendo dependencias RAW resueltas mediante forwarding,
-paradas por \textit{load-use}, paradas asociadas a la división multiciclo y
-control de flujo con saltos tomados y no tomados. Estas pruebas validan el
-funcionamiento correcto de los registros interetapa, la unidad de forwarding y la
-unidad de detección de hazards sin necesidad de inspeccionar señales internas.
+La tercera capa reúne las pruebas específicas de cada microarquitectura. Para
+la implementación monociclo se desarrollaron 45 pruebas destinadas a verificar
+el invariante de ciclos por instrucción (CPI) igual a uno. En estas pruebas se
+comprueba que, para las instrucciones de ejecución monocíclica, el contador
+de ciclos coincide con el número de instrucciones retiradas. Se excluyen las
+instrucciones de división, ya que utilizan una unidad iterativa y requieren
+varios ciclos para completar su ejecución.
+
+Para la arquitectura segmentada se diseñaron pruebas dirigidas a comprobar los
+mecanismos de resolución de riesgos. Estas incluyen dependencias de datos de
+tipo lectura después de escritura (RAW, del inglés \textit{Read After Write}),
+resueltas mediante el reenvío de datos; paradas ocasionadas por dependencias
+de carga-uso (\textit{load-use}); detenciones asociadas a la ejecución de
+divisiones multiciclo; y situaciones de control de flujo que involucran saltos
+tomados y no tomados. En conjunto, estas pruebas permiten verificar el
+comportamiento de los registros interetapa, la unidad de reenvío de datos y
+la unidad de detección de riesgos. La comprobación se realiza a partir del
+comportamiento observable del procesador, sin depender de la inspección
+directa de sus señales internas.
 
 En total se ejecutaron 236 pruebas automatizadas, distribuidas en 156 para la
-microarquitectura monociclo (37~rv32ui, 8~rv32um, 15~rv32mi, 27~de la unidad
-ALU, 20~de la unidad de salto, 4~pruebas diferenciales contra el modelo de
-referencia y 45~de verificación del invariante CPI) y 80 para la
-microarquitectura segmentada (4~de integración básica, 1~de depuración,
-37~rv32ui, 8~rv32um, 15~rv32mi, 7~de hazards, 4~de control de flujo y 4~de
-contadores de CPI). De forma adicional, se incluyó una prueba de integración
-(\textit{smoke test}) que ejecuta CoreMark compilado con \texttt{ITERATIONS=3};
-la prueba se considera superada si el contador de programa progresa sin
-estancamientos durante los primeros~\num{2000} ciclos, lo que confirma que el
-procesador maneja correctamente secuencias de código compilado con llamadas a
-subrutinas, accesos a memoria y operaciones aritméticas~\cite{Harris2021Digital}.
-El detalle de CoreMark como benchmark de caracterización se presenta en la
-\cref{sec:benchmarks_programas}.
+microarquitectura monociclo y 80 para la arquitectura segmentada. La
+distribución de las pruebas se presenta a continuación:
 
-Las 236~pruebas se completaron sin fallos, confirmando la corrección funcional de
-ambas implementaciones antes de iniciar la fase de medición experimental. El
-detalle de cada módulo de prueba, sus resultados y la cobertura alcanzada se
-presentan en el~\cref{chap:verificacion}.
+\begin{itemize}
+    \item \textbf{Microarquitectura monociclo (156 pruebas):} 37 pruebas
+    \texttt{rv32ui}, 8 pruebas \texttt{rv32um}, 15 pruebas \texttt{rv32mi},
+    27 pruebas de la unidad aritmético-lógica (ALU), 20 pruebas de la unidad
+    de salto, 4 pruebas diferenciales frente al modelo de referencia y
+    45 pruebas del invariante CPI.
+
+    \item \textbf{Microarquitectura segmentada (80 pruebas):} 4 pruebas de
+    integración básica, 1 prueba de depuración, 37 pruebas \texttt{rv32ui},
+    8 pruebas \texttt{rv32um}, 15 pruebas \texttt{rv32mi}, 7 pruebas de
+    resolución de riesgos, 4 pruebas de control de flujo y 4 pruebas de
+    contadores de CPI.
+\end{itemize}
+
+De forma adicional, se incorporó una prueba de integración
+(\textit{smoke test}) que ejecuta CoreMark compilado con
+\texttt{ITERATIONS=3}. Esta prueba supervisa el contador de programa durante
+los primeros \num{2000} ciclos y se considera superada si se observa progreso
+en la ejecución, sin que el procesador permanezca bloqueado. Su propósito es
+comprobar que la implementación puede ejecutar una secuencia de código
+compilado de mayor complejidad, que incluye llamadas a subrutinas, accesos a
+memoria y operaciones aritméticas. Esta comprobación constituye una
+verificación básica de integración y progreso de ejecución, pero no sustituye
+la validación de los resultados funcionales de CoreMark. El uso de este
+programa como \textit{benchmark} de caracterización se describe en la
+\cref{sec:benchmarks_programas}~\cite{Harris2021Digital}.
+
+Las 236 pruebas automatizadas se completaron sin fallos en ambas
+microarquitecturas. Estos resultados permitieron establecer que las
+implementaciones superaron los casos de verificación funcional definidos
+antes de iniciar la fase de medición experimental. El detalle de cada módulo
+de prueba, sus resultados y la cobertura alcanzada se presenta en el
+\cref{chap:verificacion}.
 
 
 \section{Protocolo de medición experimental}
@@ -365,123 +460,140 @@ presentan en el~\cref{chap:verificacion}.
 \subsection{Síntesis y extracción de métricas estáticas}
 \label{subsec:sintesis_replicas}
 
-El protocolo de síntesis se ejecutó de forma independiente para cada una de las
-cinco réplicas por combinación de tratamiento y programa de prueba. Cada réplica
-consistió en una compilación completa, síntesis, ubicación y enrutamiento
-(\textit{place-and-route}) y generación del archivo de configuración en Intel
-Quartus Prime, utilizando una semilla de enrutamiento distinta para inducir
-variaciones controladas en la asignación de recursos y en las rutas de
-interconexión. El RTL, las restricciones de temporización (archivo SDC) y los
-parámetros de optimización de Quartus se mantuvieron idénticos entre todas las
-réplicas de un mismo tratamiento~\cite{Heinz2019Catalog}.
+El proceso de síntesis se ejecutó de forma independiente para cada una de las cinco réplicas de cada tratamiento. 
+Cada réplica correspondió a una compilación completa en Intel Quartus Prime, que incluyó la síntesis, la ubicación 
+y el enrutamiento, y la generación del archivo de configuración. Para cada compilación se utilizó una semilla de 
+enrutamiento diferente, con el propósito de observar las variaciones que pueden producirse en la asignación de 
+recursos y en las rutas de interconexión. El código RTL, las restricciones de temporización definidas en el archivo 
+SDC y los parámetros de optimización de Quartus se mantuvieron iguales en las cinco réplicas de cada tratamiento 
+\cite{Heinz2019Catalog}.
 
-De cada réplica se extrajeron dos conjuntos de métricas. Las de utilización de
-recursos (ALMs, registros, bloques DSP y bloques de memoria M10K) se obtuvieron
-del reporte del Fitter de Quartus. La frecuencia máxima de operación
-F\textsubscript{max} se extrajo del reporte del Timing Analyzer en el modelo
-lento a \SI{85}{\celsius} (\textit{Slow 85°C Model}), que constituye el
-\textit{corner} de temporización más restrictivo para el dispositivo Cyclone~V.
-El archivo SDC definió un período de reloj objetivo de \SI{10}{\nano\second}
-(\SI{100}{\mega\hertz}), fijado de forma deliberadamente agresiva para que la
-herramienta reportara la frecuencia máxima realmente alcanzable tras el
-enrutamiento, en lugar de detenerse en un objetivo artificialmente menor.
+De cada compilación se extrajeron dos grupos de métricas. El primero corresponde a la utilización de recursos de la 
+FPGA, que incluye los módulos lógicos adaptables (ALM), los registros, los bloques de procesamiento digital de 
+señales (DSP) y los bloques de memoria M10K. Estos valores se obtuvieron del informe de implementación de Quartus. 
+El segundo corresponde a la frecuencia máxima de operación, denotada como $F_{\text{max}}$, que se obtuvo del 
+informe del analizador de temporización (Timing Analyzer), utilizando el modelo de análisis lento a \SI{85}
+{\celsius} (\textit{Slow 85\,°C Model}). Esta condición permite evaluar el comportamiento temporal del diseño bajo 
+el modelo de funcionamiento lento del dispositivo Cyclone V.
 
-La automatización del flujo de síntesis se implementó mediante scripts TCL que
-orquestan la apertura del proyecto, la asignación opcional de la semilla de
-enrutamiento y la ejecución del flujo de compilación completo. Un script Python
-(\texttt{collect\_results.py}) integra la invocación de las réplicas, la
-extracción de F\textsubscript{max} desde los reportes de temporización
-(\texttt{.sta.rpt}) mediante el analizador \texttt{extract\_fmax.py}, y la
-recopilación de todas las métricas en un archivo CSV centralizado para su
-posterior análisis.
+El archivo SDC estableció un período de reloj objetivo de \SI{10}{\nano\second}, equivalente a \SI{100}
+{\mega\hertz}. Este valor se utilizó como restricción de temporización para exigir a la herramienta que evaluara el 
+cumplimiento de un objetivo de frecuencia elevado. La frecuencia máxima reportada por Quartus se utilizó 
+posteriormente para analizar la capacidad de operación de cada implementación. Por tanto, el período establecido en 
+el archivo SDC representa una condición de diseño y no necesariamente la frecuencia a la que se ejecutó el 
+procesador durante las pruebas en la FPGA.
 
-\subsection{Medición de CPI, throughput y latencia}
+La automatización del proceso se realizó mediante scripts de Tcl, encargados de abrir el proyecto, asignar la 
+semilla de enrutamiento correspondiente y ejecutar el flujo completo de compilación. De esta manera, se mantuvieron 
+las mismas condiciones de implementación entre las réplicas, modificando únicamente la semilla utilizada por la 
+herramienta.
+
+\subsection{Medición del CPI y la tasa de procesamiento}
 \label{subsec:medicion_cpi}
 
-La medición del CPI efectivo y del throughput se realizó mediante contadores de
-desempeño embebidos directamente en el RTL de ambas microarquitecturas. El
-módulo \texttt{perf\_counter} implementa dos contadores de \SI{64}{\bit}:
-\texttt{cycle\_count}, que se incrementa en cada flanco de subida del reloj, y
-\texttt{instr\_retired}, que cuenta las instrucciones retiradas. La condición de
-retiro depende de la microarquitectura mediante un parámetro de elaboración
-\texttt{PIPELINE\_MODE}: en el monociclo se incrementa en cada ciclo en que la
-ALU no está ocupada realizando una división; en el pipeline se incrementa cuando
-una instrucción válida llega a la etapa WB sin tratarse de una burbuja
-\texttt{NOP} y con escritura efectiva en un registro. Una tercera señal,
-\texttt{program\_done}, se activa cuando el procesador escribe el valor~1 en la
-dirección \texttt{tohost}, indicando la finalización del programa de
-prueba~\cite{RISCVFoundation2019}.
+Para evaluar el comportamiento de ambas microarquitecturas durante la ejecución de los programas de prueba, se 
+incorporaron contadores directamente en el RTL del procesador. El módulo \texttt{perf\_counter} utiliza dos 
+contadores de 64 bits. El primero, \texttt{cycle\_count}, registra los ciclos de reloj transcurridos durante la 
+ejecución, mientras que el segundo, \texttt{instr\_retired}, contabiliza las instrucciones retiradas por el 
+procesador.
 
-A partir de estos contadores se definen las siguientes métricas:
+El mecanismo de contabilización depende de la microarquitectura y se configura mediante el parámetro \texttt
+{PIPELINE\_MODE}. En el diseño monociclo, el contador de instrucciones aumenta en cada ciclo en el que la unidad 
+aritmético-lógica (ALU) no se encuentra ocupada realizando una división. En el diseño segmentado, el contador 
+aumenta cuando la etapa de escritura de resultados (WB) contiene una instrucción válida y el procesador no está 
+detenido por la unidad de división. Para este conteo, se excluyen los ciclos de burbuja representados mediante 
+instrucciones \texttt{NOP}, ya que no corresponden a instrucciones ejecutadas por el programa de prueba. En cambio, 
+se consideran las instrucciones de salto condicional y almacenamiento, aunque no modifiquen los registros de 
+propósito general.
 
-\begin{equation}\label{eq:cpi}
-  \text{CPI} = \frac{\text{cycle\_count}}{\text{instr\_retired}},
+A partir de estos contadores se calcula el CPI efectivo, que expresa el número promedio de ciclos de reloj 
+necesarios para retirar una instrucción. También se estima la tasa de procesamiento de instrucciones, que 
+representa la cantidad de instrucciones retiradas por segundo. Ambas métricas se relacionan mediante las siguientes 
+ecuaciones:
+
+\begin{equation}
+  \label{eq:cpi}
+  \text{CPI} =
+  \frac{\texttt{cycle\_count}}{\texttt{instr\_retired}}.
 \end{equation}
 
-\begin{equation}\label{eq:throughput}
-  \text{Throughput} = \frac{\text{instr\_retired}}{\text{cycle\_count}} \times \text{F}_{\text{max}}.
+\begin{equation}
+  \label{eq:throughput}
+  \text{Tasa de procesamiento} =
+  \frac{\texttt{instr\_retired}}{\texttt{cycle\_count}}
+  \times F_{\text{max}}.
 \end{equation}
 
-El período de ciclo $T_{\text{ciclo}} = 1/\text{F}_{\text{max}}$ se calcula a
-partir de la F\textsubscript{max} media de las cinco réplicas de síntesis para
-cada tratamiento y programa de prueba. De este modo, el throughput refleja tanto
-la eficiencia arquitectural (CPI) como el límite físico de frecuencia impuesto
-por el camino crítico sintetizado.
+En la segunda ecuación, $F_{\text{max}}$ corresponde a la frecuencia máxima de operación obtenida para cada 
+implementación durante la síntesis y el proceso de ubicación y enrutamiento. Esta relación permite estimar cuántas 
+instrucciones por segundo podría procesar el diseño si operara a dicha frecuencia. Para cada tratamiento se calcula 
+la media de las cinco réplicas de implementación. De esta forma, la estimación considera tanto la cantidad de 
+instrucciones retiradas por ciclo como la frecuencia máxima alcanzable por el circuito. Por ejemplo, una 
+arquitectura puede necesitar más ciclos por instrucción y, aun así, alcanzar una tasa de procesamiento superior si 
+su frecuencia máxima compensa esa diferencia.
 
-Para la captura de estos contadores en hardware, una vez finalizada la ejecución
-de cada programa, se empleó SignalTap~II configurado con profundidad de una
-muestra y disparado por el flanco de subida de \texttt{program\_done}. La
-automatización de la captura se realizó mediante la interfaz TCL de
-\texttt{quartus\_stp}, y los valores exportados se procesaron con el script
-\texttt{parse\_stp\_csv.py} para calcular el CPI y el throughput de cada
-ejecución. Esta instrumentación no afecta la ruta crítica del procesador, dado
-que todas las señales capturadas son registros y la profundidad de una muestra
-minimiza el uso de bloques M10K~\cite{intel2016cyclone}.
+Para realizar las mediciones directamente en la FPGA, se utilizaron los mismos contadores incorporados en el 
+procesador. Cuando el programa de prueba finaliza, escribe el valor 1 en la dirección de memoria \texttt{tohost}, 
+siguiendo el mecanismo de finalización utilizado por las pruebas de RISC-V \cite{RISCVFoundation2019}. En ese 
+momento, el módulo de contadores congela dos registros adicionales: \texttt{cycles\_at\_done} e \texttt
+{instr\_at\_done}. Estos almacenan, respectivamente, los ciclos transcurridos y las instrucciones retiradas hasta 
+la finalización del programa.
 
-En simulación, los mismos contadores se leyeron directamente a través de la
-interfaz de cocotb al finalizar cada prueba, sin necesidad de SignalTap. Este
-enfoque dual permitió validar los contadores en un entorno controlado antes de 
-proceder a la medición sobre la FPGA.
+Los valores almacenados se muestran en la salida VGA mediante los campos \texttt{CyclesToPass} e \texttt
+{InstrToPass}. De esta manera, las mediciones realizadas en la tarjeta se obtienen a partir de los valores 
+presentados en pantalla y se calcula el CPI aplicando la misma relación utilizada durante la simulación.
+
+Los contadores se incorporaron fuera de la lógica funcional del camino de datos, con el propósito de evitar que su 
+operación interfiera directamente con el procesamiento de las instrucciones. Sin embargo, al formar parte del 
+circuito sintetizado, su lógica de actualización también puede influir en la utilización de recursos y en los 
+resultados de temporización. Por esta razón, sus efectos se consideran parte de la implementación evaluada y no se 
+asume que su incorporación sea completamente neutra para la frecuencia máxima.
+
+Para comprobar la consistencia de las mediciones, el banco de pruebas \texttt{test\_validation} compara los valores 
+congelados en los registros del RTL con los obtenidos por cocotb al finalizar cada programa. En las pruebas de 
+simulación, los contadores se consultan directamente desde cocotb, por lo que no se requiere capturar la salida 
+VGA. Esta comparación permite verificar que ambos mecanismos de medición reporten los mismos valores antes de 
+realizar las pruebas sobre la FPGA.
 
 \subsection{Tratamiento estadístico de los resultados}
 \label{subsec:estadistica}
 
-Para cada combinación de tratamiento y programa de prueba, los resultados de las
-cinco réplicas se resumen mediante la media aritmética y la desviación estándar
-de las variables de respuesta: F\textsubscript{max}, CPI efectivo y throughput.
-La desviación estándar de F\textsubscript{max} entre réplicas cuantifica la
-variabilidad introducida por los algoritmos heurísticos de \textit{place-and-route}
-de Quartus, siguiendo la práctica de~\textcite{Heinz2019Catalog}. Para la
-utilización de recursos (ALMs, registros, bloques DSP y bloques M10K) se
-reporta el valor de una réplica representativa, dado que estas métricas no
-presentan variación apreciable entre réplicas de un mismo tratamiento.
+Para cada tratamiento, las cinco réplicas de implementación se resumen mediante la media aritmética y la desviación 
+estándar de la frecuencia máxima de operación. Por su parte, el CPI y la tasa de procesamiento se calculan para 
+cada programa de prueba y se resumen a partir de los resultados correspondientes a las cinco réplicas. La 
+desviación estándar de $F_{\text{max}}$ permite observar la variabilidad introducida por los algoritmos heurísticos 
+de ubicación y enrutamiento de Quartus.
 
-El speedup del pipeline respecto al monociclo se calcula como el cociente entre
-los throughputs medios de cada tratamiento:
+En cuanto a la utilización de recursos, se reportan los valores de una réplica representativa cuando los informes 
+de las cinco compilaciones presentan diferencias despreciables para un mismo tratamiento. Esta decisión permite 
+evitar la repetición de valores prácticamente iguales sin ocultar variaciones relevantes entre las implementaciones.
 
-\begin{equation}\label{eq:speedup}
-  \text{Speedup} = \frac{\text{Throughput}_{\text{pipeline}}}{\text{Throughput}_{\text{monociclo}}}.
+La aceleración de la arquitectura segmentada respecto al diseño monociclo se calcula mediante el cociente entre sus tasas medias de procesamiento:
+
+\begin{equation}
+\label{eq:speedup}
+  \text{Aceleración} =
+  \frac{\text{Tasa de procesamiento}_{\text{segmentado}}}
+       {\text{Tasa de procesamiento}_{\text{monociclo}}}.
 \end{equation}
 
-Adicionalmente, se define un indicador de eficiencia relativa que relaciona el
-speedup obtenido con el incremento en recursos de la FPGA:
+Adicionalmente, se define un indicador de rendimiento relativo por recurso, que relaciona la aceleración obtenida con el incremento en la cantidad de módulos lógicos adaptables (ALM) utilizados por la arquitectura segmentada:
 
-\begin{equation}\label{eq:eficiencia}
-  \text{Eficiencia} = \frac{\text{Speedup}}{1 + \Delta\text{ALM} / \text{ALM}_{\text{monociclo}}},
+\begin{equation}
+\label{eq:eficiencia}
+  \text{Indicador de eficiencia} =
+  \frac{\text{Aceleración}}
+       {1 + \Delta\text{ALM}/\text{ALM}_{\text{monociclo}}},
 \end{equation}
 
-donde $\Delta\text{ALM}$ es la diferencia en ALMs entre el pipeline y el
-monociclo. Este indicador permite evaluar si la ganancia de rendimiento de la
-arquitectura segmentada compensa el costo en área del dispositivo.
+donde $\Delta\text{ALM}$ representa la diferencia entre la cantidad de ALM utilizados por la arquitectura segmentada y el diseño monociclo. Este indicador permite relacionar la ganancia de rendimiento con el incremento 
+de recursos lógicos. Su interpretación se limita a la utilización de ALM, por lo que no representa una medida 
+global de eficiencia de la FPGA ni considera directamente el incremento o la reducción de otros recursos, como los 
+registros, los bloques DSP o la memoria M10K.
 
-Dado el tamaño muestral de cinco réplicas por combinación, no se aplican pruebas
-de significancia estadística formales. El análisis se centra en la magnitud de
-las diferencias observadas, en la consistencia entre réplicas y en la
-comparación visual mediante tablas y gráficas de barras con barras de error que
-representan una desviación estándar. Este enfoque descriptivo es coherente con la
-práctica habitual en estudios de evaluación de softcores RISC-V sobre
-FPGA~\cite{Heinz2019Catalog}.
-
+Debido al número de réplicas disponibles, el análisis de los resultados se plantea de forma descriptiva y no se 
+realizan pruebas de significancia estadística. La comparación se centra en la magnitud de las diferencias, la 
+variabilidad entre las réplicas y la consistencia de los resultados.
 
 \section{Programas de prueba y benchmarks}
 \label{sec:benchmarks_programas}
@@ -497,13 +609,13 @@ directamente comparables.
 
 El segundo conjunto consiste en cuatro programas sintéticos de estrés,
 codificados en ensamblador RISC-V, diseñados para aislar y magnificar el impacto
-de cada tipo de hazard sobre el CPI efectivo del pipeline:
+de cada tipo de riesgo sobre el CPI efectivo del pipeline:
 
 \begin{description}
   \item[\texttt{raw\_stress}] Ejercita una cadena de dependencias RAW resueltas
-    exclusivamente por \textit{forwarding}, sin paradas por \textit{load-use}.
+    exclusivamente por derivación, sin paradas por \textit{load-use}.
     El CPI del pipeline en este programa refleja únicamente la penalización por
-    saltos tomados y confirma que el \textit{forwarding} resuelve las
+    saltos tomados y confirma que la derivación resuelve las
     dependencias ALU-ALU sin ciclos de espera.
   \item[\texttt{load\_use\_stress}] Contiene múltiples pares \textit{load-use}
     consecutivos en cada iteración. La diferencia de CPI entre pipeline y
@@ -537,8 +649,10 @@ La compilación para ejecución en FPGA utiliza \texttt{ITERATIONS=2000}, lo que
 genera aproximadamente \num{100} millones de instrucciones; para la validación
 en simulación se emplea \texttt{ITERATIONS=3} con una ventana de \num{2000}
 ciclos~\cite{Harris2021Digital}. Los contadores embebidos de \SI{64}{\bit}
-permiten registrar de forma ininterrumpida durante toda la ejecución sin riesgo
-de desbordamiento~\cite{Heinz2019Catalog}.
+permiten registrar de forma ininterrumpida durante toda la ejecución: a la
+frecuencia de operación del diseño, agotar un contador de \SI{64}{\bit} exigiría
+más de \num{10000} años de ejecución continua, por lo que el desbordamiento no
+constituye un riesgo en la práctica.
 
 A diferencia de los reportes oficiales de CoreMark, que exigen la publicación de
 una puntuación numérica según el protocolo de EEMBC, en este estudio CoreMark se
@@ -546,65 +660,74 @@ emplea exclusivamente como generador de una carga de trabajo reproducible de
 propósito general, que combina procesamiento de listas enlazadas, multiplicación
 matricial, una máquina de estados finitos y cálculo de CRC. Las métricas de
 comparación son las mismas que para los demás programas: CPI efectivo
-(\cref{eq:cpi}) y throughput (\cref{eq:throughput}), derivados de los contadores
+(\cref{eq:cpi}) y desempeño (\cref{eq:throughput}), derivados de los contadores
 de desempeño embebidos y de la F\textsubscript{max} extraída del Timing
-Analyzer. Este enfoque es coherente con la práctica recomendada en la literatura,
-donde la métrica CoreMark/MHz permite comparar la eficiencia arquitectural con
-independencia de la frecuencia de reloj~\cite{Heinz2019Catalog}.
+Analyzer. Este enfoque es coherente con la práctica de normalizar el rendimiento respecto
+de la frecuencia, que en este trabajo se expresa mediante el IPC y el desempeño
+en instrucciones por segundo, y no mediante una puntuación CoreMark.
 
 La estructura detallada de cada programa sintético, el desglose ciclo a ciclo de
 su ejecución y los valores de CPI observados se presentan en el análisis de la
-\cref{sec:resultados_CPI}. El uso combinado de \texttt{riscv-tests}, programas
+\cref{sec:resultados_cpi}. El uso combinado de \texttt{riscv-tests}, programas
 sintéticos y CoreMark permite caracterizar el comportamiento del pipeline desde
-tres perspectivas complementarias: conformidad con la ISA, patrones de hazards
+tres perspectivas complementarias: conformidad con la ISA, patrones de riesgos
 controlados y carga de trabajo de propósito general.
 
 \section{Alcance y limitaciones del estudio}
 \label{sec:alcance_limitaciones}
 
-El estudio abarca el diseño, la verificación y la comparación experimental de dos
-microarquitecturas RISC-V RV32IM, monociclo y pipeline de cinco etapas,
-implementadas sobre la FPGA Intel Cyclone~V~5CSEMA5F31C6 de la tarjeta DE1-SoC.
-La comparación se realiza mediante un protocolo homogéneo de síntesis y
-medición, con los programas de prueba descritos en la
-\cref{sec:benchmarks_programas}. Las métricas de comparación son el CPI
-efectivo, el throughput y la F\textsubscript{max}, en coherencia con la práctica
-recomendada en la literatura de normalizar el rendimiento por la frecuencia de
-operación~\cite{Heinz2019Catalog}.
+El estudio comprende el diseño, la verificación funcional y la comparación experimental de dos microarquitecturas 
+del procesador RISC-V RV32IM: una implementación monociclo y otra segmentada en cinco etapas. Ambas se 
+desarrollaron en SystemVerilog y se implementaron sobre la FPGA Intel Cyclone V 5CSEMA5F31C6 de la tarjeta DE1-SoC. 
+La evaluación se realizó mediante un protocolo común de síntesis y medición, utilizando los programas de prueba 
+descritos en la \cref{sec:benchmarks_programas}.
+
+La comparación considera el CPI efectivo, la tasa de procesamiento de instrucciones, la frecuencia máxima de 
+operación ($F_{\text{max}}$) y la utilización de recursos de la FPGA. Estas métricas permiten analizar el 
+comportamiento de ambas microarquitecturas desde dos perspectivas complementarias. Por una parte, el CPI y la tasa 
+de procesamiento permiten evaluar el comportamiento del procesador durante la ejecución de los programas. Por otra, 
+$F_{\text{max}}$ y la utilización de recursos caracterizan las condiciones de implementación física en el 
+dispositivo utilizado. De esta manera, se busca identificar las diferencias de rendimiento entre ambas 
+arquitecturas y relacionarlas con el costo de los recursos de hardware empleados.
 
 \paragraph{Limitaciones metodológicas.}
-La primera limitación es el tamaño muestral de cinco réplicas por combinación de
-tratamiento y programa de prueba, suficiente para estimar la media y la
-desviación estándar de F\textsubscript{max} y CPI e identificar tendencias
-claras de rendimiento, pero insuficiente para aplicar pruebas de significancia
-estadística formales, razón por la que el análisis se mantiene en el plano
-descriptivo, como se detalla en la~\cref{subsec:estadistica}.
 
-La segunda limitación es la especificidad de la plataforma: todos los resultados
-se obtienen sobre un único ejemplar del dispositivo Cyclone~V~5CSEMA5F31C6 de la
-tarjeta DE1-SoC. Aunque las condiciones de síntesis y medición son homogéneas y
-repetibles, la extrapolación a otras familias de FPGA o a otros ejemplares del
-mismo dispositivo debe hacerse con cautela, en particular en lo que respecta a
-la frecuencia máxima alcanzable.
+La primera limitación corresponde al número de réplicas utilizadas. Se realizaron cinco compilaciones 
+independientes por tratamiento, cada una con una semilla de ubicación y enrutamiento diferente. Este número permite 
+describir la variabilidad observada entre las implementaciones mediante la media y la desviación estándar, pero 
+representa una muestra reducida para realizar inferencias estadísticas generales. Por esta razón, los resultados se 
+analizan de forma descriptiva, sin aplicar pruebas de significancia estadística. La interpretación se centra en la 
+magnitud de las diferencias y en la consistencia de los resultados entre las réplicas, como se explica en la \cref{subsec:estadistica}.
 
-La tercera limitación se deriva del tipo de benchmarks empleados. Los programas
-sintéticos de estrés ejercitan patrones específicos de hazards y operaciones
-aritméticas, pero no representan cargas de trabajo completas de aplicación.
-CoreMark mitiga en parte esta restricción al combinar múltiples patrones de
-cómputo y acceso a memoria, aunque el estudio no reporta una puntuación oficial
-según el protocolo de EEMBC, sino que lo utiliza como generador de una carga
-reproducible para extraer CPI y throughput normalizados por frecuencia. Las
-métricas obtenidas permiten evaluar directamente el efecto de la segmentación
-sobre el rendimiento, que es el objetivo central del estudio.
+La segunda limitación está relacionada con la plataforma de implementación. Todas las pruebas se realizaron sobre 
+una tarjeta DE1-SoC equipada con un dispositivo Intel Cyclone V 5CSEMA5F31C6. Por tanto, las métricas de frecuencia 
+máxima y utilización de recursos corresponden específicamente a esta FPGA y a las condiciones de síntesis 
+utilizadas. Aunque el protocolo permite comparar ambas microarquitecturas bajo las mismas condiciones, los valores 
+obtenidos no pueden generalizarse directamente a otras familias de FPGA ni a otros dispositivos. En particular, la 
+frecuencia máxima puede variar según la tecnología, los recursos disponibles y las características físicas de cada 
+dispositivo. En consecuencia, las conclusiones sobre el rendimiento arquitectónico deben distinguirse de aquellas 
+que dependen de la plataforma utilizada.
+
+La tercera limitación corresponde a los programas de prueba. Los programas sintéticos se diseñaron para ejercitar 
+operaciones y situaciones específicas del procesador, como dependencias entre instrucciones, saltos y operaciones 
+aritméticas. Esto permite observar el comportamiento de las microarquitecturas ante condiciones controladas, pero 
+no representa necesariamente el comportamiento de aplicaciones completas. Por su parte, CoreMark incorpora 
+diferentes patrones de procesamiento y acceso a memoria, lo que permite utilizarlo como una carga de prueba 
+complementaria. Sin embargo, en este estudio no se reporta una puntuación oficial de CoreMark ni se pretende 
+realizar una certificación de rendimiento conforme al protocolo de EEMBC. Sus resultados se utilizan dentro del 
+alcance definido para la evaluación experimental, por lo que no deben interpretarse como una caracterización 
+exhaustiva del rendimiento en aplicaciones reales.
 
 \paragraph{Criterios de suspensión.}
-El anteproyecto definió cuatro criterios de suspensión, ninguno de los cuales se
-activó durante la ejecución del estudio. La imposibilidad de síntesis no se
-presentó: ambas microarquitecturas se implementaron exitosamente en el
-dispositivo objetivo con margen de recursos suficiente. La corrección funcional
-se verificó mediante 236~pruebas automatizadas sin fallos, como se detalla en
-el~\cref{chap:verificacion}. Las métricas entre réplicas se mantuvieron
-estables, con un coeficiente de variación de F\textsubscript{max} inferior
-al~\SI{5}{\percent} en todos los casos. Por último, la implementación y la
-verificación se completaron dentro del plazo previsto, sin necesidad de reducir
-el alcance original.
+
+El anteproyecto estableció cuatro criterios para determinar si era necesario suspender o replantear el alcance del 
+proyecto. Durante su ejecución, no se presentaron dificultades que obligaran a modificar los objetivos 
+establecidos. En primer lugar, ambas microarquitecturas pudieron sintetizarse e implementarse en la FPGA objetivo, 
+sin superar la capacidad de recursos disponible. En segundo lugar, se alcanzó la corrección funcional de ambas 
+implementaciones mediante 236 pruebas automatizadas, sin que se registraran fallos, como se detalla en el \cref{chap:verificacion}.
+
+En cuanto a la estabilidad de las mediciones, el coeficiente de variación de $F_{\text{max}}$ se mantuvo por debajo 
+del \SI{5}{\percent} en todas las combinaciones evaluadas. Este resultado muestra una dispersión reducida de la 
+frecuencia máxima entre las compilaciones. No obstante, dado que el criterio de inestabilidad definido inicialmente 
+también contemplaba la variación del CPI, esta métrica debe evaluarse de manera independiente para establecer si se 
+cumplió completamente la condición prevista.
