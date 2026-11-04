@@ -26,7 +26,7 @@
 \node[bloque, minimum height=1.2cm, minimum width=2.6cm] (idx) at (6.0,2.3)
   {Índice de palabra\\\tiny addr[14:2]};
 \node[memoria, minimum height=2.0cm, text width=3.2cm, align=center] (arr) at (6.0,4.8)
-  {\textbf{Arreglo de palabras}\\\tiny 8192 $\times$ 32};
+  {\textbf{Arreglo de palabras}\\\tiny 1024 $\times$ 32};
 \node[bloque, minimum height=1.8cm, text width=2.6cm, align=center] (sel) at (9.8,4.8)
   {Selección de ancho\\y extensión\\\tiny byte · media · palabra};
 
@@ -51,7 +51,7 @@
 % ============ lectura ============
 \draw[bus] (arr.east) -- node[ancho, pos=0.5, above] {32} (sel.west);
 \draw[bus] (sel.east) -- node[ancho, pos=0.6, above] {32} (o_rdat.west);
-\node[nota, anchor=north] at (7.9,3.6) {lectura inmediata, sin reloj};
+\node[nota, anchor=north] at (7.9,3.6) {lectura en segunda mitad del ciclo};
 
 % ============ salidas de depuración ============
 \draw[senal] (be.south) -- (2.0,1.5) -- (o_be.west) node[ancho, pos=0.85, above] {4};

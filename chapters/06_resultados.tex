@@ -273,8 +273,7 @@ Pines utilizados & $85 \pm 0$ & $85 \pm 0$ & \si{0.0\percent} \\
   \caption{Utilización de los recursos lógicos de la FPGA por
   microarquitectura. La microarquitectura segmentada emplea menos elementos
   lógicos adaptativos y menos registros, e incrementa el consumo de bloques de
-  memoria M10K y de bloques DSP, como consecuencia de la lectura síncrona de
-  sus memorias, descrita en el~\cref{subsec:memorias}.}
+  memoria M10K y de bloques DSP, como se describe en el~\cref{subsec:memorias}.}
   \label{fig:recursos}
 \end{figure}
 
@@ -282,29 +281,34 @@ El resultado más relevante de esta sección es la inversión en el empleo de
 recursos lógicos: la microarquitectura segmentada utiliza \SI{68.1}{\percent}
 menos elementos lógicos adaptativos y \SI{79.3}{\percent} menos registros
 que la monociclo. La explicación se encuentra en la implementación de las
-memorias, descrita en el~\cref{subsec:memorias}. La microarquitectura
-monociclo requiere una lectura combinacional de la memoria de instrucciones
-y de la de datos, lo que impide a la herramienta de síntesis inferir bloques
-de memoria dedicados y obliga a construir los arreglos en la lógica
-fabricable del dispositivo. La microarquitectura segmentada, en cambio,
-emplea lecturas síncronas, por lo que sus memorias sí se infieren en bloques
-M10K, y su camino de datos distribuido entre cinco etapas ocupa una fracción
-considerablemente menor de la lógica fabricable. El crecimiento del consumo
-de bloques M10K que muestra la~\cref{tab:recursos} es coherente con esta
-explicación.
+memorias y en el camino de datos, descrita en el~\cref{subsec:memorias}.
+Ambas microarquitecturas inferyen sus memorias en bloques M10K de la FPGA:
+la monociclo utiliza una lectura registrada direccionada con el \emph{next PC}
+para la memoria de instrucciones (ADR-046) y una lectura en la segunda mitad
+del ciclo sobre cuatro arreglos byte-lane M10K para la memoria de datos
+(ADR-048), mientras que la segmentada emplea lecturas síncronas en ambas. El
+ahorro de elementos lógicos en la arquitectura segmentada se debe principalmente
+a que su camino de datos está distribuido entre cinco etapas con caminos
+combinacionales más cortos, mientras que el monociclo debe implementar el
+recorrido completo de una instrucción (fetch, decodificación, ejecución, acceso
+a memoria y escritura) como lógica combinacional en un único ciclo. El
+crecimiento del consumo de bloques M10K que muestra la~\cref{tab:recursos} es
+coherente con esta explicación: ambas arquitecturas usan bloques dedicados, y
+la segmentada requiere ligeramente más por sus registros interetapa y las
+copias espejo de la consola de visualización.
 
 Esta observación tiene una consecuencia metodológica que debe señalarse de
 forma explícita, porque condiciona la interpretación de la
 \cref{tab:eficiencia}. La comparación de recursos entre las dos
 microarquitecturas no es una comparación aislada entre dos organizaciones del
-mismo camino de datos: las dos implementaciones difieren también en la tecnología
-con la que materializan sus memorias, y esa diferencia es independiente de
-la segmentación. El ahorro de elementos lógicos que la tabla muestra es, por
-tanto, consecuencia de la estrategia de implementación de las memorias y no
-del mecanismo de resolución de riesgos que caracteriza a la segmentación.
-Aislar el efecto propio de la segmentación exigiría una tercera variante
-experimental, monociclo con lectura síncrona, que no forma parte del diseño
-de este estudio.
+mismo camino de datos: las dos implementaciones difieren en la organización
+de sus caminos de datos (un ciclo completo frente a cinco etapas) y en el
+detalle de la implementación de sus memorias. El ahorro de elementos lógicos
+que la tabla muestra es, por tanto, consecuencia de la organización
+microarquitectural global y no únicamente del mecanismo de resolución de
+riesgos que caracteriza a la segmentación. Aislar el efecto propio de la
+segmentación exigiría una tercera variante experimental, monociclo con
+lectura síncrona de memorias, que no forma parte del diseño de este estudio.
 
 El incremento del consumo de bloques DSP, de \SI{42.9}{\percent}, admite una
 explicación análoga: el multiplicador de la ALU se infiere en bloques
@@ -618,12 +622,15 @@ segmentada consume un \SI{68.1}{\percent} menos de elementos lógicos
 adaptativos y un \SI{79.3}{\percent} menos de registros, a cambio de un
 \SI{12.9}{\percent} más de bloques de memoria y un \SI{42.9}{\percent} más
 de bloques DSP. Esta reducción aparente del área no es el resultado de
-eliminar la lógica de resolución de riesgos, sino de haber desplazado la
-implementación de las memorias de la lógica fabricable a los bloques
-dedicados, como se explica en el~\cref{subsec:memorias}. El pipeline
-incorpora además los registros interetapa, la unidad de derivación y la
-unidad de detección de riesgos, cuyo coste queda enmascarado por el efecto
-anterior.
+eliminar la lógica de resolución de riesgos, sino de la organización del
+camino de datos en cinco etapas con caminos combinacionales más cortos, así
+como de la estrategia de implementación de las memorias, que en ambas
+microarquitecturas se infieren en bloques M10K dedicados (el monociclo con
+lectura registrada de next PC y lectura en la segunda mitad del ciclo; el
+pipeline con lectura síncrona), como se explica en el~\cref{subsec:memorias}.
+El pipeline incorpora además los registros interetapa, la unidad de derivación
+y la unidad de detección de riesgos, cuyo coste queda enmascarado por el
+efecto anterior.
 
 La tercera afirmación concierne al rendimiento. La penalización por
 resolución de riesgos impone al pipeline entre el \SI{25}{\percent} y el

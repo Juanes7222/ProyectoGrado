@@ -57,10 +57,12 @@ secciones \texttt{.text}, \texttt{.data} y los símbolos de depuración, entre
 ellos la dirección \texttt{tohost} que determina el punto de finalización del
 programa. Un par de scripts Python transforman este ELF en los archivos de
 inicialización de memoria que el simulador HDL carga en el DUT. El script
-\texttt{elf\_to\_mem.py} recibe una imagen binaria plana extraída del ELF y la
-convierte en un archivo \texttt{.mem} con una palabra de~\SI{32}{\bit} por
-línea, rellenando con la instrucción \texttt{NOP} (\texttt{0x00002013}) las
-posiciones más allá del programa cargado. El script
+\texttt{scripts/elf\_to\_mem\_split.py} recibe el archivo ELF y genera dos
+archivos \texttt{.mem} separados ---\texttt{imem.mem} para instrucciones y
+\texttt{dmem.mem} para datos---, cada uno con una palabra de~\SI{32}{\bit} por
+línea, rellenando las posiciones más allá del programa cargado con la
+instrucción \texttt{NOP} (\texttt{0x00002013}) en el caso de la instrucción y
+con ceros en el caso de los datos. El script
 \texttt{gen\_mem\_config.py} genera el archivo de configuración
 \texttt{mem\_config.vh} que define las macros \texttt{`IMEM\_FILE} y
 \texttt{`DMEM\_FILE} con las rutas a los archivos \texttt{.mem}, completando

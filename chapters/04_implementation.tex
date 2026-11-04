@@ -16,9 +16,11 @@ El directorio \texttt{shared/} contiene siete módulos funcionales del procesado
 (\texttt{csr\_file.sv}), los contadores de rendimiento (\texttt{perf\_counter.sv}) y el controlador de los displays
 de siete segmentos (\texttt{seven\_segment.sv}). Las memorias de instrucciones y de datos también mantienen un
 comportamiento funcional equivalente en ambas versiones, aunque se implementan en directorios separados. Esta
-diferencia responde a los requisitos de cada microarquitectura: la versión monociclo utiliza memorias de lectura
-combinacional, mientras que la segmentada requiere lecturas síncronas para permitir la inferencia de bloques de
-memoria M10K. Los módulos funcionales compartidos se describen en la \cref{sec:modulos_compartidos}.
+diferencia responde a los requisitos de cada microarquitectura: la versión monociclo utiliza una lectura
+registrada direccionada con el siguiente contador de programa para la memoria de instrucciones y una lectura en
+la segunda mitad del ciclo para la memoria de datos, ambas implementadas en bloques M10K; la versión
+segmentada emplea lecturas síncronas en ambas memorias, también sobre bloques M10K. Los módulos funcionales
+compartidos se describen en la \cref{sec:modulos_compartidos}.
 
 Además de los componentes del procesador, el directorio \texttt{shared/} incluye ocho módulos correspondientes al
 subsistema de visualización: \texttt{step\_mode\_ctrl}, \texttt{vga\_pll}, \texttt{vga\_controller\_1280x720},
@@ -26,7 +28,8 @@ subsistema de visualización: \texttt{step\_mode\_ctrl}, \texttt{vga\_pll}, \tex
 gestionar la salida visual y los modos de visualización. Su funcionamiento se explica en la \cref{subsec:visualizacion}.
 
 La organización general de cada implementación se presenta en las \cref{fig:bloques_monociclo,fig:bloques_pipeline}. El primer diagrama muestra el camino de datos monociclo, en el que los módulos funcionales
-y las memorias de lectura combinacional se integran bajo el control de una unidad que coordina la ejecución
+y las memorias de instrucciones y de datos, implementadas en bloques M10K con lectura registrada (monociclo)
+o síncrona (segmentada), se integran bajo el control de una unidad que coordina la ejecución
 completa de cada instrucción durante un único ciclo de reloj. El segundo representa la arquitectura segmentada, en
 la que los mismos componentes funcionales se distribuyen entre las etapas IF, ID, EX, MEM y WB, separadas por
 cuatro registros interetapa. También se muestran las unidades adicionales encargadas de detectar y resolver
@@ -44,7 +47,7 @@ implementaciones (\cref{sec:organizacion_rtl}).
 \begin{figure}[H]
   \centering
   \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/bloques_monociclo.pdf}}
-  \caption{Organización del camino de datos de la microarquitectura monociclo. Se muestran los módulos funcionales, las memorias de instrucciones y de datos con lectura combinacional y la unidad de control. Cada instrucción recorre el camino de datos completo durante un único ciclo de reloj. Los multiplexores se representan mediante trapecios y la unidad aritmético-lógica mediante un bloque en forma de V. Las cifras sobre los canales indican el ancho de los buses en bits.}
+  \caption{Organización del camino de datos de la microarquitectura monociclo. Se muestran los módulos funcionales, las memorias de instrucciones y de datos implementadas en bloques M10K y la unidad de control. Cada instrucción recorre el camino de datos completo durante un único ciclo de reloj. Los multiplexores se representan mediante trapecios y la unidad aritmético-lógica mediante un bloque en forma de V. Las cifras sobre los canales indican el ancho de los buses en bits.}
   \label{fig:bloques_monociclo}
 \end{figure}
 
@@ -202,124 +205,171 @@ La entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto mediante 
   \end{tabular}
 \end{table}
 
-Para los saltos condicionales, el campo \texttt{funct3} determina la comparación que debe realizarse. Las condiciones implementadas son BEQ (igualdad), BNE (desigualdad), BLT (menor que, con signo), BGE (mayor o igual que, con signo), BLTU (menor que, sin signo) y BGEU (mayor o igual que, sin signo). Los operandos utilizados en estas comparaciones provienen del camino de datos. En la microarquitectura segmentada, pueden obtenerse mediante el mecanismo de reenvío de datos o directamente desde el banco de registros, según la disponibilidad de los valores.
+Para los saltos condicionales, el campo \texttt{funct3} determina la comparación que debe realizarse. Las
+condiciones implementadas son BEQ (igualdad), BNE (desigualdad), BLT (menor que, con signo), BGE (mayor o igual
+que, con signo), BLTU (menor que, sin signo) y BGEU (mayor o igual que, sin signo). Los operandos utilizados en
+estas comparaciones provienen del camino de datos. En la microarquitectura segmentada, pueden obtenerse
+mediante el mecanismo de reenvío de datos o directamente desde el banco de registros, según la disponibilidad
+de los valores.
 
-La evaluación de las condiciones de salto se implementó en un módulo independiente de la ALU (ADR-007). Esta separación permite realizar la comparación de los operandos en paralelo con el cálculo de la dirección de destino, que utiliza la operación correspondiente de la ALU. Si ambas tareas dependieran de una única unidad, sería necesario compartir sus recursos mediante multiplexores o distribuir el cálculo en ciclos adicionales. Esto introduciría restricciones en la ejecución de la microarquitectura monociclo y en la etapa EX de la arquitectura segmentada. Con la unidad de saltos independiente, la comparación y el cálculo de la dirección pueden realizarse en paralelo, y sus resultados se utilizan en la lógica de actualización del contador de programa.
+La evaluación de las condiciones de salto se implementó en un módulo independiente de la ALU. Esta
+separación permite realizar la comparación de los operandos en paralelo con el cálculo de la dirección de
+destino, que utiliza la operación correspondiente de la ALU. Si ambas tareas dependieran de una única unidad,
+sería necesario compartir sus recursos mediante multiplexores o distribuir el cálculo en ciclos adicionales.
+Esto introduciría restricciones en la ejecución de la microarquitectura monociclo y en la etapa EX de la
+arquitectura segmentada. Con la unidad de saltos independiente, la comparación y el cálculo de la dirección
+pueden realizarse en paralelo, y sus resultados se utilizan en la lógica de actualización del contador de
+programa.
 
 
 
 \subsection{Memorias de instrucciones y datos}
 \label{subsec:memorias}
 
-Ambas microarquitecturas utilizan una organización Harvard, en la que las instrucciones y los datos se almacenan en
-memorias independientes (ADR-001). Sin embargo, estos módulos no se encuentran en \texttt{rtl/shared/}, debido a
-que cada microarquitectura requiere un comportamiento de lectura diferente. La versión monociclo utiliza memorias
-con lectura combinacional, mientras que la segmentada emplea lectura síncrona para facilitar la inferencia de
-bloques de memoria dedicados M10K de la FPGA. A pesar de esta diferencia, ambas implementaciones conservan la misma
-interfaz funcional, la misma profundidad por defecto y el mecanismo de inicialización mediante archivos \texttt{.mem}.
+Ambas microarquitecturas utilizan una organización Harvard, en la que las instrucciones y los datos se
+almacenan en memorias independientes (ADR-001). Estos módulos no se encuentran en \texttt{rtl/shared/}, debido
+a que cada microarquitectura requiere una organización diferente para realizar las lecturas. Sin embargo, en la
+implementación actual, las memorias de instrucciones y datos de ambas arquitecturas se infieren como bloques
+M10K de la FPGA Cyclone V. Por tanto, las diferencias se encuentran principalmente en la forma de gestionar los
+accesos y en el momento en que los datos quedan disponibles para el procesador.
 
 \paragraph{Memoria de instrucciones.}
-En la microarquitectura monociclo, la memoria de instrucciones (\texttt{instruction\_memory.sv}) utiliza lectura
-combinacional. Esto significa que la instrucción queda disponible a partir de la dirección presentada, sin esperar
-un nuevo flanco de reloj. Este comportamiento permite que la instrucción se obtenga y se procese dentro del mismo
-ciclo, lo que resulta necesario para completar las etapas de decodificación y ejecución antes del siguiente flanco
-de subida. Debido a este tipo de acceso, la memoria no cumple el patrón habitual de lectura síncrona requerido para
-inferir bloques M10K y, por tanto, se implementa mediante recursos de lógica general de la FPGA, como LUTs y
-flip-flops. Esta implementación puede incrementar la ocupación de dichos recursos y limitar la capacidad de
-almacenamiento disponible para la memoria~\cite{intel2016cyclone}.
 
-En la microarquitectura segmentada, la memoria de instrucciones (\texttt{instruction\_memory\_pipe.sv}) utiliza
-lectura síncrona. En este caso, la dirección de lectura se presenta durante un ciclo y la instrucción se obtiene
-mediante un registro de salida asociado a la memoria. Este comportamiento permite utilizar el patrón de inferencia
-de una memoria ROM síncrona y aprovechar los bloques M10K del dispositivo. Para orientar la síntesis hacia este
-tipo de recurso, el módulo incorpora el atributo \texttt{ramstyle = "M10K"} y utiliza el registro \texttt{mem\_read} para almacenar el resultado de la lectura.
+En la microarquitectura monociclo, la memoria de instrucciones (\texttt{instruction\_memory.sv}) utiliza
+lectura registrada y se direcciona mediante el valor siguiente del contador de programa. Esta
+dirección se calcula combinacionalmente durante el ciclo en el que se ejecuta la instrucción actual, por lo que
+puede presentarse a la memoria antes del siguiente flanco de subida del reloj. En ese flanco, la memoria
+captura la dirección y entrega la instrucción correspondiente durante el ciclo siguiente. De esta manera,
+mientras se procesa una instrucción se prepara la búsqueda de la siguiente, sin introducir ciclos adicionales
+entre instrucciones consecutivas. Así, una vez iniciado el flujo de ejecución, se mantiene un ciclo por
+instrucción (CPI) de 1, siempre que no intervengan otras condiciones que detengan el procesador. Quartus
+infiere esta memoria como una ROM síncrona implementada en bloques M10K.
 
-La salida de la memoria se integra en la etapa de búsqueda de instrucciones (IF) y posteriormente se transfiere al
-registro interetapa IF/ID, de acuerdo con el control de la tubería. De esta manera, la lectura síncrona se adapta a
-la organización segmentada, en la que la búsqueda y el procesamiento de las instrucciones se distribuyen entre
-diferentes etapas.
+En la microarquitectura segmentada, la memoria de instrucciones (\texttt{instruction\_memory\_pipe.sv}) también
+utiliza lectura síncrona. La dirección se presenta durante un ciclo y la instrucción obtenida queda disponible
+a través de un registro de salida asociado a la memoria. Esta organización permite utilizar el patrón de
+descripción requerido para inferir una memoria ROM síncrona y aprovechar los bloques M10K del dispositivo. Para
+orientar la síntesis hacia este tipo de recurso, el módulo incorpora el atributo de implementación \texttt{ramstyle = "M10K"} y registra el resultado de la lectura antes de entregarlo al resto del procesador.
+
+La instrucción obtenida se incorpora a la etapa de búsqueda (IF) y posteriormente se transfiere al registro
+interetapa IF/ID, que conserva la información necesaria para continuar su procesamiento en la etapa de
+decodificación. El control de este registro permite coordinar la transferencia de la instrucción con las
+detenciones y los cambios en el flujo de ejecución.
 
 \begin{figure}[H]
   \centering
   \includegraphics{figures/diagrams/modulos/monociclo/memoria_instrucciones.pdf}
-  \caption{Diagrama de bloques de la memoria de instrucciones monociclo. La lectura es inmediata y una dirección fuera del programa devuelve una instrucción nula.}
+  \caption{Diagrama de bloques de la memoria de instrucciones monociclo. La lectura es registrada y utiliza la dirección siguiente del contador de programa. Las direcciones fuera del espacio del programa devuelven una instrucción nula.}
   \label{fig:bloque_mem_instr_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics{figures/diagrams/modulos/segmentado/memoria_instrucciones.pdf}
-  \caption{Diagrama de bloques de la memoria de instrucciones segmentada. El registro de lectura orienta la síntesis hacia los bloques M10K, mientras que la salida que alimenta la etapa IF sigue siendo inmediata.}
+  \caption{Diagrama de bloques de la memoria de instrucciones segmentada. La lectura síncrona permite inferir la memoria en bloques M10K y entrega la instrucción mediante un registro de salida integrado en la etapa de búsqueda (IF).}
   \label{fig:bloque_mem_instr_pipe}
 \end{figure}
 
-Durante la síntesis, la profundidad de la memoria de instrucciones se establece en~\num{2048} palabras (\SI{8}{\kilo\byte}) para la versión segmentada. En la versión monociclo se utiliza una profundidad suficiente para
-almacenar los programas de prueba previstos para la implementación. En simulación, ambas arquitecturas utilizan una
-profundidad de~\num{16384} palabras (\SI{64}{\kilo\byte}), con el propósito de disponer de espacio suficiente para
-ejecutar programas de mayor tamaño, como CoreMark.
+Durante la síntesis, la profundidad de la memoria de instrucciones se establece en \num{4096} palabras (\SI{16}{\kilo\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{16384} palabras
+(\SI{64}{\kilo\byte}), con el propósito de disponer de espacio suficiente para ejecutar programas de mayor
+tamaño, como CoreMark (ADR-047).
 
 \paragraph{Memoria de datos.}
-En la microarquitectura monociclo, la memoria de datos (\texttt{data\_memory.sv}) utiliza lectura combinacional y
-escritura síncrona con habilitación individual por byte. El control de los accesos se realiza mediante la señal
-\texttt{dm\_ctrl}, de~\SI{3}{\bit}, que corresponde al campo \texttt{funct3} de las instrucciones de carga y
-almacenamiento. Sus bits menos significativos permiten identificar el ancho del acceso, mientras que el bit más
-significativo distingue las operaciones de carga con extensión de signo de aquellas que utilizan extensión con
-ceros.
 
-La lógica de habilitación por byte genera cuatro señales (\texttt{be[3:0]}) a partir de la dirección y del ancho de
-acceso. Estas señales determinan qué posiciones de la palabra de memoria pueden modificarse durante una escritura.
-Por ejemplo, en una operación de almacenamiento de un byte, únicamente se habilita el byte correspondiente a la
-dirección indicada, mientras que los demás permanecen sin cambios. Al igual que ocurre con la memoria de
-instrucciones monociclo, la lectura combinacional impide utilizar el patrón habitual de inferencia de bloques M10K
-con lectura síncrona.
+En la microarquitectura monociclo, la memoria de datos (\texttt{data\_memory.sv}) utiliza un esquema de lectura
+en la segunda mitad del ciclo, mediante cuatro arreglos de un byte de ancho implementados en bloques M10K
+(ADR-048). La escritura se realiza en el flanco de subida del reloj y dispone de habilitación individual para
+cada byte. Para las lecturas, la dirección se captura en el flanco de bajada y el dato queda disponible durante
+el resto del ciclo.
+
+Este mecanismo permite completar una operación de carga dentro del mismo ciclo de reloj. Cuando se ejecuta una
+instrucción de carga, la dirección efectiva se obtiene después del flanco de subida. En el siguiente flanco de
+bajada, la memoria captura esa dirección y presenta el contenido correspondiente en su salida. El dato
+permanece disponible antes del siguiente flanco de subida, momento en el que puede almacenarse en el banco de
+registros. De esta manera, la lectura de memoria y la escritura del resultado se realizan dentro de un mismo
+ciclo, sin introducir ciclos adicionales para las operaciones de carga. Durante la ejecución normal, esto
+permite mantener un CPI de 1 para dichas instrucciones.
+
+El tipo de acceso a memoria se determina mediante el campo \texttt{funct3} de la instrucción, que permite
+identificar las operaciones de carga y almacenamiento. Sus dos bits menos significativos indican el ancho del
+acceso, mientras que el bit más significativo permite distinguir las cargas con extensión de signo de aquellas
+que utilizan extensión con ceros.
+
+La lógica de escritura por byte determina qué posiciones de la palabra deben modificarse según la dirección y
+el ancho del acceso. Por ejemplo, en una operación de almacenamiento de un byte, únicamente se habilita la
+posición correspondiente a la dirección indicada, mientras que los otros tres bytes conservan sus valores. Para
+las operaciones de medio byte-palabra y palabra completa, se habilitan respectivamente dos o cuatro posiciones,
+de acuerdo con el acceso solicitado.
 
 En la microarquitectura segmentada, la memoria de datos (\texttt{data\_memory\_pipe.sv}) utiliza lectura y
-escritura síncronas. Para conservar la posibilidad de realizar accesos de uno, dos o cuatro bytes y facilitar la
-inferencia de bloques M10K, el diseño utiliza cuatro arreglos independientes de~\SI{8}{\bit}, identificados como
-\texttt{mem\_b0} a \texttt{mem\_b3}. Cada arreglo incorpora su propio atributo \texttt{ramstyle = "M10K"}.
+escritura síncronas. Para conservar la posibilidad de realizar accesos de uno, dos o cuatro bytes y facilitar
+la inferencia de bloques M10K, el diseño utiliza cuatro arreglos independientes de \SI{8}{\bit}, cada uno
+destinado a almacenar una de las posiciones de byte de una palabra. Esta organización permite controlar de
+manera independiente las operaciones de lectura y escritura de cada posición.
 
-Durante una lectura, las señales de control (\texttt{dm\_ctrl}) y los bits de dirección necesarios para identificar
-la posición de los bytes se registran junto con la solicitud de acceso. Esto permite mantener la información de
-control asociada al dato obtenido de la memoria. Debido a que la lectura es síncrona, existe una latencia de un
-ciclo entre la presentación de la dirección y la disponibilidad del dato leído. Esta característica debe tenerse en
-cuenta en la organización de las etapas de la tubería y en la transferencia del resultado hacia la etapa
-correspondiente.
+Durante una lectura, la información necesaria para interpretar el acceso, incluido el tipo de operación y la
+posición de los bytes involucrados, se registra junto con la solicitud. Esto permite conservar la
+correspondencia entre los datos obtenidos de la memoria y las características de la instrucción que originó el
+acceso. Debido a que la lectura es síncrona, transcurre un ciclo entre la presentación de la dirección y la
+disponibilidad del dato solicitado. Esta latencia debe considerarse en la organización de las etapas de la
+línea de procesamiento y en la transferencia del resultado hacia la etapa de escritura.
 
 \begin{figure}[H]
   \centering
   \includegraphics{figures/diagrams/modulos/monociclo/memoria_datos.pdf}
-  \caption{Diagrama de bloques de la memoria de datos monociclo. La habilitación por byte y la selección de ancho y extensión se aplican sobre un arreglo de palabras con lectura inmediata.}
+  \caption{Diagrama de bloques de la memoria de datos monociclo. La escritura utiliza habilitación individual por byte, mientras que la lectura captura la dirección en el flanco de bajada para disponer del dato durante la segunda mitad del ciclo. Los cuatro arreglos de almacenamiento se implementan en bloques M10K.}
   \label{fig:bloque_mem_datos_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics{figures/diagrams/modulos/segmentado/memoria_datos.pdf}
-  \caption{Diagrama de bloques de la memoria de datos segmentada. Cada uno de los cuatro arreglos de \SI{8}{\bit} se infiere en un bloque M10K; las señales de control y la posición del byte se registran junto con la solicitud de lectura.}
+  \caption{Diagrama de bloques de la memoria de datos segmentada. Los cuatro arreglos de un byte de ancho permiten gestionar los accesos de distinta longitud. La lectura síncrona conserva la información de control y la posición de los bytes asociadas a cada solicitud.}
   \label{fig:bloque_mem_datos_pipe}
 \end{figure}
 
-En ambas implementaciones, los accesos a direcciones desalineadas no tienen un comportamiento definido por el
-diseño (ADR-020). Por otra parte, las memorias se inicializan mediante archivos \texttt{.mem}, cuyas rutas se
-establecen a través de las macros \texttt{`IMEM\_FILE} y \texttt{`DMEM\_FILE}, definidas en \texttt{rtl/shared/mem\_config.vh} (ADR-025).
+Durante la síntesis, la profundidad de la memoria de datos se establece en \num{1024} palabras (\SI{4}{\kilo\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{8192} palabras (\SI{32}{\kilo\byte}) (ADR-047).
 
+En ambas implementaciones, el comportamiento de los accesos a direcciones desalineadas no está definido por el
+diseño. Por otra parte, las memorias se inicializan mediante archivos \texttt{.mem} independientes
+para las instrucciones y los datos, denominados \texttt{imem.mem} y \texttt{dmem.mem}, respectivamente. Ambos
+archivos se generan a partir de una misma imagen ejecutable ELF mediante el script \texttt{scripts/elf\_to\_mem\_split.py} (ADR-047). Las rutas de estos archivos se establecen mediante las macros \texttt{`IMEM\_FILE} y \texttt{`DMEM\_FILE}, definidas en \texttt{rtl/shared/mem\_config.vh} (ADR-025).
 
 
 \section{Microarquitectura monociclo}
 \label{sec:monociclo}
 
-La microarquitectura monociclo implementa el conjunto de instrucciones RV32IM de manera que cada instrucción completa su ejecución en un único ciclo de reloj, con excepción de las operaciones de división. Por tanto, el CPI nominal es~\num{1} para las instrucciones del conjunto base RV32I y para las cuatro variantes de multiplicación de la extensión M (MUL, MULH, MULHU y MULHSU). En cambio, las instrucciones DIV, DIVU, REM y REMU requieren un CPI efectivo de~\num{34} debido al uso del divisor secuencial descrito en la~\cref{subsec:alu}. Los saltos condicionales e incondicionales también se resuelven dentro de un único ciclo. La dirección de destino y, cuando corresponde, la condición del salto se calculan antes del siguiente flanco de reloj, lo que permite actualizar el contador de programa sin introducir ciclos adicionales.
+La microarquitectura monociclo implementa el conjunto de instrucciones RV32IM de manera que cada instrucción
+completa su ejecución en un único ciclo de reloj, con excepción de las operaciones de división. Por tanto, el
+CPI nominal es~\num{1} para las instrucciones del conjunto base RV32I y para las cuatro variantes de
+multiplicación de la extensión M (MUL, MULH, MULHU y MULHSU). En cambio, las instrucciones DIV, DIVU, REM y
+REMU requieren un CPI efectivo de~\num{34} debido al uso del divisor secuencial descrito en la~\cref{subsec:alu}. Los saltos condicionales e incondicionales también se resuelven dentro de un único ciclo. La
+dirección de destino y, cuando corresponde, la condición del salto se calculan antes del siguiente flanco de
+reloj, lo que permite actualizar el contador de programa sin introducir ciclos adicionales.
 
-El módulo superior, \texttt{top\_single\_cycle.sv}, integra los componentes del procesador y las conexiones necesarias para formar el camino de datos. Los multiplexores se describen directamente como lógica combinacional mediante bloques \texttt{always\_comb}, sin utilizar módulos independientes para cada uno. La unidad de control también tiene un comportamiento combinacional y se implementa dentro del módulo superior, siguiendo la lógica definida en \texttt{control\_unit.sv}. El vector de reinicio corresponde a \texttt{0x00000000} (ADR-012). La organización general del procesador se presenta en la~\cref{fig:bloques_monociclo}, mientras que las subsecciones siguientes describen su funcionamiento y las principales decisiones de implementación.
+El módulo superior, \texttt{top\_single\_cycle.sv}, integra los componentes del procesador y las conexiones
+necesarias para formar el camino de datos. Los multiplexores se describen directamente como lógica
+combinacional mediante bloques \texttt{always\_comb}, sin utilizar módulos independientes para cada uno. La
+unidad de control también tiene un comportamiento combinacional y se implementa dentro del módulo superior,
+
+siguiendo la lógica definida en \texttt{control\_unit.sv}. El vector de reinicio corresponde a \texttt{0x00000000} (ADR-012). La organización general del procesador se presenta en la~\cref{fig:bloques_monociclo}, mientras que las subsecciones siguientes describen su funcionamiento y las
+principales decisiones de implementación.
 
 \subsection{Camino de datos}
 \label{subsec:monociclo_datapath}
 
-Para explicar el funcionamiento del camino de datos se utiliza como ejemplo una instrucción de carga de palabra (\texttt{LW}). A través de esta instrucción se describe el recorrido desde la búsqueda hasta la escritura del resultado en el banco de registros. Aunque se identifican cinco fases funcionales, todas se realizan dentro del mismo ciclo de reloj, ya que no existen registros intermedios que separen estas fases.
+Para explicar el funcionamiento del camino de datos se utiliza como ejemplo una instrucción de carga de palabra (\texttt{LW}). A través de esta instrucción se describe el recorrido desde la búsqueda hasta la escritura del
+resultado en el banco de registros. Aunque se identifican cinco fases funcionales, todas se realizan dentro del
+mismo ciclo de reloj, ya que no existen registros intermedios que separen estas fases.
 
 \paragraph{Búsqueda (Fetch).}
 
-El contador de programa (\texttt{PC}) contiene la dirección de la siguiente instrucción que debe ejecutarse. Esta dirección se utiliza para consultar la memoria de instrucciones, cuya lectura combinacional permite obtener la instrucción completa de \SI{32}{\bit} durante el mismo ciclo. En paralelo, se calcula la dirección secuencial, que corresponde a sumar cuatro bytes al valor actual del contador de programa. Esta dirección se utilizará para continuar con la siguiente instrucción cuando no se produzca un cambio en el flujo de ejecución.
+El contador de programa (\texttt{PC}) contiene la dirección de la siguiente instrucción que debe ejecutarse.
+Esta dirección se utiliza para consultar la memoria de instrucciones, cuya lectura registrada direccionada con
+el siguiente contador de programa permite obtener la instrucción completa de \SI{32}{\bit} durante el ciclo en
+que se ejecuta. En paralelo, se calcula la dirección secuencial, que corresponde a sumar cuatro bytes al valor
+actual del contador de programa. Esta dirección se utilizará para continuar con la siguiente instrucción cuando
+no se produzca un cambio en el flujo de ejecución.
 
 \begin{figure}[H]
   \centering
@@ -330,17 +380,34 @@ El contador de programa (\texttt{PC}) contiene la dirección de la siguiente ins
 
 \paragraph{Decodificación (Decode).}
 
-Una vez obtenida la instrucción, se examinan sus campos para identificar la operación que debe realizarse y los registros involucrados. Entre estos campos se encuentran el código de operación (\texttt{opcode}), los campos de función (\texttt{funct3} y \texttt{funct7}) y los identificadores de los registros fuente y destino. También se extraen los bits necesarios para reconocer determinadas instrucciones, como ocurre con algunas operaciones del sistema.
+Una vez obtenida la instrucción, se examinan sus campos para identificar la operación que debe realizarse y los
+registros involucrados. Entre estos campos se encuentran el código de operación (\texttt{opcode}), los campos
+de función (\texttt{funct3} y \texttt{funct7}) y los identificadores de los registros fuente y destino. También
+se extraen los bits necesarios para reconocer determinadas instrucciones, como ocurre con algunas operaciones
+del sistema.
 
-A partir de esta información, la unidad de control determina qué operaciones deben realizar los componentes del camino de datos. Al mismo tiempo, el banco de registros consulta los dos registros fuente indicados por la instrucción y entrega sus valores. Por otra parte, el generador de inmediatos interpreta el formato de la instrucción y reconstruye el valor constante de \SI{32}{\bit} que utilizarán las operaciones que lo requieren.
+A partir de esta información, la unidad de control determina qué operaciones deben realizar los componentes del
+camino de datos. Al mismo tiempo, el banco de registros consulta los dos registros fuente indicados por la
+instrucción y entrega sus valores. Por otra parte, el generador de inmediatos interpreta el formato de la
+instrucción y reconstruye el valor constante de \SI{32}{\bit} que utilizarán las operaciones que lo requieren.
 
-En el caso de la instrucción \texttt{LW rd, offset(rs1)}, el código de operación identifica una operación de carga (\texttt{7'b0000011}), mientras que el campo \texttt{funct3} con valor \texttt{3'b010} indica que se debe acceder a una palabra completa. El registro fuente \texttt{rs1} proporciona la dirección base y el inmediato, obtenido a partir del formato I, representa el desplazamiento que se sumará a dicha dirección.
+En el caso de la instrucción \texttt{LW rd, offset(rs1)}, el código de operación identifica una operación de
+carga (\texttt{7'b0000011}), mientras que el campo \texttt{funct3} con valor \texttt{3'b010} indica que se debe
+acceder a una palabra completa. El registro fuente \texttt{rs1} proporciona la dirección base y el inmediato,
+obtenido a partir del formato I, representa el desplazamiento que se sumará a dicha dirección.
 
 \paragraph{Ejecución (Execute).}
 
-Antes de ingresar a la unidad aritmética y lógica (ALU), se seleccionan los dos operandos que participarán en la operación. El primer operando puede provenir de un registro, del contador de programa o del valor cero. Esta selección permite realizar operaciones aritméticas entre registros, calcular direcciones relativas al contador de programa y ejecutar instrucciones que requieren cero como primer operando, como ocurre con \texttt{LUI}. Esta organización corresponde a la decisión documentada en el ADR-005.
+Antes de ingresar a la unidad aritmética y lógica (ALU), se seleccionan los dos operandos que participarán en
+la operación. El primer operando puede provenir de un registro, del contador de programa o del valor cero. Esta
+selección permite realizar operaciones aritméticas entre registros, calcular direcciones relativas al contador
+de programa y ejecutar instrucciones que requieren cero como primer operando, como ocurre con \texttt{LUI}.
+Esta organización corresponde a la decisión documentada en el ADR-005.
 
-El segundo operando puede provenir del banco de registros o del inmediato generado durante la decodificación. De esta manera, la ALU puede realizar operaciones entre dos registros o combinar un valor almacenado en un registro con una constante definida por la instrucción.
+El segundo operando puede provenir del banco de registros o del inmediato generado durante la decodificación.
+De esta manera, la ALU puede realizar operaciones entre dos registros o combinar un valor almacenado en un
+registro con una constante definida por la instrucción.
+
 
 Para la instrucción \texttt{LW}, se utiliza el contenido de \texttt{rs1} como primer operando y el desplazamiento inmediato como segundo operando. La ALU suma ambos valores y obtiene la dirección efectiva de memoria, que identifica la posición desde la cual se debe leer el dato.
 

@@ -132,11 +132,11 @@ Decodifica los campos de la instrucción y determina las operaciones que deben r
 
 \texttt{data\_memory} &
 \texttt{top\_single\_cycle} &
-Memoria de datos con lectura combinacional y escritura síncrona. Permite modificar bytes individuales según el ancho del acceso (\cref{subsec:memorias}) \\
+Memoria de datos con lectura en la segunda mitad del ciclo sobre cuatro arreglos byte-lane M10K y escritura síncrona con habilitación individual por byte (\cref{subsec:memorias}) \\
 
 \texttt{instruction\_memory} &
 \texttt{top\_single\_cycle} &
-Memoria de instrucciones con lectura combinacional, implementada mediante lógica distribuida de la FPGA, de acuerdo con el ADR-011 (\cref{subsec:memorias}) \\
+Memoria de instrucciones con lectura registrada direccionada con el siguiente contador de programa (next PC), implementada en bloques M10K de acuerdo con el ADR-046 (\cref{subsec:memorias}) \\
 
 \texttt{pc} &
 \texttt{top\_single\_cycle} &
