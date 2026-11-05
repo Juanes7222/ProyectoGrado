@@ -1,0 +1,87 @@
+\chapter{Registros de decisión arquitectónica}
+\label{app:adrs}
+
+Las decisiones de diseño que afectan la organización del hardware, la verificación o la medición se registraron en fichas denominadas ADR (\textit{Architecture Decision Record}). Cada ficha documenta el contexto, la decisión adoptada, las alternativas consideradas y las consecuencias sobre el resto del diseño, y se conserva en el directorio \texttt{docs/decisions/} del repositorio del RTL, numerada en el orden en que se tomó.
+
+Este apéndice cumple dos funciones. Primero, reúne en la~\cref{tab:adrs_citados} las fichas que el documento invoca, con su estado, de modo que el lector pueda situar cada referencia. Segundo, desarrolla la justificación de las decisiones que el~\cref{chap:implementacion} no discute, porque pertenecen a la verificación y a la medición y no a la organización del camino de datos; las que sí se justifican en ese capítulo se remiten a su sección en lugar de repetirse aquí.
+
+El registro debe leerse como una traza histórica. Una decisión no se elimina cuando se revisa: se añade un registro o un cambio que la sustituye, y ambos se mantienen. Por esa razón, una ficha marcada como sustituida sigue siendo la que estableció el criterio que el documento cita, aunque el detalle de la implementación haya cambiado después; el texto del~\cref{chap:implementacion} describe siempre el comportamiento definitivo.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+
+\begin{longtable}{@{}p{1.1cm}p{9.4cm}p{3.9cm}@{}}
+\caption{Fichas de decisión arquitectónica citadas en el documento.}
+\label{tab:adrs_citados} \\
+
+\toprule
+\textbf{ID} & \textbf{Decisión} & \textbf{Estado} \\
+\midrule
+\endfirsthead
+
+\toprule
+\textbf{ID} & \textbf{Decisión} & \textbf{Estado} \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{3}{r}{Continúa en la página siguiente} \\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+001 & Arquitectura Harvard: memorias de instrucciones y de datos independientes. & Aceptada \\
+004 & Frontera entre los módulos compartidos y los específicos de cada microarquitectura. & Aceptada \\
+005 & Selección del primer operando de la ALU con dos bits: registro, contador de programa o cero. & Aceptada \\
+006 & Enmascaramiento del bit menos significativo de \texttt{JALR} en la unidad de saltos. & Aceptada \\
+008 & Multiplicador combinacional y divisor secuencial para la extensión~M. & Aceptada \\
+010 & Estilo unificado de SystemVerilog: \texttt{logic} con \texttt{always\_ff} y \texttt{always\_comb}. & Aceptada \\
+012 & Vector de reinicio en la dirección \texttt{0x00000000}. & Aceptada \\
+022 & Unidad de control combinacional; control de memoria tomado de \texttt{funct3}. & Aceptada \\
+024 & Contadores de rendimiento aislados en un módulo pasivo. & Aceptada \\
+025 & Rutas de inicialización de memoria mediante macros de preprocesador. & Aceptada \\
+028 & Fin de programa detectado por la escritura en el símbolo \texttt{tohost}. & Aceptada \\
+030 & Archivo CSR mínimo y atención de \texttt{ECALL} y \texttt{MRET}. & Aceptada \\
+031 & Corrección de la máquina de estados del divisor. & Aceptada \\
+033 & Capa de pruebas \texttt{rv32mi} y ampliación del archivo CSR. & Aceptada \\
+036 & Modelo de referencia en Python para comparación diferencial. & Aceptada \\
+037 & Instrucción canónica de burbuja: \texttt{32'h00000013}. & Aceptada \\
+038 & Resolución de saltos en la etapa EX con predicción de no tomado. & Aceptada \\
+039 & Correcciones críticas: separación de las señales de detención y de vaciado. & Aceptada \\
+040 & Detección de riesgos de derivación MEM-RAW y WB-RAW. & Sustituida \\
+041 & Límite documentado ante un productor situado a tres o más ciclos. & Sustituida \\
+046 & Inferencia de bloques M10K en las memorias. & No transcrita \\
+047 & Profundidad de memoria en síntesis y simulación; script de conversión ELF. & No transcrita \\
+048 & Lectura de la memoria de datos en la segunda mitad del ciclo. & No transcrita \\
+\end{longtable}
+\endgroup
+
+\noindent{\small\textit{Nota.} Las fichas 037 y 038 conservan en su encabezado una numeración interna inconsistente en el registro original, donde aparecen rotuladas como ADR~033 y ADR~032; en la tabla se identifican por el número de su archivo. Las fichas 046 a 048 se añadieron al repositorio con posterioridad a la versión del registro que se transcribe aquí y no forman parte de ella.}
+
+\section{Decisiones de verificación}
+\label{app:adrs_verificacion}
+
+La verificación se apoyó en dos mecanismos que conviene separar. El primero es la suite oficial \texttt{riscv-tests}, que comprueba la conformidad con la ISA instrucción por instrucción. El ADR-028 fijó cómo se determina el resultado de cada prueba: el banco de pruebas lee la dirección del símbolo \texttt{tohost} del archivo ELF al inicio, vigila el puerto de escritura de la memoria de datos en cada ciclo y captura el valor escrito cuando la dirección coincide. Se descartó depender de la ejecución de \texttt{ECALL} para señalar el final del programa, porque el manejo de excepciones es una parte del procesador que se estaba verificando al mismo tiempo y no podía usarse como referencia del propio veredicto.
+
+El segundo mecanismo es el modelo de referencia del ADR-036, una implementación de la ISA RV32IM en Python que avanza una instrucción por llamada y no depende del reloj ni del reinicio. Su valor está en que permite comparar el estado arquitectónico completo, incluido el banco de registros y la memoria de datos, contra el RTL después de cada instrucción. Esa comparación diferencial resultó indispensable para depurar los riesgos del pipeline, donde un resultado incorrecto puede aparecer varios ciclos después de la instrucción que lo originó y no siempre se manifiesta en el valor final de una prueba de conformidad.
+
+El manejo de excepciones se incorporó por partes. El ADR-030 implementó un archivo CSR mínimo con \texttt{mstatus}, \texttt{mtvec}, \texttt{mepc} y \texttt{mcause}, suficiente para ejecutar las pruebas de la carpeta \texttt{env/p/} de \texttt{riscv-tests}. Al añadir la capa de pruebas \texttt{rv32mi}, el ADR-033 amplió ese archivo con ocho registros adicionales y compiló quince de las dieciséis pruebas del subconjunto; la prueba de \texttt{pmpaddr} se omitió porque el diseño no implementa unidades de protección de memoria. Esta omisión es deliberada y se documenta aquí para que la ausencia no se interprete como un fallo de verificación.
+
+Por último, el ADR-031 registró la corrección de la máquina de estados del divisor, que se manifestó como fallos en las pruebas de la extensión~M. La corrección no fue un ajuste aislado: abarcó el propio diseño de la máquina de estados y el entorno de pruebas que la ejercitaba, que no reproducía las condiciones de inicialización de las memorias empleadas en las pruebas de RV32I. El comportamiento resultante es el que describe la~\cref{subsec:alu}.
+
+\section{Decisiones de la microarquitectura segmentada}
+\label{app:adrs_pipeline}
+
+El ADR-038 fijó que los saltos condicionales e incondicionales se resuelven al final de la etapa de ejecución, con una política de predicción estática de no tomado: mientras la bifurcación se resuelve, la búsqueda continúa con la dirección secuencial, y si el salto resulta tomado se descartan las dos instrucciones que ya ingresaron al pipeline. La alternativa de resolverlos en la etapa de decodificación se descartó porque exigía incorporar un comparador y un sumador adicionales en esa etapa, lo que habría alargado su camino crítico justo en la parte del diseño que la segmentación busca acortar. El precio de la decisión adoptada es una penalización fija de dos ciclos por salto tomado, que junto con las detenciones por carga es uno de los principales contribuyentes al CPI efectivo del pipeline.
+
+El ADR-037 definió una instrucción canónica de burbuja, \texttt{32'h00000013}, que corresponde a una suma con destino e inmediato nulos. La uniformidad importa porque los vaciados y las detenciones se aplican desde varias unidades: si cada una insertara un valor distinto, el estado que muestra la consola cambiaría según el camino que hubiera introducido la burbuja y la lógica de riesgos tendría que reconocer varias codificaciones equivalentes.
+
+Las correcciones posteriores se registraron en los ADR-039, ADR-040 y ADR-041. El ADR-039 separó las señales de detención y de vaciado, que hasta entonces compartían control, y corrigió la propagación de registros y el vaciado ante excepciones. El ADR-040 estableció la detección de dependencias MEM-RAW y WB-RAW, y el ADR-041 documentó, en lugar de resolver, el caso en que el productor de un dato se encuentra a tres o más ciclos de distancia. Ese límite se eliminó después con la incorporación de la derivación desde WB hacia ID, de modo que ambos registros figuran como sustituidos: el capítulo de verificación describe la corrección y el comportamiento final.
+
+\section{Decisiones de medición}
+\label{app:adrs_medicion}
+
+El ADR-024 aisló la instrumentación en un módulo de contadores dedicado, instanciado de forma idéntica en las dos microarquitecturas y sin salidas que alimenten el camino de datos. La condición de observador pasivo no es un detalle de estilo: si los contadores participaran en la lógica de control, alterarían el camino crítico del diseño que se pretende medir y la comparación de frecuencia máxima dejaría de ser válida. Por la misma razón, los contadores se congelan en el instante de interés y se leen desde la consola de visualización, en lugar de extraerse con un analizador lógico embebido, que habría añadido lógica de captura al mismo circuito bajo medición.

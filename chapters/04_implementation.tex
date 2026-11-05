@@ -54,7 +54,7 @@ implementaciones (\cref{sec:organizacion_rtl}).
 \begin{figure}[H]
   \centering
   \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/bloques_pipeline.pdf}}
-  \caption{Organización del camino de datos de la microarquitectura segmentada en cinco etapas. Los cuatro registros interetapa separan las etapas IF, ID, EX, MEM y WB. Se muestran la lógica de redirección del PC, las unidades de detección de riesgos y reenvío de datos, y los multiplexores de selección de operandos y resultados. La lógica de control permite resolver las ramificaciones tomadas en EX y las excepciones o instrucciones \texttt{mret} en WB, con prioridad para estas últimas. También se representa el bloqueo de la tubería durante las divisiones multiciclo.}
+  \caption{Organización del camino de datos de la microarquitectura segmentada en cinco etapas. Los cuatro registros interetapa separan las etapas IF, ID, EX, MEM y WB. Se muestran la lógica de redirección del PC, las unidades de detección de riesgos y reenvío de datos, y los multiplexores de selección de operandos y resultados. La lógica de control permite resolver las ramificaciones tomadas en EX y las excepciones o instrucciones \texttt{mret} en WB, con prioridad para estas últimas. También se representa el bloqueo de la tubería durante las divisiones multiciclo y se resume, para cada registro interetapa, qué señales lo vacían y lo detienen.}
   \label{fig:bloques_pipeline}
 \end{figure}
 
@@ -96,7 +96,7 @@ Las instrucciones DIV, DIVU, REM y REMU se implementan mediante una máquina de 
   \item[DIV\_DONE] Es un estado de un ciclo en el que se activa la señal \texttt{div\_done}. Al finalizar, la máquina retorna a DIV\_IDLE.
 \end{description}
 
-Durante la operación, la señal \texttt{div\_busy} permanece activa en los estados DIV\_RUNNING y DIV\_DONE. Esta señal impide que avance el contador de programa y que se actualicen los registros interetapa, por lo que el procesador permanece detenido hasta que el resultado está disponible. Cuando se activa \texttt{div\_done}, se habilita la escritura del resultado en el banco de registros. De acuerdo con esta secuencia de control, una división ordinaria requiere~\num{34}~ciclos, mientras que los casos especiales de división por cero y desbordamiento con signo requieren~\num{2}~ciclos.
+Durante la operación, la señal \texttt{div\_busy} permanece activa en los estados DIV\_RUNNING y DIV\_DONE. Esta señal impide que avance el contador de programa y que se actualicen los registros interetapa, por lo que el procesador permanece detenido hasta que el resultado está disponible. Cuando se activa \texttt{div\_done}, se habilita la escritura del resultado en el banco de registros. De acuerdo con esta secuencia de control, una división ordinaria requiere~\num{34}~ciclos, mientras que los casos especiales de división por cero y desbordamiento con signo requieren~\num{2}~ciclos. El fragmento de RTL que genera estas señales de control, y la razón por la cual \texttt{div\_busy} no depende únicamente del estado de la máquina, se reproduce en el~\cref{app:rtl}.
 
 \begin{figure}[H]
   \centering

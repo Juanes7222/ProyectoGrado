@@ -1,0 +1,90 @@
+\chapter{Control del divisor secuencial en RTL}
+\label{app:rtl}
+
+Este apéndice reproduce el fragmento de RTL que genera las señales de control del divisor secuencial descrito en la~\cref{subsec:alu}. No se incluye como ilustración general del estilo de codificación, que ya queda descrito en la~\cref{sec:organizacion_rtl}, sino porque hay una decisión que resulta difícil de justificar en prosa sin mostrar el código: la señal \texttt{div\_busy} no puede depender únicamente del estado de la máquina, y el motivo se entiende al ver la condición que la genera.
+
+El fragmento se transcribe del archivo \texttt{rtl/shared/alu\_rv32im.sv} tal como aparece en el repositorio, con los comentarios originales en inglés por corresponder al código fuente. Las líneas sustituidas por puntos suspensivos corresponden al reinicio de los registros internos, a la preparación de los operandos y al cuerpo iterativo del algoritmo radix-2 restaurador; se omiten para no reproducir la unidad completa.
+
+En el ciclo en que la división se presenta a la ALU, el estado de la máquina todavía es \texttt{DIV\_IDLE}, de modo que un \texttt{div\_busy} derivado solo del estado se desactivaría y el contador de programa avanzaría antes de que el resultado estuviera escrito. El término combinacional \texttt{is\_div\_op} cubre ese ciclo, y la señal \texttt{div\_processed} lo limita a un único ciclo para que el procesador pueda retomar la ejecución una vez concluida la operación. La misma estructura explica por qué los casos especiales de división por cero y de desbordamiento con signo pasan directamente a \texttt{DIV\_DONE}: la escritura del resultado debe ocurrir mientras la instrucción de división sigue retenida en la etapa correspondiente.
+
+\begin{lstlisting}[style=svstyle,
+  caption={Control de la división secuencial en \texttt{alu\_rv32im} (fragmento de \texttt{rtl/shared/alu\_rv32im.sv}).},
+  label={lst:divisor}]
+    // div_busy holds the PC while a DIV is in flight. The FSM state alone
+    // is not enough on the fetch cycle: div_state is still IDLE on the
+    // cycle the DIV is presented, so div_state-based busy would drop and
+    // the PC would advance before the writeback. We OR in the combinational
+    // is_div_op for that case, gated by div_processed to break the deadlock
+    // (otherwise the held PC would keep the current instruction as a DIV
+    // forever, keeping is_div_op asserted).
+    logic div_processed;
+    assign div_busy = (div_state != DIV_IDLE) || (is_div_op & ~div_processed);
+    assign div_done = div_done_r;
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) begin
+            // ... reinicio de los registros internos ...
+        end else if (!hold) begin
+            case (div_state)
+
+                DIV_IDLE: begin
+                    div_done_r <= 1'b0;
+                    if (is_div_op & ~div_processed) begin
+                        div_op_r <= alu_op;
+                        if (div_by_zero) begin
+                            case (alu_op)
+                                ALU_DIV:  div_result <= 32'hFFFF_FFFF;
+                                ALU_DIVU: div_result <= 32'hFFFF_FFFF;
+                                ALU_REM:  div_result <= a;
+                                ALU_REMU: div_result <= a;
+                                default:  div_result <= 32'b0;
+                            endcase
+                            div_state  <= DIV_DONE;
+                            div_done_r <= 1'b1;
+                        end else if ((alu_op == ALU_DIV || alu_op == ALU_REM)
+                                      && div_overflow) begin
+                            div_result <= (alu_op == ALU_DIV) ? 32'h8000_0000 : 32'b0;
+                            div_state  <= DIV_DONE;
+                            div_done_r <= 1'b1;
+                        end else begin
+                            // ... preparacion de operandos y paso a DIV_RUNNING ...
+                            div_state    <= DIV_RUNNING;
+                        end
+                    end
+                end
+
+                DIV_RUNNING: begin
+                    div_done_r <= 1'b0;
+                    // ... iteraciones del algoritmo radix-2 restaurador ...
+                    if (div_count == 5'd31) begin
+                        // Latch the final result using the combinational
+                        // next_quotient/next_partial so the LSB of the
+                        // quotient (or the final remainder) is included.
+                        case (div_op_r)
+                            ALU_DIV:  div_result <= div_neg_quot ? (~next_quotient + 1) : next_quotient;
+                            ALU_DIVU: div_result <= next_quotient;
+                            ALU_REM:  div_result <= div_neg_rem  ? (~next_partial[31:0] + 1) : next_partial[31:0];
+                            ALU_REMU: div_result <= next_partial[31:0];
+                            default:  div_result <= 32'b0;
+                        endcase
+                        div_state  <= DIV_DONE;
+                        div_done_r <= 1'b1;
+                    end else begin
+                        div_count    <= div_count + 5'd1;
+                    end
+                end
+
+                DIV_DONE: begin
+                    div_done_r <= 1'b0;
+                    div_state  <= DIV_IDLE;
+                end
+
+                default: begin
+                    div_state  <= DIV_IDLE;
+                    div_done_r <= 1'b0;
+                end
+
+            endcase
+        end
+    end
+\end{lstlisting}
