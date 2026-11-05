@@ -1,0 +1,79 @@
+\chapter{Glosario}
+\label{app:glosario}
+
+Este glosario reúne, por una parte, las siglas que se emplean en el documento y, por otra, los términos cuyo significado en este trabajo no coincide del todo con el uso corriente. No incluye definiciones generales de arquitectura de computadores, porque el~\cref{chap:marco_teorico} ya las desarrolla en su contexto y repetirlas aquí no aportaría nada al lector. Los términos se conservan en inglés entre paréntesis cuando el documento alterna ambas formas.
+
+\section*{Siglas y acrónimos}
+\addcontentsline{toc}{section}{Siglas y acrónimos}
+
+\begin{longtable}{@{}p{2.4cm}p{12.6cm}@{}}
+\toprule
+\textbf{Sigla} & \textbf{Significado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Sigla} & \textbf{Significado} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+
+ADR & Registro de decisión arquitectónica (\textit{Architecture Decision Record}). Documento breve que consigna el contexto, la decisión adoptada y sus consecuencias sobre el diseño. \\
+ALM & Módulo lógico adaptativo (\textit{Adaptive Logic Module}). Unidad de lógica programable de la FPGA Cyclone~V. \\
+ALU & Unidad aritmético-lógica (\textit{Arithmetic Logic Unit}). Circuito que ejecuta las operaciones aritméticas y lógicas del procesador. \\
+CPI & Ciclos por instrucción (\textit{Cycles Per Instruction}). Número medio de ciclos de reloj que transcurren por cada instrucción retirada. \\
+CSR & Registro de control y estado (\textit{Control and Status Register}). Registro de propósito especial que almacena información del modo de ejecución y del manejo de excepciones. \\
+DSP & Bloque de procesamiento digital de señales (\textit{Digital Signal Processing}). Recurso dedicado de la FPGA para operaciones aritméticas como la multiplicación. \\
+DUT & Dispositivo bajo prueba (\textit{Device Under Test}). Diseño que se somete a un banco de pruebas durante la simulación. \\
+ELF & Formato ejecutable y enlazable (\textit{Executable and Linkable Format}). Formato del archivo que produce el compilador y del cual se obtiene la imagen de memoria del programa. \\
+FF & Biestable o flip-flop. Elemento de almacenamiento de un bit utilizado para construir registros. \\
+FPGA & Arreglo de compuertas programable en campo (\textit{Field-Programmable Gate Array}). Dispositivo cuya lógica interna se configura para implementar un circuito digital. \\
+FSM & Máquina de estados finitos (\textit{Finite State Machine}). Modelo de control en el que el circuito pasa por un conjunto definido de estados. \\
+IPC & Instrucciones por ciclo (\textit{Instructions Per Cycle}). Inverso del CPI; número medio de instrucciones retiradas en cada ciclo de reloj. \\
+ISA & Arquitectura del conjunto de instrucciones (\textit{Instruction Set Architecture}). Definición del conjunto de instrucciones, sus formatos y su semántica. \\
+JTAG & Grupo de prueba conjunta (\textit{Joint Test Action Group}). Estándar de acceso para depuración y prueba de circuitos integrados. \\
+LUT & Tabla de búsqueda (\textit{Look-Up Table}). Recurso de lógica programable que implementa funciones combinacionales. \\
+M10K & Bloque de memoria embebida de 10~kbit de la familia Cyclone~V. \\
+MIPS & Millones de instrucciones por segundo (\textit{Million Instructions Per Second}). \\
+PC & Contador de programa (\textit{Program Counter}). Registro que contiene la dirección de la instrucción que se está ejecutando o de la siguiente. \\
+PLL & Lazo de enganche de fase (\textit{Phase-Locked Loop}). Circuito que genera una señal de reloj a partir de otra, con una frecuencia y una fase determinadas. \\
+RISC-V & Arquitectura de conjunto de instrucciones reducido, abierta y modular, originada en la Universidad de California en Berkeley. \\
+RTL & Nivel de transferencia entre registros (\textit{Register Transfer Level}). Nivel de descripción del hardware en el que se especifica el comportamiento entre registros y la lógica que los conecta. \\
+RV32I & Conjunto base de instrucciones enteras de RISC-V para direcciones de 32~bits. \\
+RV32IM & Conjunto RV32I junto con la extensión~M de multiplicación y división de enteros. \\
+SDC & Restricciones de diseño (\textit{Synopsys Design Constraints}). Archivo que declara las restricciones de temporización de la síntesis. \\
+SoC & Sistema en chip (\textit{System on Chip}). Circuito que integra procesador, memorias y periféricos en un mismo dispositivo. \\
+VGA & Arreglo gráfico de video (\textit{Video Graphics Array}). Estándar de salida de video utilizado por la tarjeta DE1-SoC. \\
+XFAIL & Fallo esperado (\textit{expected failure}). Resultado de una prueba que falla de manera prevista porque documenta una limitación conocida del diseño. \\
+\end{longtable}
+
+\section*{Términos}
+\addcontentsline{toc}{section}{Términos}
+
+\begin{longtable}{@{}p{3.5cm}p{11.5cm}@{}}
+\toprule
+\textbf{Término} & \textbf{Definición} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Término} & \textbf{Definición} \\
+\midrule
+\endhead
+\midrule
+\endfoot
+\bottomrule
+\endlastfoot
+
+Burbuja (\textit{bubble}) & Instrucción nula que se inserta en una etapa para retrasar el avance de las instrucciones posteriores sin producir efectos sobre el estado arquitectónico. En la implementación se codifica con una instrucción canónica, de modo que pueda reconocerse como tal. \\
+Camino crítico & Ruta combinacional de mayor retardo entre dos elementos secuenciales del diseño. Su duración fija el período mínimo de reloj y, con ello, la frecuencia máxima alcanzable. \\
+CPI efectivo & Cociente entre el número total de ciclos y el número de instrucciones retiradas. Se distingue del CPI nominal porque incluye las detenciones, las burbujas y la latencia de las operaciones de varios ciclos. \\
+Derivación (\textit{forwarding}) & Entrega del resultado de una instrucción a otra instrucción anterior en el programa, sin esperar a que ese resultado se escriba en el banco de registros. El capítulo de implementación también la denomina reenvío de datos. \\
+Detención (\textit{stall}) & Suspensión del avance del contador de programa y de una o más etapas, mientras se resuelve una dependencia o se completa una operación. \\
+Instrucción retirada & Instrucción que ha completado su ejecución y cuyos efectos se reflejan en el estado arquitectónico. Las burbujas y las instrucciones descartadas no se contabilizan. \\
+Latencia & Número de ciclos transcurridos entre el inicio de una operación y la disponibilidad de su resultado. Es independiente del retardo combinacional, que determina el período de reloj: una división puede tener una latencia de decenas de ciclos sin alargar el camino crítico. \\
+Riesgo (\textit{hazard}) & Situación que impide que la instrucción siguiente se ejecute en el ciclo previsto, porque depende de un dato aún no disponible, de un recurso ocupado o de una decisión de flujo pendiente. \\
+\texttt{tohost} & Símbolo de la convención de \texttt{riscv-tests} mediante el cual el programa escribe un valor en una dirección acordada para indicar la finalización y el resultado de la prueba. \\
+Vaciado (\textit{flush}) & Descarte del contenido de uno o más registros interetapa para eliminar instrucciones que ya no deben ejecutarse, por ejemplo tras un salto tomado o una excepción. \\
+\end{longtable}
