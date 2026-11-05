@@ -2,50 +2,63 @@
 \input{../estilo_modulo}
 \begin{document}
 \begin{tikzpicture}
-% ============ marco ============
-\node[titulo] at (5.20,7.30) {Controlador de barrido VGA 1280 $\times$ 720};
-\node[nombre] at (5.20,0.55) {rtl/shared/vga\_controller\_1280x720.sv};
+% ============ frame ============
+\node[titulo] at (6.00,7.80) {Controlador de barrido VGA 1280 $\times$ 720};
+\node[nombre] at (6.00,-0.10) {rtl/shared/vga\_controller\_1280x720.sv};
 
-% ============ entradas y salidas ============
-\node[pin] (i_clk) at (-0.2,6.60) {clk};
-\node[pin] (i_rst) at (-0.2,6.15) {reset};
-\node[pinout] (o_hc) at (10.90,5.60) {hcount[10:0]};
-\node[pinout] (o_vc) at (10.90,4.55) {vcount[9:0]};
-\node[pinout] (o_on) at (10.90,3.10) {video\_on};
-\node[pinout] (o_hs) at (10.90,1.70) {hsync};
-\node[pinout] (o_vs) at (10.90,1.30) {vsync};
+% ============ inputs ============
+\node[pin] (i_clk) at (-0.2,7.10) {clk};
+\node[pin] (i_rst) at (-0.2,6.60) {reset};
 
-% ============ bloques internos ============
-\node[registro, minimum height=1.4cm, minimum width=2.4cm] (ch) at (2.00,5.60)
+% ============ outputs ============
+\node[pinout] (o_hc) at (12.20,5.80) {hcount[10:0]};
+\node[pinout] (o_vc) at (12.20,4.00) {vcount[9:0]};
+\node[pinout] (o_on) at (12.20,2.40) {video\_on};
+\node[pinout] (o_hs) at (12.20,1.40) {hsync};
+\node[pinout] (o_vs) at (12.20,0.90) {vsync};
+
+% ============ internal blocks ============
+\node[registro, minimum height=1.4cm, minimum width=2.4cm] (ch) at (2.20,5.80)
   {Contador\\horizontal\\\tiny 0 a 1649};
-\node[registro, minimum height=1.4cm, minimum width=2.4cm] (cv) at (2.00,3.50)
+\node[registro, minimum height=1.4cm, minimum width=2.4cm] (cv) at (2.20,4.00)
   {Contador\\vertical\\\tiny 0 a 749};
-\node[bloque, minimum height=2.0cm, minimum width=2.8cm] (cmp) at (6.20,3.10)
+\node[bloque, minimum height=2.2cm, minimum width=2.8cm] (cmp) at (6.60,2.40)
   {Comparadores\\de sincronismo};
-\node[bloque, minimum height=1.4cm, minimum width=2.2cm] (vis) at (9.30,3.10)
+\node[bloque, minimum height=1.4cm, minimum width=2.2cm] (vis) at (9.60,2.40)
   {Zona visible};
 
-% ============ reloj y reinicio ============
-\draw[reloj]    (0,6.60) -- (2.00,6.60) -- (2.00,6.30);
-\draw[reloj]    (0.45,6.60) -- (0.45,4.60) -- (1.55,4.60) -- (1.55,4.20);
-\draw[reloj, -] (0,6.15) -- (0.20,6.15) -- (0.20,6.60);
-\fill (0.45,6.60) circle (1pt);
-\node[nota, anchor=west] at (2.60,6.78) {reloj y reinicio};
+% ============ clock and reset ============
+\draw[reloj]    (i_clk.east) -- (2.20,7.10) -- (ch.north);
+\draw[reloj, -] (i_rst.east) -- (0.60,6.60) -- (0.60,7.10);
+\fill (0.60,7.10) circle (1pt);
+\node[nota, anchor=west] at (2.40,7.28) {reloj y reinicio};
 
-% ============ conteo ============
-\draw[bus] (ch.east) -- (10.70,5.60);
-\draw[bus] (cv.east) -- (3.50,3.50) -- (3.50,4.55) -- (10.70,4.55);
-\node[ancho] at (9.10,5.82) {11};
-\node[ancho] at (9.10,4.77) {10};
+% Secondary clock distribution branch
+\draw[reloj] (0.60,7.10) -- (0.60,4.00) -- (cv.west);
 
-% ============ comparación y sincronismo ============
-\draw[bus] (ch.south) -- (2.00,4.60) -- (4.35,4.60) -- (4.35,3.80) -- (cmp.west |- 0,3.80);
-\draw[bus] (cv.south) -- (2.00,2.20) -- (4.35,2.20) -- (cmp.west |- 0,2.20);
-\draw[senal] (cmp.east |- 0,3.10) -- (vis.west |- 0,3.10);
-\draw[senal] (cmp.east |- 0,2.60) -- (7.90,2.60) -- (7.90,1.70) -- (10.70,1.70);
-\draw[senal] (cmp.east |- 0,2.30) -- (7.70,2.30) -- (7.70,1.30) -- (10.70,1.30);
-\draw[senal] (vis.east) -- (10.70,3.10);
+% ============ main counter buses ============
+\draw[bus] (ch.east) -- node[ancho, pos=0.82, above] {11} (o_hc.west);
+\draw[bus] (cv.east) -- node[ancho, pos=0.82, above] {10} (o_vc.west);
 
+% ============ connections to comparators ============
+% Horizontal count tap with arc jump over vertical count bus
+\fill (4.20,5.80) circle (1.5pt);
+\draw[bus] (4.20,5.80) 
+  -- (4.20,4.15) arc (90:-90:0.15)
+  -- (4.20,2.80) -- (cmp.west |- 0,2.80);
+
+% Vertical count tap
+\fill (4.70,4.00) circle (1.5pt);
+\draw[bus] (4.70,4.00) -- (4.70,2.00) -- (cmp.west |- 0,2.00);
+
+% ============ sync outputs and visible area ============
+\draw[senal] (cmp.east |- 0,2.40) -- (vis.west);
+\draw[senal] (vis.east) -- (o_on.west);
+
+\draw[senal] (cmp.east |- 0,1.60) -- (8.30,1.60) -- (8.30,1.40) -- (o_hs.west);
+\draw[senal] (cmp.east |- 0,1.35) -- (8.00,1.35) -- (8.00,0.90) -- (o_vs.west);
+
+% ============ bounding box ============
 \node[marco, fit={(current bounding box)}, inner sep=9pt] {};
 \end{tikzpicture}
 \end{document}

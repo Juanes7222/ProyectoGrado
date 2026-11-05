@@ -6,129 +6,162 @@
 \begin{tikzpicture}[
   font=\footnotesize,
   blk/.style={draw, fill=blue!6, align=center, inner sep=3pt},
+  state/.style={blk, fill=orange!25},
   mem/.style={blk, fill=green!12},
   bus/.style={-{Latex[length=2mm]}, semithick},
   ctl/.style={-{Latex[length=1.5mm]}, dashed, semithick},
   lbl/.style={font=\scriptsize, inner sep=1pt, fill=white},
+  sig/.style={lbl, font=\ttfamily\scriptsize},
   w/.style={font=\tiny, inner sep=0.5pt, fill=white},
   mux/.pic={\draw[fill=white] (-0.34,0.40) -- (0.34,0.21) -- (0.34,-0.21) -- (-0.34,-0.40) -- cycle;},
   mux3/.pic={\draw[fill=white] (-0.34,0.62) -- (0.34,0.32) -- (0.34,-0.32) -- (-0.34,-0.62) -- cycle;},
-  alu/.pic={\draw[fill=blue!10] (-0.55,0.62) -- (0.55,0.62) -- (0.55,-0.10)
+  alu/.pic={\draw[fill=blue!6] (-0.55,0.62) -- (0.55,0.62) -- (0.55,-0.10)
             -- (0,-0.62) -- (-0.55,-0.10) -- cycle;
             \node[font=\scriptsize] at (0,0.18) {ALU};}
 ]
 
-% ===== Bloques =====
-\node[blk, minimum width=1.0cm, minimum height=1.1cm] (pc) at (1.2,8.6) {PC};
+% ===== Blocks =====
+\node[state, minimum width=1.0cm, minimum height=1.1cm] (pc) at (1.2,8.6) {PC};
 \node[mem, minimum width=1.8cm, minimum height=1.6cm] (imem) at (4.3,8.6) {Memoria de\\instrucciones};
-\node[blk, minimum width=17.2cm, minimum height=0.8cm] (cu) at (9.5,12.9) {Unidad de control};
-\node[blk, minimum width=2.0cm, minimum height=1.7cm] (rf) at (7.6,9.45) {Banco de\\registros};
-\node[blk, minimum width=1.7cm, minimum height=0.7cm] (ext) at (7.6,3.4) {Extensión\\de signo};
+\node[blk, minimum width=19.5cm, minimum height=0.8cm] (cu) at (10.65,12.9) {Unidad de control};
+\node[state, minimum width=2.0cm, minimum height=1.7cm] (rf) at (7.6,9.45) {Banco de\\registros};
+\node[blk, minimum width=2.0cm, minimum height=0.7cm] (immgen) at (7.6,3.4) {Generador de\\inmediatos};
 \node[mem, minimum width=1.8cm, minimum height=1.6cm] (dmem) at (14.6,8.6) {Memoria de\\datos};
+\node[blk, minimum width=1.9cm, minimum height=0.9cm] (loadalign) at (16.9,8.9) {Alineación\\y extensión};
 \node[blk, minimum width=2.0cm, minimum height=0.8cm] (br) at (7.6,6.0) {Unidad de\\saltos};
 
-% ===== Multiplexores y ALU =====
-\pic at (9.9,10.9)  {mux3};   % operando A de la ALU: 0 / PC / rs1
-\pic at (10.4,8.3)  {mux};    % operando B de la ALU: inm / rs2
-\pic at (17.3,10.0) {mux3};   % resultado a escribir en el banco de registros
-\pic[rotate=90] at (1.2,6.6) {mux};   % seleccion del siguiente PC
+% ===== Multiplexers and ALU =====
+\pic at (9.9,10.9)  {mux3};   % ALU operand A: 0 / PC / RD1
+\pic at (10.4,8.3)  {mux};    % ALU operand B: inm / RD2
+\pic at (19.5,10.0) {mux3};   % register write data: ALU / memory / PC+4
+\pic[rotate=90] at (1.2,6.6) {mux};   % next PC select
 \pic at (12.4,9.6) {alu};
 
-% ===== Senales de control (debajo del camino de datos) =====
+% ===== Control signals =====
 \draw[ctl] (6.95,12.5) -- (6.95,10.35);
-\node[lbl] at (7.05,10.62) [anchor=west] {RegWrite};
-% ImmSrc se corta donde cruza PCSrc, para que el cruce no parezca conexion
+\node[sig, anchor=west] at (7.05,10.62) {reg\_write};
+% imm_src is cut where it crosses pc_src so the crossing does not read as a connection
 \draw[ctl,-] (5.9,12.5) -- (5.9,6.75);
 \draw[ctl] (5.9,6.45) -- (5.9,3.95) -- (7.6,3.95) -- (7.6,3.79);
-\node[lbl] at (6.35,4.18) {ImmSrc};
+\node[sig] at (6.55,4.18) {imm\_src};
 \draw[ctl] (9.9,12.5) -- (9.9,11.56);
-\node[lbl] at (9.8,11.98) [anchor=east] {ALUASrc};
+\node[sig, anchor=east] at (9.8,11.98) {alua\_src};
 \draw[ctl] (10.4,12.5) -- (10.4,8.72);
-\node[lbl] at (10.3,9.6) [anchor=east] {ALUSrc};
+\node[sig, anchor=east] at (10.3,9.6) {alub\_src};
 \draw[ctl] (12.4,12.5) -- (12.4,10.26);
-\node[lbl] at (12.6,10.5) [anchor=west] {ALUOp};
-\draw[ctl] (15.0,12.5) -- (15.0,9.44);
-\node[lbl] at (14.85,9.68) [anchor=east] {MemWrite};
-\draw[ctl] (17.3,12.5) -- (17.3,10.66);
-\node[lbl] at (17.14,11.2) [anchor=east] {ResultSrc};
-% BrOp baja por la izquierda del banco de registros y entra por arriba de la
-% unidad de saltos, sin cruzar PCSrc (que va a y=6.6)
+\node[sig, anchor=west] at (12.6,10.5) {alu\_op};
+\draw[ctl] (14.3,12.5) -- (14.3,9.44);
+\node[sig, anchor=east] at (14.18,11.0) {mem\_write};
+\draw[ctl] (16.9,12.5) -- (16.9,9.4);
+\draw[ctl] (16.9,11.3) -- (15.0,11.3) -- (15.0,9.44);
+\node[sig, anchor=west] at (17.02,12.05) {dm\_ctrl};
+\draw[ctl] (19.5,12.5) -- (19.5,10.66);
+\node[sig, anchor=east] at (19.34,11.2) {result\_src};
+% br_op enters the branch unit from above, without crossing pc_src (y=6.6)
 \draw[ctl] (6.45,12.5) -- (6.45,7.6) -- (6.85,7.6) -- (6.85,6.4);
-\node[lbl] at (6.35,7.75) [anchor=east] {BrOp};
+\node[sig, anchor=west] at (6.52,8.3) {br\_op};
 
-% ===== Camino de datos =====
+% ===== Datapath =====
 \draw[bus] (pc.east) -- (3.4,8.6) node[lbl, pos=0.42, above] {PC};
 \node[w] at (2.5,8.45) {32};
 
 \draw[bus] (5.2,9.0) -- (6.6,9.0);
-\node[w] at (5.5,8.82) {32};
+\node[lbl] at (5.55,9.17) {instr};
+\node[w] at (6.3,8.82) {32};
 
-\draw[bus] (4.3,9.4) -- (4.3,12.5);          % instruccion a la unidad de control
-\draw[bus] (5.35,9.0) -- (5.35,3.4) -- (6.75,3.4);   % instruccion a la extension de signo
+\draw[bus] (4.3,9.4) -- (4.3,12.5);
+\node[lbl, align=left, anchor=west] at (4.42,11.5) {opcode\\funct3\\funct7};
+\draw[bus] (5.35,9.0) -- (5.35,3.4) -- (6.6,3.4);
+\node[lbl, rotate=90] at (5.35,5.0) {instr[31:7]};
 
-% --- operando A de la ALU: 0 / PC / rs1 ---
+% --- ALU operand A: 0 / PC / RD1 ---
 \draw[bus] (9.0,11.24) -- (9.56,11.24) node[lbl, pos=0.45, above] {0};
 \draw[bus] (1.2,10.9) -- (9.56,10.9);
 \node[lbl] at (7.55,11.06) {PC};
 \draw[bus] (8.6,10.2) -- (9.1,10.2) -- (9.1,10.56) -- (9.56,10.56)
-  node[lbl, pos=0.55, above] {rs1};
+  node[lbl, pos=0.55, above] {RD1};
 
-% --- operando B de la ALU: inm / rs2 ---
+% --- ALU operand B: inm / RD2 ---
 \draw[bus] (8.6,9.4) -- (8.9,9.4) -- (8.9,8.5) -- (10.06,8.5);
-\node[lbl] at (9.5,8.63) {rs2};
-\draw[bus] (8.45,3.4) -- (8.85,3.4) -- (8.85,8.1) -- (10.06,8.1);
-\node[lbl] at (9.45,7.97) {inm};
+\node[lbl] at (9.6,8.63) {RD2};
+\draw[bus] (8.6,3.4) -- (8.85,3.4) -- (8.85,8.1) -- (10.06,8.1);
+\node[lbl] at (9.65,7.97) {inm};
+
+% --- store data: RD2 to the data memory, hopping over inm and the ALU result ---
+\draw[bus] (9.15,8.5) -- (9.15,8.22) arc[start angle=90, end angle=-90, radius=0.12]
+  -- (9.15,7.4) -- (13.03,7.4) arc[start angle=180, end angle=0, radius=0.12]
+  -- (14.6,7.4) -- (14.6,7.8);
 
 % --- ALU ---
 \draw[bus] (10.24,10.9) -- (10.7,10.9) -- (10.7,10.05) -- (11.85,10.05);
 \draw[bus] (10.74,8.3) -- (11.0,8.3) -- (11.0,9.55) -- (11.85,9.55);
 
-\draw[bus] (12.95,9.86) -- (13.15,9.86) -- (13.15,10.34) -- (16.96,10.34);
-\draw[bus] (13.15,9.86) -- (13.15,9.1) -- (13.7,9.1);
+% single ALU result wire feeding memory address, result mux and next-PC mux
+\draw[bus] (12.95,9.86) -- (13.15,9.86) -- (13.15,10.34) -- (19.16,10.34);
+\draw[bus] (13.15,9.86) -- (13.15,2.8) -- (2.2,2.8) -- (2.2,6.26) -- (1.6,6.26);
+\draw[bus] (13.15,9.1) -- (13.7,9.1);
 \node[lbl] at (13.45,8.9) {dir.};
+\node[lbl] at (5.2,2.99) {destino de salto};
+\node[w, anchor=east] at (13.1,5.0) {32};
 
-% --- memoria de datos y seleccion del resultado ---
-\draw[bus] (15.5,8.9) -- (16.0,8.9) -- (16.0,10.0) -- (16.96,10.0);
+% --- data memory, load alignment and result select ---
+\draw[bus] (15.5,8.9) -- (15.95,8.9);
+\draw[bus] (17.85,8.9) -- (18.25,8.9) -- (18.25,10.0) -- (19.16,10.0);
 
-\draw[bus] (17.64,10.0) -- (18.0,10.0) -- (18.0,11.75) -- (8.2,11.75) -- (8.2,10.3);
-\node[lbl] at (15.95,11.95) {resultado (WB)};
-\node[w] at (17.82,11.3) {32};
+\draw[bus] (19.84,10.0) -- (20.2,10.0) -- (20.2,11.75) -- (8.4,11.75) -- (8.4,10.3);
+\node[lbl] at (11.3,11.95) {dato de rd};
+\node[w] at (20.02,11.3) {32};
 
-% --- siguiente PC: PC+4 y destino de salto ---
-\node[circle, draw, minimum size=0.5cm, font=\scriptsize] (pc4) at (1.2,11.4) {+};
+% --- next PC: PC+4 and branch target ---
+\node[circle, draw, fill=blue!6, minimum size=0.5cm, font=\scriptsize] (pc4) at (1.2,11.4) {+};
 \draw[bus] (1.2,9.15) -- (1.2,11.15);
 \draw[bus] (0.55,11.4) -- (0.95,11.4);
 \node[lbl] at (0.72,11.2) {4};
 
-\draw[bus] (1.2,11.65) -- (1.2,11.9) -- (0.3,11.9) -- (0.3,2.0) -- (16.6,2.0) -- (16.6,9.66) -- (16.96,9.66);
+\draw[bus] (1.2,11.65) -- (1.2,11.9) -- (0.3,11.9) -- (0.3,2.0) -- (18.75,2.0) -- (18.75,9.66) -- (19.16,9.66);
 \draw[bus] (0.3,6.26) -- (0.8,6.26);
-
-\draw[bus] (12.4,8.98) -- (12.4,2.8) -- (2.2,2.8) -- (2.2,6.26) -- (1.6,6.26);
-\node[lbl] at (5.2,2.99) {destino de salto};
-\node[w] at (12.25,5.0) [anchor=east] {32};
+\node[lbl] at (0.75,12.1) {PC+4};
+\node[lbl] at (11.5,2.0) {PC+4};
 
 \node[w] at (9.0,1.82) {32};
 
 \draw[bus] (1.2,6.94) -- (1.2,8.05);
 
-% --- condicion de salto: selecciona el multiplexor del PC ---
-\draw[ctl] (6.75,6.2) -- (6.2,6.2) -- (6.2,6.6) -- (1.51,6.6);
-\node[lbl] at (3.9,6.78) {PCSrc};
+% --- branch condition: selects the next-PC multiplexer ---
+\draw[ctl] (6.6,6.2) -- (6.2,6.2) -- (6.2,6.6) -- (1.51,6.6);
+\node[sig] at (3.9,6.78) {pc\_src};
 
-% --- operandos para la unidad de saltos (ADR 007) ---
-\draw[bus] (7.2,8.6) -- (7.2,6.4);
+% --- branch unit operands (ADR 007) ---
+\draw[bus] (7.35,8.6) -- (7.35,6.4);
 \draw[bus] (8.2,8.6) -- (8.2,6.4);
+\node[lbl] at (7.35,7.3) {RD1};
+\node[lbl] at (8.2,7.3) {RD2};
 
-% ===== Marcas de ancho =====
+% ===== Width marks =====
 \node[w] at (8.85,10.05) {32};
-\node[w] at (8.65,3.56) {32};
+\node[w] at (8.72,3.56) {32};
 \node[w] at (2.35,10.72) {32};
 
-% ===== Puntos de bifurcacion =====
+% ===== Junction dots =====
 \fill (1.2,10.9) circle (1.1pt);
 \fill (0.3,6.26) circle (1.1pt);
 \fill (5.35,9.0) circle (1.1pt);
 \fill (13.15,9.86) circle (1.1pt);
+\fill (13.15,9.1) circle (1.1pt);
+\fill (9.15,8.5) circle (1.1pt);
+\fill (16.9,11.3) circle (1.1pt);
+
+% ===== Legend =====
+\draw[bus] (3.0,0.7) -- (3.9,0.7);
+\node[lbl, anchor=west, fill=none] at (4.0,0.7) {datos};
+\draw[ctl] (5.4,0.7) -- (6.3,0.7);
+\node[lbl, anchor=west, fill=none] at (6.4,0.7) {control};
+\node[blk, minimum width=0.6cm, minimum height=0.4cm] at (8.4,0.7) {};
+\node[lbl, anchor=west, fill=none] at (8.8,0.7) {lógica combinacional};
+\node[state, minimum width=0.6cm, minimum height=0.4cm] at (12.0,0.7) {};
+\node[lbl, anchor=west, fill=none] at (12.4,0.7) {registros};
+\node[mem, minimum width=0.6cm, minimum height=0.4cm] at (14.4,0.7) {};
+\node[lbl, anchor=west, fill=none] at (14.8,0.7) {memorias};
 
 \end{tikzpicture}
 \end{document}
