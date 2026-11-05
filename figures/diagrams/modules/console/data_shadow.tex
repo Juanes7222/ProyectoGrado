@@ -1,0 +1,48 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../module_style}
+\begin{document}
+\begin{tikzpicture}
+% ============ frame ============
+\node[titulo] at (6.80,7.00) {Copia espejo de la memoria de datos};
+\node[nombre] at (6.80,-0.10) {rtl/shared/vga\_mem\_shadow.sv};
+
+% ============ inputs ============
+\node[pin] (i_wclk) at (-0.2,6.20) {wr\_clk};
+\node[pin] (i_en)   at (-0.2,5.50) {wr\_en};
+\node[pin] (i_addr) at (-0.2,4.90) {wr\_addr[31:0]};
+\node[pin] (i_data) at (-0.2,4.30) {wr\_data[31:0]};
+\node[pin] (i_be)   at (-0.2,3.70) {wr\_be[3:0]};
+\node[pin] (i_radr) at (-0.2,2.00) {rd\_addr[31:0]};
+\node[pin] (i_rclk) at (-0.2,1.00) {rd\_clk};
+
+% ============ outputs ============
+\node[pinout] (o_dat) at (13.80,2.40) {rd\_data[31:0]};
+
+% ============ internal blocks ============
+\node[registro, minimum height=2.2cm, minimum width=2.6cm, align=center] (wr) at (2.40,4.60)
+  {Escritura\\\tiny reloj del procesador};
+\node[memoria, minimum height=2.2cm, minimum width=3.0cm, align=center] (mem) at (6.60,4.60)
+  {\textbf{Cuatro carriles}\\\textbf{de un byte}\\\tiny byte 0 a byte 3};
+\node[registro, minimum height=1.6cm, minimum width=2.6cm, align=center] (rd) at (10.40,2.40)
+  {Lectura\\\tiny reloj de píxel};
+
+% ============ write path ============
+\draw[reloj] (i_wclk.east) -- (2.40,6.20) -- (wr.north);
+\draw[senal] (i_en.east)   -- (wr.west |- i_en.east);
+\draw[bus]   (i_addr.east) -- (wr.west |- i_addr.east);
+\draw[bus]   (i_data.east) -- (wr.west |- i_data.east);
+\draw[senal] (i_be.east)   -- (wr.west |- i_be.east);
+
+\draw[bus]   (wr.east) -- node[ancho, pos=0.5, above] {32} (mem.west |- wr.east);
+
+% ============ read path ============
+\draw[bus] (mem.south) -- (6.60,2.80) -- node[ancho, pos=0.5, above] {32} (rd.west |- 0,2.80);
+\draw[bus] (i_radr.east) -- (rd.west |- i_radr.east);
+\draw[reloj] (i_rclk.east) -- (10.40,1.00) -- (rd.south);
+
+\draw[bus] (rd.east) -- node[ancho, pos=0.5, above] {32} (o_dat.west);
+
+% ============ bounding box ============
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}

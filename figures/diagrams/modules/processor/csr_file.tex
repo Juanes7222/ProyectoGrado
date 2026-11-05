@@ -1,0 +1,73 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../module_style}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (5.0,7.20) {Archivo de registros de control y estado (CSR)};
+\node[nombre] at (5.0,-0.20) {rtl/shared/csr\_file.sv};
+
+% ============ entradas ============
+\node[pin] (i_clk)   at (-0.2,6.60) {clk};
+\node[pin] (i_rst)   at (-0.2,6.10) {rst\_n};
+\node[pin] (i_addr)  at (-0.2,5.25) {csr\_addr[11:0]};
+\node[pin] (i_wdata) at (-0.2,4.60) {csr\_wdata[31:0]};
+\node[pin] (i_wr)    at (-0.2,4.00) {csr\_wr};
+\node[pin] (i_op)    at (-0.2,3.45) {csr\_op[1:0]};
+\node[pin] (i_trap)  at (-0.2,2.30) {trap\_entry};
+\node[pin] (i_pc4)   at (-0.2,1.70) {trap\_pc4[31:0]};
+\node[pin] (i_mret)  at (-0.2,0.60) {mret\_exec};
+
+% ============ salidas ============
+\node[pinout] (o_rdata) at (10.2,5.25) {csr\_rdata[31:0]};
+\node[pinout] (o_tgt)   at (10.2,2.20) {trap\_target[31:0]};
+\node[pinout] (o_mepc)  at (10.2,0.80) {mepc\_value[31:0]};
+
+% ============ bloques internos ============
+\node[memoria, minimum height=3.2cm, text width=2.8cm, align=center] (regs) at (5.0,4.20)
+  {\textbf{Registros CSR}\\\tiny mstatus, mtvec\\\tiny mepc, mcause\\
+   \tiny mtval, mscratch\\\tiny misa, mcounteren};
+\node[control, minimum height=1.5cm, text width=2.0cm, align=center] (nuevo) at (1.9,4.00)
+  {Valor a\\escribir\\\tiny CSRRW, CSRRS,\\\tiny CSRRC};
+\node[bloque, minimum height=1.2cm, text width=2.0cm, align=center] (lect) at (8.1,5.25)
+  {Selección\\de lectura};
+\node[control, minimum height=1.2cm, text width=2.0cm, align=center] (excep) at (1.9,2.00)
+  {Entrada de\\excepción\\\tiny mepc y mcause};
+\node[bloque, minimum height=1.2cm, text width=2.0cm, align=center] (vector) at (8.1,2.20)
+  {Vector de\\excepción\\\tiny mtvec, modo directo};
+\node[control, minimum height=1.2cm, text width=2.0cm, align=center] (ret) at (8.1,0.80)
+  {Retorno\\de MRET};
+
+% ============ reloj y reinicio (caída superior limpia) ============
+\draw[reloj] (i_clk.east) -- (5.8,6.60) -- (regs.north -| {5.8,0});
+\draw[reloj] (i_rst.east) -- (5.1,6.10) -- (regs.north -| {5.1,0});
+\node[nota, anchor=west] at (1.8,6.75) {reloj y reinicio};
+
+% ============ escritura de CSR ============
+\draw[bus]   (i_wdata.east) -- (nuevo.west |- i_wdata.east);
+\draw[senal] (i_wr.east)    -- (nuevo.west |- i_wr.east);
+\draw[senal] (i_op.east)    -- (nuevo.west |- i_op.east);
+\draw[bus]   (nuevo.east)   -- node[ancho, pos=0.5, above] {32} (regs.west |- nuevo.east);
+
+% ============ dirección y lectura de CSR ============
+\draw[senal] (i_addr.east) -- (regs.west |- i_addr.east);
+\draw[bus]   (regs.east |- lect.west) -- node[ancho, pos=0.5, above] {32} (lect.west);
+\draw[bus]   (lect.east) -- node[ancho, pos=0.5, above] {32} (o_rdata.west);
+
+% ============ excepción ============
+\draw[senal] (i_trap.east) -- (excep.west |- i_trap.east);
+\draw[bus]   (i_pc4.east)  -- (excep.west |- i_pc4.east);
+\draw[senal] (excep.east)  -- (3.3,2.00) -- (3.3,3.10) -- (regs.west |- {0,3.10});
+
+% ============ vector de excepción y retorno MRET ============
+\draw[bus]   (regs.east |- vector.west) -- (vector.west);
+\draw[bus]   (vector.east) -- (o_tgt.west);
+
+% Canal vertical en x=6.55 entre los bloques para bajar hacia MRET sin cruces
+\draw[bus]   (regs.east |- {0,2.90}) -- (6.55,2.90) -- (6.55,1.10) -- (ret.west |- {0,1.10});
+\draw[senal] (i_mret.east) -- (ret.west |- i_mret.east);
+\draw[bus]   (ret.east) -- (o_mepc.west);
+
+% ============ marco ============
+\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\end{tikzpicture}
+\end{document}

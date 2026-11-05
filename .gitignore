@@ -24,7 +24,7 @@ prueba_ajuste*
 pdf.txt
 # Keep diagram PDFs/sources tracked; ignore compiled LaTeX outputs inside figures
 figures/diagrams/out_dir/
-figures/diagrams/modulos/*/out_dir/
+figures/diagrams/modules/*/out_dir/
 !*.pdf
 
 # Archivos de Quartus

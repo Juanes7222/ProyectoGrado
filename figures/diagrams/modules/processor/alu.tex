@@ -1,0 +1,104 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{../module_style}
+\begin{document}
+\begin{tikzpicture}
+
+% ============ bloques internos ============
+% Decodificador
+\node[control, minimum height=1.2cm, minimum width=2.0cm] (dec) at (2.2,3.2)
+  {Decodificador\\de operación};
+
+% Operaciones combinacionales
+\node[bloque, minimum height=2.2cm, text width=4.2cm, align=center] (comb) at (6.3,5.5)
+  {\textbf{Operaciones combinacionales}\\
+   suma, resta, lógica,\\
+   desplazamientos, comparaciones\\
+   y multiplicación};
+
+% Divisor secuencial
+\node[bloque, minimum height=2.2cm, text width=4.2cm, align=center,
+      fill=orange!12] (div) at (6.3,1.8)
+  {\textbf{Divisor secuencial}};
+
+% Multiplexor
+\node[bloque, minimum height=1.4cm, minimum width=1.6cm] (mux) at (10.1,5.5)
+  {Selección\\del\\resultado};
+
+% ============ entradas ============
+\node[pin] (i_clk)  at (0,7.8) {clk};
+\node[pin] (i_rst)  at (0,7.2) {rst\_n};
+\node[pin] (i_hold) at (0,6.5) {hold};
+\node[pin] (i_a)    at (0,5.8) {a[31:0]};
+\node[pin] (i_b)    at (0,5.2) {b[31:0]};
+\node[pin] (i_op)   at (0,3.2) {alu\_op[4:0]};
+
+% ============ salidas ============
+\node[pinout] (o_res)  at (12.2,5.5) {alu\_res[31:0]};
+\node[pinout] (o_busy) at (12.2,2.1) {div\_busy};
+\node[pinout] (o_done) at (12.2,1.4) {div\_done};
+
+% ============ Reloj y Reinicio ============
+% Entrada superior al bloque combinacional
+\draw[reloj] (i_clk) -- (5.0,7.8) -- (5.0,6.6);
+\draw[reloj] (i_rst) -- (5.4,7.2) -- (5.4,6.6);
+
+% Ramificación vertical hacia el divisor
+\fill (3.5,7.8) circle (1.5pt);
+\draw[reloj] (3.5,7.8) -- (3.5,2.5) -- (div.west |- 0,2.5);
+
+\fill (3.65,7.2) circle (1.5pt);
+\draw[reloj] (3.65,7.2) -- (3.65,2.2) -- (div.west |- 0,2.2);
+
+\node[nota, anchor=west] at (1.5,7.5) {reloj y reinicio};
+
+% ============ Hold ============
+\draw[senal] (i_hold) -- (comb.west |- i_hold);
+
+% ============ Datos (a y b) ============
+\draw[bus] (i_a) -- (comb.west |- i_a);
+\draw[bus] (i_b) -- (comb.west |- i_b);
+\node[ancho] at (3.1,6.0) {32};
+
+% Ramificación hacia el divisor
+\fill (3.8,5.8) circle (2pt);
+\draw[bus] (3.8,5.8) -- (3.8,1.7) -- (div.west |- 0,1.7);
+
+\fill (3.95,5.2) circle (2pt);
+\draw[bus] (3.95,5.2) -- (3.95,1.2) -- (div.west |- 0,1.2);
+
+% ============ Operación ============
+\draw[senal] (i_op) -- (dec.west);
+
+% Decodificador -> Combinacional
+\draw[senal] (dec.north) -- (2.2,4.6) -- (comb.west |- 0,4.6);
+
+% Decodificador -> Divisor
+\draw[senal] (dec.south) -- (2.2,0.8) -- (div.west |- 0,0.8);
+
+% Decodificador -> Multiplexor
+\draw[senal] (dec.east) -- (3.3,3.2) -- (3.3,3.7) 
+             -- (9.7,3.7) -- (9.7,4.8);
+
+% ============ Resultados ============
+% Combinacional -> Multiplexor
+\draw[bus] (comb.east) -- (mux.west);
+
+% Divisor -> Multiplexor
+\draw[bus] (div.east) -- (9.5,1.8) -- (9.5,4.8);
+
+% Multiplexor -> Salida
+\draw[bus] (mux.east) -- (o_res.west);
+\node[ancho] at (11.4,5.7) {32};
+
+% ============ Estado del divisor ============
+\draw[senal] (div.east |- o_busy) -- (o_busy.west);
+\draw[senal] (div.east |- o_done) -- (o_done.west);
+\node[nota, anchor=west] at (8.8,0.8) {estado del divisor};
+
+% ============ Marco ============
+\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\node[titulo] at (6.3,8.4) {Unidad aritmético-lógica};
+\node[nombre] at (6.3,-0.6) {rtl/shared/alu\_rv32im.sv};
+
+\end{tikzpicture}
+\end{document}

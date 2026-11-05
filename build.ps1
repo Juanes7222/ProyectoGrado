@@ -2,8 +2,8 @@
 # documento. Los diagramas son documentos standalone: cada .tex produce su
 # PDF y el capítulo lo incluye con \includegraphics.
 #
-# La búsqueda es recursiva, de modo que figures/diagrams/modulos/ puede
-# organizarse en subcarpetas (procesador, monociclo, segmentado, consola)
+# La búsqueda es recursiva, de modo que figures/diagrams/modules/ puede
+# organizarse en subcarpetas (processor, single_cycle, pipeline, console)
 # sin tocar este script. Los auxiliares de cada diagrama van a
 # out_dir/diagrams/ conservando la misma estructura de carpetas.
 #
@@ -16,7 +16,7 @@ $diagramsDir = Join-Path $root 'figures\diagrams'
 
 foreach ($tex in Get-ChildItem $diagramsDir -Recurse -Filter '*.tex') {
     # Skip style files
-    if ($tex.Name -like 'estilo_*') { continue }
+    if ($tex.Name -like 'module_style*') { continue }
 
     $pdf = [IO.Path]::ChangeExtension($tex.FullName, 'pdf')
     if ((Test-Path $pdf) -and (Get-Item $pdf).LastWriteTime -gt $tex.LastWriteTime) {

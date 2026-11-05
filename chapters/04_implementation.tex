@@ -46,14 +46,14 @@ implementaciones (\cref{sec:organizacion_rtl}).
 
 \begin{figure}[H]
   \centering
-  \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/bloques_monociclo.pdf}}
+  \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/single_cycle_blocks.pdf}}
   \caption{Organización del camino de datos de la microarquitectura monociclo. Se muestran los módulos funcionales, las memorias de instrucciones y de datos implementadas en bloques M10K y la unidad de control. Cada instrucción recorre el camino de datos completo durante un único ciclo de reloj. Los multiplexores se representan mediante trapecios y la unidad aritmético-lógica mediante un bloque en forma de V. Las cifras sobre los canales indican el ancho de los buses en bits.}
   \label{fig:bloques_monociclo}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/bloques_pipeline.pdf}}
+  \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/pipeline_blocks.pdf}}
   \caption{Organización del camino de datos de la microarquitectura segmentada en cinco etapas. Los cuatro registros interetapa separan las etapas IF, ID, EX, MEM y WB. Se muestran la lógica de redirección del PC, las unidades de detección de riesgos y reenvío de datos, y los multiplexores de selección de operandos y resultados. La lógica de control permite resolver las ramificaciones tomadas en EX y las excepciones o instrucciones \texttt{mret} en WB, con prioridad para estas últimas. También se representa el bloqueo de la tubería durante las divisiones multiciclo y se resume, para cada registro interetapa, qué señales lo vacían y lo detienen.}
   \label{fig:bloques_pipeline}
 \end{figure}
@@ -73,7 +73,7 @@ El módulo \texttt{alu\_rv32im} reúne las operaciones aritméticas y lógicas u
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/alu.pdf}
+  \includegraphics{figures/diagrams/modules/processor/alu.pdf}
   \caption{Diagrama de bloques de la unidad aritmético-lógica. Las operaciones del conjunto base y las cuatro variantes de multiplicación se resuelven de forma combinacional, mientras que las operaciones de división y resto se ejecutan en el divisor secuencial. Las señales \texttt{div\_busy} y \texttt{div\_done} informan al resto del procesador del estado de esa operación.}
   \label{fig:bloque_alu}
 \end{figure}
@@ -118,7 +118,7 @@ Los demás registros se implementan mediante un arreglo de flip-flops que se ini
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/banco_registros.pdf}
+  \includegraphics{figures/diagrams/modules/processor/register_file.pdf}
   \caption{Diagrama de bloques del banco de registros. Los dos puertos de lectura son combinacionales y el puerto de escritura es síncrono; la puerta de escritura impide modificar el registro \texttt{x0}.}
   \label{fig:bloque_registros}
 \end{figure}
@@ -136,7 +136,7 @@ La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos: I,
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/generador_inmediatos.pdf}
+  \includegraphics{figures/diagrams/modules/processor/imm_gen.pdf}
   \caption{Diagrama de bloques del generador de inmediatos. El módulo separa los campos de la instrucción, elige el formato indicado por \texttt{imm\_src} y extiende el signo hasta completar los \SI{32}{\bit}.}
   \label{fig:bloque_inmediatos}
 \end{figure}
@@ -183,7 +183,7 @@ La entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto mediante 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/unidad_saltos.pdf}
+  \includegraphics{figures/diagrams/modules/processor/branch_unit.pdf}
   \caption{Diagrama de bloques de la unidad de saltos. El campo \texttt{br\_op[4:3]} identifica el tipo de salto y el campo \texttt{br\_op[2:0]} la condición que debe evaluar el comparador.}
   \label{fig:bloque_saltos}
 \end{figure}
@@ -258,14 +258,14 @@ detenciones y los cambios en el flujo de ejecución.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/monociclo/memoria_instrucciones.pdf}
+  \includegraphics{figures/diagrams/modules/single_cycle/instruction_memory.pdf}
   \caption{Diagrama de bloques de la memoria de instrucciones monociclo. La lectura es registrada y utiliza la dirección siguiente del contador de programa. Las direcciones fuera del espacio del programa devuelven una instrucción nula.}
   \label{fig:bloque_mem_instr_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/memoria_instrucciones.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/instruction_memory.pdf}
   \caption{Diagrama de bloques de la memoria de instrucciones segmentada. La lectura síncrona permite inferir la memoria en bloques M10K y entrega la instrucción mediante un registro de salida integrado en la etapa de búsqueda (IF).}
   \label{fig:bloque_mem_instr_pipe}
 \end{figure}
@@ -316,14 +316,14 @@ línea de procesamiento y en la transferencia del resultado hacia la etapa de es
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/monociclo/memoria_datos.pdf}
+  \includegraphics{figures/diagrams/modules/single_cycle/data_memory.pdf}
   \caption{Diagrama de bloques de la memoria de datos monociclo. La escritura utiliza habilitación individual por byte, mientras que la lectura captura la dirección en el flanco de bajada para disponer del dato durante la segunda mitad del ciclo. Los cuatro arreglos de almacenamiento se implementan en bloques M10K.}
   \label{fig:bloque_mem_datos_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/memoria_datos.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/data_memory.pdf}
   \caption{Diagrama de bloques de la memoria de datos segmentada. Los cuatro arreglos de un byte de ancho permiten gestionar los accesos de distinta longitud. La lectura síncrona conserva la información de control y la posición de los bytes asociadas a cada solicitud.}
   \label{fig:bloque_mem_datos_pipe}
 \end{figure}
@@ -373,7 +373,7 @@ no se produzca un cambio en el flujo de ejecución.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/monociclo/contador_programa.pdf}
+  \includegraphics{figures/diagrams/modules/single_cycle/pc_unit.pdf}
   \caption{Diagrama de bloques del contador de programa monociclo. La selección del siguiente valor respeta el orden de prioridad excepción, retorno de excepción, salto y dirección secuencial.}
   \label{fig:bloque_pc_sc}
 \end{figure}
@@ -438,7 +438,7 @@ La unidad de control monociclo tiene un comportamiento completamente combinacion
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/monociclo/unidad_control.pdf}
+  \includegraphics{figures/diagrams/modules/single_cycle/control_unit.pdf}
   \caption{Diagrama de bloques de la unidad de control. A partir de la clase de instrucción, el módulo decodifica el camino de datos, la extensión M y las instrucciones de sistema, y produce todas las señales de control de forma combinacional. La misma lógica se utiliza en las dos microarquitecturas.}
   \label{fig:bloque_control}
 \end{figure}
@@ -679,7 +679,7 @@ a una secuencia que debe descartarse.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/registro_if_id.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/if_id_register.pdf}
   \caption{Registro interetapa IF/ID. La detención conserva el contenido y el vaciado escribe una instrucción nula.}
   \label{fig:bloque_reg_if_id}
 \end{figure}
@@ -719,7 +719,7 @@ y su corrección se documentaron en ADR-039.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/registro_id_ex.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/id_ex_register.pdf}
   \caption{Registro interetapa ID/EX. Es el registro de mayor anchura, con \SI{175}{\bit}, y el único en el que la diferencia entre detención y vaciado condiciona el avance de las instrucciones.}
   \label{fig:bloque_reg_id_ex}
 \end{figure}
@@ -743,7 +743,7 @@ afectar a la propia instrucción de salto.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/registro_ex_mem.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/ex_mem_register.pdf}
   \caption{Registro interetapa EX/MEM. Transporta el resultado de la ALU y el dato de almacenamiento hacia la etapa MEM y solo se vacía ante una excepción.}
   \label{fig:bloque_reg_ex_mem}
 \end{figure}
@@ -769,7 +769,7 @@ se contabilice más de una vez.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/registro_mem_wb.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/mem_wb_register.pdf}
   \caption{Registro interetapa MEM/WB. Es el único registro interetapa que no contempla el vaciado, porque la excepción se resuelve cuando la instrucción ya ocupa la etapa WB.}
   \label{fig:bloque_reg_mem_wb}
 \end{figure}
@@ -794,7 +794,7 @@ operaciones de división.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/deteccion_riesgos.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/hazard_detection.pdf}
   \caption{Diagrama de bloques de la unidad de detección de riesgos. El módulo compara los registros fuente de la instrucción en ID con el registro destino de las instrucciones en EX y en MEM, y añade la detención que exige el divisor.}
   \label{fig:bloque_riesgos}
 \end{figure}
@@ -925,7 +925,7 @@ registros que necesita utilizar la instrucción consumidora.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/unidad_derivacion.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/forwarding_unit.pdf}
   \caption{Diagrama de bloques de la unidad de derivación. Cada operando de la ALU se compara de forma independiente con los registros destino de las etapas MEM y WB; el camino de MEM tiene prioridad porque corresponde a la instrucción más reciente.}
   \label{fig:bloque_derivacion}
 \end{figure}
@@ -1089,7 +1089,7 @@ documentado en ADR-030.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/segmentado/unidad_pc.pdf}
+  \includegraphics{figures/diagrams/modules/pipeline/pc_unit.pdf}
   \caption{Diagrama de bloques de la unidad de PC de la arquitectura segmentada. La actualización del contador de programa combina la predicción de salto no tomado con la redirección que confirma la etapa EX.}
   \label{fig:bloque_pc_pipe}
 \end{figure}
@@ -1245,7 +1245,7 @@ lo requiere.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/archivo_csr.pdf}
+  \includegraphics{figures/diagrams/modules/processor/csr_file.pdf}
   \caption{Diagrama de bloques del archivo de registros de control y estado. El módulo concentra la lectura y la escritura de los registros CSR y genera la dirección de retorno y el vector de excepción.}
   \label{fig:bloque_csr}
 \end{figure}
@@ -1315,7 +1315,7 @@ comportamiento esperado durante la ejecución de los programas sintéticos descr
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/contadores.pdf}
+  \includegraphics{figures/diagrams/modules/processor/perf_counters.pdf}
   \caption{Diagrama de bloques de los contadores de rendimiento. El módulo acumula ciclos e instrucciones retiradas, guarda una copia congelada cuando el programa termina y no realimenta el camino de datos.}
   \label{fig:bloque_contadores}
 \end{figure}
@@ -1333,7 +1333,7 @@ La información del procesador se presenta mediante tres recursos de la tarjeta.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/procesador/displays.pdf}
+  \includegraphics{figures/diagrams/modules/processor/seven_seg.pdf}
   \caption{Diagrama de bloques del controlador de displays de siete segmentos. El módulo traduce el valor hexadecimal de la instrucción en el patrón de segmentos que presenta la tarjeta.}
   \label{fig:bloque_displays}
 \end{figure}
@@ -1346,7 +1346,7 @@ La consola utiliza una resolución de 1280 $\times$ 720 píxeles a \SI{60}{\hert
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/pll.pdf}
+  \includegraphics{figures/diagrams/modules/console/pll.pdf}
   \caption{Diagrama de bloques del generador del reloj de píxel. El PLL deriva el reloj de \SI{74.25}{\mega\hertz} que exige el modo 720p60 a partir del reloj de \SI{50}{\mega\hertz} de la tarjeta.}
   \label{fig:bloque_pll}
 \end{figure}
@@ -1355,7 +1355,7 @@ El barrido de la pantalla se controla mediante dos contadores, uno horizontal y 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/controlador_vga.pdf}
+  \includegraphics{figures/diagrams/modules/console/vga_controller.pdf}
   \caption{Diagrama de bloques del controlador de barrido VGA. Dos contadores, uno horizontal y otro vertical, producen los sincronismos y delimitan la zona visible de la pantalla.}
   \label{fig:bloque_vga_ctrl}
 \end{figure}
@@ -1368,7 +1368,7 @@ La memoria de video se implementa utilizando bloques de memoria dedicados M10K d
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/memoria_video.pdf}
+  \includegraphics{figures/diagrams/modules/console/video_mem.pdf}
   \caption{Diagrama de bloques de la memoria de video. Cada celda almacena el código de carácter y su atributo de color, y el arreglo se infiere en bloques M10K.}
   \label{fig:bloque_mem_video}
 \end{figure}
@@ -1377,7 +1377,7 @@ Para representar los caracteres almacenados, el sistema utiliza una memoria ROM 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/rom_fuente.pdf}
+  \includegraphics{figures/diagrams/modules/console/font_rom.pdf}
   \caption{Diagrama de bloques de la memoria de la fuente de caracteres. La dirección se forma con el código del carácter y la fila del glifo, de acuerdo con el formato de \num{8}$\times$\num{16} píxeles.}
   \label{fig:bloque_fuente}
 \end{figure}
@@ -1386,7 +1386,7 @@ La conversión de la información almacenada en las memorias a los píxeles que 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/generador_texto.pdf}
+  \includegraphics{figures/diagrams/modules/console/text_gen.pdf}
   \caption{Diagrama de bloques del generador de texto. La posición del barrido se retrasa dos etapas para coincidir con las lecturas registradas de la memoria de video y de la tabla de glifos, y la paleta convierte el atributo en el color del píxel.}
   \label{fig:bloque_texto}
 \end{figure}
@@ -1399,7 +1399,7 @@ La lógica encargada de realizar esta actualización captura el estado del proce
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/escritor_pantalla.pdf}
+  \includegraphics{figures/diagrams/modules/console/screen_writer.pdf}
   \caption{Diagrama de bloques del escritor de la consola. El módulo captura el estado del ciclo, lo traduce a texto y escribe una celda por ciclo de píxel en la memoria de video. La versión segmentada añade el contenido de las etapas y el estado de los riesgos.}
   \label{fig:bloque_escritor}
 \end{figure}
@@ -1418,14 +1418,14 @@ Para evitar interferencias con el funcionamiento del procesador, estas ventanas 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/espejo_programa.pdf}
+  \includegraphics{figures/diagrams/modules/console/program_shadow.pdf}
   \caption{Diagrama de bloques de la copia espejo de la memoria de instrucciones. Al ser el programa de solo lectura, la copia se carga del mismo archivo y se limita a servir de ventana para la consola.}
   \label{fig:bloque_espejo_programa}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/espejo_datos.pdf}
+  \includegraphics{figures/diagrams/modules/console/data_shadow.pdf}
   \caption{Diagrama de bloques de la copia espejo de la memoria de datos. La escritura replica las señales de la memoria del procesador y la lectura se realiza en el dominio del reloj de píxel.}
   \label{fig:bloque_espejo_datos}
 \end{figure}
@@ -1438,7 +1438,7 @@ Debido a que el procesador opera con un reloj de \SI{50}{\mega\hertz}, cada cicl
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modulos/consola/modo_paso.pdf}
+  \includegraphics{figures/diagrams/modules/console/step_mode.pdf}
   \caption{Diagrama de bloques del control del modo de paso. El interruptor \texttt{SW[9]} solicita la congelación y cada pulsación de \texttt{KEY[1]} libera el procesador durante un único ciclo.}
   \label{fig:bloque_modo_paso}
 \end{figure}

@@ -1,0 +1,418 @@
+Universidad Tecnológica de Pereira
+Facultad de Ingenierías
+Ingeniería de Sistemas y Computación
+Procesador RISC-V segmentado RV32IM con
+módulo de visualización de estados en FPGA
+DE1-SoC
+Trabajo de Grado para optar al título de
+Ingeniero de Sistemas y Computación
+Presentado por:
+Juan Esteban Cardona Blandón
+Director:
+Carlos Augusto Meneses Escobar
+Pereira, Colombia
+2026
+
+Abstract
+Pipelining is the predominant microarchitectural technique for increasing processor th-
+roughput in RISC designs by overlapping the execution of multiple instructions. Although the
+literature reports numerous implementations of RV32IM processors on FPGAs, both single-
+cycle and five-stage pipelined, existing studies typically evaluate only one microarchitecture
+or rely on heterogeneous platforms and measurement protocols, leaving a gap in directly
+comparable, reproducible empirical evidence that contrasts both variants of the same core
+under controlled conditions. This project addresses that gap by designing and implementing
+in SystemVerilog a RISC-V RV32IM processor in two microarchitectures, single-cycle and
+five-stage pipeline with data and control hazard resolution, on the Intel Cyclone V DE1-SoC
+FPGA. Functional correctness of both implementations is verified using the riscv-tests suite
+and cocotb-based testbenches covering the full RV32IM instruction set. Through homogeneous
+synthesis runs with Intel Quartus Prime and a unified measurement protocol, the two designs
+are experimentally compared across maximum operating frequency, effective CPI, throughput,
+and utilization of logic elements, memory blocks, and DSP blocks. An additional contribution
+is a pipeline state visualization module integrated into the same board, designed as a teaching
+aid for computer architecture courses. The measurements show that the pipelined core does
+not achieve a higher throughput than its single-cycle counterpart on this platform. Segmenting
+the datapath yields only a 2.9 % increase in maximum frequency, because the critical path of
+the synthesized system lies outside the processor datapath, while hazard resolution raises the
+effective CPI by 25 % to 100 % depending on the workload; the single-cycle core therefore
+retires between 3 % and 49 % more instructions per second in every program measured. The
+trade-off reverses in area: the pipelined core uses 68.1 % fewer adaptive logic modules and
+79.3 % fewer registers, at the cost of 12.9 % more memory blocks and 42.9 % more DSP
+blocks. The results provide quantitative, replicable evidence on the real design trade-offs
+between both microarchitectures on a mid-range FPGA platform widely used in educational
+settings, and show that the expected advantage of pipelining depends on whether the critical
+path of the complete system runs through the processor datapath.
+Keywords:RISC-V, RV32IM, pipeline, single-cycle, FPGA, DE1-SoC, SystemVerilog,
+iii
+Capítulo 0. Abstract
+hazards, functional verification, performance.
+iv
+Índice general
+Abstract iii
+1. Introducción 1
+1.1. Planteamiento del problema . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.2. Pregunta de investigación . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+1.3. Objetivos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+1.3.1. Objetivo General . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+1.3.2. Objetivos Específicos . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+1.4. Justificación . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+2. Marco teórico 5
+2.1. Arquitectura de Computadores y Pipeline . . . . . . . . . . . . . . . . . . . 5
+2.2. Diseño Digital y Arquitectura RISC-V . . . . . . . . . . . . . . . . . . . . . 6
+2.3. Especificación oficial RISC-V . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+2.4. Métricas de rendimiento en arquitectura de computadores . . . . . . . . . . 7
+2.5. Síntesis en FPGA y análisis de tiempo . . . . . . . . . . . . . . . . . . . . . 7
+2.6. Estado del arte . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+2.6.1. Introducción . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+2.6.2. Implementaciones monociclo de RV32I/RV32IM en FPGA . . . . . . 8
+2.6.3. Implementaciones pipeline de RV32I/RV32IM en FPGA . . . . . . . 9
+2.6.4. Pipeline RV32I optimizado con técnicas avanzadas de resolución de riesgos10
+2.6.5. Catálogo y evaluación in-hardware de cores RISC-V open-source . . . 10
+2.6.6. Síntesis comparativa de implementaciones pipeline . . . . . . . . . . . 11
+2.6.7. Técnicas de resolución de riesgos en arquitecturas segmentadas . . . . 12
+2.6.8. Estudios comparativos multi-arquitectura . . . . . . . . . . . . . . . . 13
+2.6.9. Metodologías de verificación funcional . . . . . . . . . . . . . . . . . . 14
+2.6.10. CoreMark como benchmark estándar para procesadores embebidos . . 15
+2.6.11. Identificación de la brecha en la literatura . . . . . . . . . . . . . . . 15
+v
+Índice general
+2.6.12. Conclusiones del estado del arte . . . . . . . . . . . . . . . . . . . . . 16
+3. Metodología 19
+3.1. Enfoque y tipo de investigación . . . . . . . . . . . . . . . . . . . . . . . . . 19
+3.2. Diseño experimental . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+3.2.1. Tratamientos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+3.2.2. Unidad experimental y réplicas . . . . . . . . . . . . . . . . . . . . . 21
+3.2.3. Variables de respuesta, independientes y de control . . . . . . . . . . 21
+3.2.4. Hipótesis de trabajo . . . . . . . . . . . . . . . . . . . . . . . . . . . 23
+3.3. Entorno de desarrollo y herramientas . . . . . . . . . . . . . . . . . . . . . . 24
+3.3.1. Plataforma hardware . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+3.3.2. Cadena de herramientas de síntesis . . . . . . . . . . . . . . . . . . . 24
+3.3.3. Entorno de verificación . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+3.4. Proceso de implementación . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+3.5. Protocolo de verificación funcional . . . . . . . . . . . . . . . . . . . . . . . . 26
+3.6. Protocolo de medición experimental . . . . . . . . . . . . . . . . . . . . . . . 27
+3.6.1. Síntesis y extracción de métricas estáticas . . . . . . . . . . . . . . . 27
+3.6.2. Medición de ciclos por instrucción, desempeño y latencia . . . . . . . 28
+3.6.3. Tratamiento estadístico de los resultados . . . . . . . . . . . . . . . . 29
+3.7. Programas de prueba y benchmarks . . . . . . . . . . . . . . . . . . . . . . . 30
+3.8. Alcance y limitaciones del estudio . . . . . . . . . . . . . . . . . . . . . . . . 31
+4. Implementación 33
+4.1. Módulos compartidos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+4.1.1. Unidad aritmético-lógica (alu_rv32im) . . . . . . . . . . . . . . . . . 34
+4.1.2. Unidad de registros (register_file) . . . . . . . . . . . . . . . . . . 36
+4.1.3. Generador de inmediatos (imm_gen) . . . . . . . . . . . . . . . . . . . 37
+4.1.4. Unidad de saltos (branch_unit) . . . . . . . . . . . . . . . . . . . . . 38
+4.1.5. Memorias de instrucciones y datos . . . . . . . . . . . . . . . . . . . 39
+4.2. Microarquitectura monociclo . . . . . . . . . . . . . . . . . . . . . . . . . . . 41
+4.2.1. Camino de datos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 42
+4.2.2. Unidad de control monociclo . . . . . . . . . . . . . . . . . . . . . . . 43
+4.2.3. Camino crítico y límite de frecuencia . . . . . . . . . . . . . . . . . . 45
+4.3. Microarquitectura segmentada . . . . . . . . . . . . . . . . . . . . . . . . . . 45
+4.3.1. Registros interetapa . . . . . . . . . . . . . . . . . . . . . . . . . . . 46
+4.3.2. Unidad de detección de riesgos . . . . . . . . . . . . . . . . . . . . . . 47
+4.3.3. Unidad de derivación . . . . . . . . . . . . . . . . . . . . . . . . . . . 49
+vi
+Índice general
+4.3.4. Resolución de ramas y control de flujo . . . . . . . . . . . . . . . . . 50
+4.3.5. Camino de datos del pipeline . . . . . . . . . . . . . . . . . . . . . . 51
+4.4. Infraestructura de medición y visualización . . . . . . . . . . . . . . . . . . . 52
+4.4.1. Contadores de rendimiento . . . . . . . . . . . . . . . . . . . . . . . . 52
+4.4.2. Módulo de visualización . . . . . . . . . . . . . . . . . . . . . . . . . 54
+4.5. Organización del RTL . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 55
+5. Verificación funcional 59
+5.1. Entorno de verificación . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 59
+5.2. Modelo de referencia en Python . . . . . . . . . . . . . . . . . . . . . . . . . 61
+5.3. Organización de la suite de tests . . . . . . . . . . . . . . . . . . . . . . . . . 63
+5.4. Verificación del conjunto de instrucciones . . . . . . . . . . . . . . . . . . . . 66
+5.4.1. RV32I – conjunto base entero . . . . . . . . . . . . . . . . . . . . . . 66
+5.4.2. RV32M – extensión de multiplicación y división . . . . . . . . . . . . 66
+5.4.3. RV32MI – modo máquina, CSR y excepciones . . . . . . . . . . . . . 67
+5.5. Verificación de riesgos y control de flujo . . . . . . . . . . . . . . . . . . . . . 68
+5.5.1. Riesgo de carga-uso . . . . . . . . . . . . . . . . . . . . . . . . . . . . 68
+5.5.2. Riesgos MEM-RAW y WB-RAW . . . . . . . . . . . . . . . . . . . . 69
+5.5.3. Ramas condicionales y saltos . . . . . . . . . . . . . . . . . . . . . . . 69
+5.5.4. Corrección de la limitación del riesgo RAW entre etapas lejanas . . . 70
+5.6. Verificación de contadores de rendimiento . . . . . . . . . . . . . . . . . . . . 70
+5.7. Resumen de resultados de verificación . . . . . . . . . . . . . . . . . . . . . . 71
+6. Resultados 75
+6.1. Verificación funcional previa a la medición . . . . . . . . . . . . . . . . . . . 75
+6.2. Frecuencia máxima de operación . . . . . . . . . . . . . . . . . . . . . . . . . 77
+6.3. Utilización de recursos de la FPGA . . . . . . . . . . . . . . . . . . . . . . . 79
+6.4. Ciclos por instrucción, instrucciones por ciclo y desempeño . . . . . . . . . . 82
+6.5. Evaluación de la hipótesis de trabajo . . . . . . . . . . . . . . . . . . . . . . 86
+6.6. Discusión de los resultados . . . . . . . . . . . . . . . . . . . . . . . . . . . . 87
+6.7. Limitaciones de los resultados . . . . . . . . . . . . . . . . . . . . . . . . . . 88
+Referencias 91
+vii
+Índice general
+viii
+Índice de figuras
+4.1. Diagrama de bloques de la ALU . . . . . . . . . . . . . . . . . . . . . . . . . 34
+4.2. Máquina de estados del divisor secuencial. La FSM permanece enDIV_IDLE
+hasta que recibe una operación de división; durante la ejecución iterativa recorre
+32 estadosDIV_RUNNINGy luego emitediv_doneal llegar aDIV_DONE. . . . . 36
+4.3. Diagrama de bloques de la Unidad de Registros . . . . . . . . . . . . . . . . 37
+4.4. Diagrama de bloques del Generador de inmediatos . . . . . . . . . . . . . . . 37
+4.5. Diagrama de bloques de la Unidad de saltos . . . . . . . . . . . . . . . . . . 38
+4.6. Diagrama de bloques de la Memoria de instrucciones . . . . . . . . . . . . . 40
+4.7. Diagrama de bloques de la Memoria de datos . . . . . . . . . . . . . . . . . 41
+5.1. Flujo del entorno de verificación. El programa fuente se compila a ELF, se
+convierte a archivos.mem y se carga en el DUT mediante cocotb. La simulación
+se ejecuta con Icarus Verilog y el resultado se determina por el valor escrito
+en la dirección tohost. En las pruebas diferenciales, el estado del DUT se
+compara además con el modelo de referencia en Python. . . . . . . . . . . . 61
+6.1. Frecuencia máxima de cada una de las cinco réplicas de síntesis de ambas
+microarquitecturas. La dispersión entre réplicas es comparable en los dos trata-
+mientos, y la microarquitectura segmentada alcanza una frecuencia superior en
+las cinco réplicas emparejadas por semilla. . . . . . . . . . . . . . . . . . . . 78
+6.2. Utilización de los recursos lógicos de la FPGA por microarquitectura. La
+microarquitectura segmentada emplea menos elementos lógicos adaptativos
+y menos registros, e incrementa el consumo de bloques de memoria M10K y
+de bloques DSP, como consecuencia de la lectura síncrona de sus memorias,
+descrita en el sección 4.1.5. . . . . . . . . . . . . . . . . . . . . . . . . . . . . 80
+ix
+Índice de figuras
+6.3. Ciclos por instrucción efectivos de cada programa en ambas microarquitecturas.
+El valor del monociclo se mantiene en la unidad para los programas sin división,
+mientras que el del pipeline refleja las penalizaciones por vaciado de rama, por
+parada de carga-uso y por la latencia del divisor. . . . . . . . . . . . . . . . . 83
+6.4. Desempeño efectivo de cada programa en ambas microarquitecturas, calculado
+como el cociente entre la frecuencia máxima y los ciclos por instrucción. La
+microarquitectura monociclo supera a la segmentada en los seis programas
+medidos. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 84
+x
+Índice de tablas
+3.1. Clasificación de variables del diseño experimental . . . . . . . . . . . . . . . 22
+3.2. Entorno de desarrollo y verificación . . . . . . . . . . . . . . . . . . . . . . . 25
+4.1. Formatos de inmediato RISC-V y su codificación enimm_src. . . . . . . . . 38
+4.2. Codificación debr_open la unidad de saltos. . . . . . . . . . . . . . . . . . . 39
+4.3. Señales de control principales por clase de instrucción en la microarquitectura
+monociclo. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 44
+4.4. Condiciones deflushystallde los registros interetapa del pipeline. . . . . . 46
+4.5. InventariodelosmódulosdelprocesadorimplementadosenelRTL.Losmódulos
+compartidos (shared/) se instancian sin modificación en ambas microarquitec-
+turas. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 57
+5.1. Organización de la suite de verificación. Se indican el módulo de prueba, las
+arquitecturas sobre las que se ejecuta, el número de pruebas y el propósito de
+verificación. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 64
+5.2. Resultados de verificación por módulo y arquitectura. Todos los módulos
+reportan100% de aprobación. Las pruebas rv32mi incluyen7fallos espera-
+dos (XFAIL) que la infraestructura cocotb registra como aprobados porque
+confirman la limitación documentada. . . . . . . . . . . . . . . . . . . . . . . 72
+6.1. Trazabilidad de la campaña de medición. Cada fila corresponde a una réplica
+de síntesis, identificada por su semilla de enrutamiento. El commit indicado es
+el del árbol de trabajo desde el que se ejecutó el flujo completo de Quartus. . 76
+6.2. Resultados de la verificación funcional ejecutada dentro de la campaña de
+medición. Todos los módulos reejecutados aprobaron la totalidad de sus pruebas,
+sin fallos ni errores, tanto en la microarquitectura monociclo como en la
+segmentada. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 76
+xi
+Índice de tablas
+6.3. Frecuencia máxima de cada réplica de síntesis, extraída del modelo lento a
+85 ◦C delTiming Analyzertras la colocación y enrutamiento completos. La
+última columna es la diferencia emparejada por semilla de enrutamiento. . . 77
+6.4. Temporización de la compilación de referencia de cada microarquitectura. La
+frecuencia máxima se reporta en los modelos lento a85◦C y a0 ◦C, y la holgura
+de establecimiento se mide contra el período objetivo de10ns fijado en el
+archivo de restricciones. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 79
+6.5. Utilización de recursos de la FPGA por microarquitectura, expresada como
+media± desviación estándar de las cinco réplicas de síntesis. La última columna
+es la diferencia relativa del pipeline respecto de la microarquitectura monociclo.80
+6.6. Eficiencia relativa por unidad de recurso. La primera sección normaliza el
+desempeño medio de los seis programas entre el número de ALMs y el de
+registros empleados por cada tratamiento, y la segunda expresa la diferencia
+relativa de los recursos de la microarquitectura segmentada respecto de la
+monociclo. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 81
+6.7. Ciclos, instrucciones retiradas, ciclos por instrucción, instrucciones por ciclo,
+desempeño y latencia de cada programa en cada microarquitectura. El desem-
+peño y la latencia se calculan con la frecuencia máxima media de las cinco
+réplicas de síntesis de cada tratamiento, según la ecuación (3.2). . . . . . . . 82
+6.8. Descomposición de los ciclos del pipeline por mecanismo de penalización. La
+última columna reproduce el número de ciclos medido en la tabla 6.7, lo que
+valida de forma cruzada los costos por mecanismo documentados en el capítulo
+de implementación. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 85
+6.9. Evaluación de la hipótesis de trabajo por programa. El criterio empleado es el
+definido en el protocolo de medición: la hipótesis de investigación se considera
+sostenida cuando el extremo inferior de la dispersión delspeedupsupera la
+unidad. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 86
+xii
+Listings
+xiii
+Listings
+xiv
+Capítulo 1
+Introducción
+La literatura recoge diversas implementaciones de procesadores RISC-V RV32I y RV32IM
+en FPGA, tanto con una organización monociclo como con pipelines de cinco etapas. En
+estos trabajos se reportan resultados de frecuencia máxima, ciclos por instrucción (CPI) y
+rendimiento para diferentes programas de prueba. Sin embargo, muchos evalúan una sola
+microarquitectura o utilizan plataformas y metodologías distintas, lo que dificulta establecer
+una comparación directa entre ambas alternativas. En particular, resulta necesario contar
+con evidencia experimental que permita comparar un procesador RV32IM monociclo y su
+versión segmentada, implementados sobre la misma FPGA y bajo condiciones de evaluación
+equivalentes.
+Este proyecto aborda esa necesidad mediante el diseño e implementación, en SystemVerilog,
+de dos versiones de un procesador RISC-V RV32IM: una monociclo y otra con un pipeline de
+cinco etapas. Ambas se implementan sobre la tarjeta DE1-SoC y contemplan mecanismos para
+resolver riesgos de datos y de control. Además, se verifica su funcionamiento mediante suites de
+prueba estandarizadas y un modelo de referencia funcional. A partir de estas implementaciones,
+se realiza una comparación experimental que considera la frecuencia máxima, el CPI efectivo,
+el desempeño y el uso de recursos lógicos y bloques DSP de la FPGA.
+1.1. Planteamiento del problema
+La segmentación es una de las técnicas utilizadas para mejorar el rendimiento de los
+procesadores. Su principal ventaja consiste en dividir el procesamiento de una instrucción
+en varias etapas que pueden trabajar simultáneamente sobre instrucciones diferentes. Esto
+permite reducir el período de reloj respecto a un diseño monociclo, en el que una instrucción
+debe completar todas sus operaciones dentro de un solo ciclo [1].
+Sin embargo, esta ventaja no se traduce automáticamente en un mayor rendimiento. En
+1
+Capítulo 1. Introducción
+un pipeline, los riesgos de datos pueden exigir que los resultados de una instrucción se utilicen
+desde etapas posteriores o que se detenga temporalmente la ejecución. Por su parte, los riesgos
+de control pueden obligar a descartar instrucciones que ya han ingresado al pipeline cuando
+se resuelve un salto. Los mecanismos necesarios para gestionar estas situaciones aumentan la
+complejidad del diseño, consumen recursos de hardware y pueden afectar el camino crítico,
+limitando la frecuencia máxima que alcanza el circuito [2]. Por esta razón, el beneficio de la
+segmentación depende tanto de la reducción del período de reloj como de los ciclos adicionales
+que se requieren para resolver los riesgos y del costo en recursos de la FPGA.
+En este trabajo, la comparación también debe considerar las características de la extensión
+RV32IM, que incorpora instrucciones de multiplicación y división. La multiplicación puede
+implementarse mediante lógica combinacional o utilizar recursos específicos de la FPGA,
+mientras que la división suele requerir un procedimiento iterativo cuya duración puede superar
+la de un ciclo de reloj convencional [2], [3]. En los diseños desarrollados para este proyecto,
+la división se implementa mediante una máquina de estados de duración fija, compartida
+por ambas microarquitecturas. Con ello se mantiene el mismo mecanismo de división en los
+dos diseños y se facilita la comparación de sus resultados. No obstante, el efecto de esta
+operación sobre el rendimiento debe analizarse junto con el comportamiento general de cada
+microarquitectura.
+Al revisar los trabajos relacionados, se identificaron tres limitaciones que dificultan aislar
+el efecto de la organización microarquitectural sobre el rendimiento y el uso de recursos:
+1. Evaluación de una sola microarquitectura por estudio. Cuando los resultados de diseños
+monociclo y segmentados proceden de trabajos distintos, las diferencias pueden deberse
+tanto a la microarquitectura como a las características particulares de cada procesador
+[4], [5].
+2. Uso de plataformas y herramientas de síntesis diferentes. Las características de las FPGA
+y las diferencias entre las herramientas y sus algoritmos de ubicación y encaminamiento
+pueden influir en la frecuencia máxima y en el uso de recursos, lo que dificulta atribuir
+las diferencias observadas exclusivamente a la microarquitectura [4].
+3. Diferencias en los procedimientos de medición. Cuando los estudios utilizan programas
+de prueba distintos o reportan métricas de forma aislada, resulta difícil establecer
+una comparación directa entre sus resultados, especialmente si no se emplean criterios
+equivalentes para medir el CPI y la frecuencia de operación [6].
+Estas limitaciones dificultan determinar, mediante los resultados publicados, cuánto
+rendimiento adicional puede obtenerse al segmentar un procesador y qué costo representa esa
+2
+1.2. Pregunta de investigación
+mejora en recursos de hardware. En la revisión bibliográfica realizada para este proyecto, no
+se identificaron estudios que compararan ambas variantes del mismo núcleo RV32IM sobre la
+FPGA Cyclone V integrada en la tarjeta DE1-SoC, una plataforma utilizada en actividades
+docentes de arquitectura de computadores [7]. Esta ausencia de evidencia comparativa directa
+plantea la necesidad de evaluar las dos microarquitecturas sobre un mismo dispositivo, con
+condiciones de síntesis equivalentes y un procedimiento de medición común.
+1.2. Pregunta de investigación
+A partir del problema planteado, la pregunta que orienta el estudio se formula en los
+siguientes términos:
+¿La implementación de una microarquitectura RISC-V RV32IM segmentada en
+cinco etapas sobre FPGA mejora el desempeño frente a un procesador monociclo
+equivalente, manteniendo la corrección funcional?
+1.3. Objetivos
+1.3.1. Objetivo General
+Determinar en qué medida la microarquitectura RISC-V RV32IM segmentada en cinco eta-
+pas mejora el rendimiento respecto a su equivalente monociclo, bajo condiciones experimentales
+controladas sobre la FPGA Cyclone V DE1-SoC.
+1.3.2. Objetivos Específicos
+1. Desarrollar en SystemVerilog las microarquitecturas RV32IM monociclo y pipeline de
+cinco etapas con resolución de riesgos de datos y control.
+2. Verificar la corrección funcional de ambas implementaciones mediante la suite
+riscv-tests [8] y bancos de pruebas en cocotb, cubriendo el conjunto RV32IM
+completo.
+3. Desarrollar un módulo de visualización de los estados internos del pipeline sobre la
+DE1-SoC como contribución al uso docente en el curso de arquitectura de computadores.
+4. Comparar experimentalmente ambas microarquitecturas midiendo frecuencia máxima,
+ciclos por instrucción (CPI) efectivo, desempeño (throughput) y utilización de recursos
+sobre la DE1-SoC.
+3
+Capítulo 1. Introducción
+1.4. Justificación
+Desde el punto de vista científico y tecnológico, este proyecto permitirá obtener resultados
+experimentales sobre las diferencias de rendimiento y uso de recursos entre un procesador
+monociclo y su equivalente segmentado. Al desarrollar ambas versiones del mismo núcleo,
+verificar su funcionamiento con la misma suite de pruebas y utilizar las mismas restricciones
+de síntesis sobre un único dispositivo, se reducen las diferencias debidas a factores externos a
+la microarquitectura. De esta manera, los resultados permitirán analizar con mayor precisión
+las ventajas y limitaciones de cada alternativa, en relación con los trabajos revisados que
+evalúan procesadores sobre plataformas y bajo condiciones diferentes [4], [5].
+En el ámbito educativo, el desarrollo de un procesador RV32IM sobre la DE1-SoC permite
+trabajar con las restricciones reales de una FPGA, como la disponibilidad de lógica progra-
+mable, memoria embebida, bloques DSP y márgenes de temporización. Además, el módulo
+de visualización de los estados internos del pipeline ofrecerá una herramienta para observar
+cómo avanzan las instrucciones por las distintas etapas y cómo actúan los mecanismos de
+resolución de riesgos. Esto puede facilitar la comprensión de conceptos de arquitectura de
+computadores mediante la observación del funcionamiento del procesador implementado en
+hardware reconfigurable.
+Desde el punto de vista técnico, el proyecto también establece un flujo de trabajo que
+comprende el diseño RTL, la verificación funcional mediante un modelo de referencia, la
+síntesis, el análisis de temporización y la medición del rendimiento mediante contadores
+integrados en el procesador. La documentación de este procedimiento permitirá reproducir
+la evaluación y utilizarla como punto de partida para comparar otras microarquitecturas o
+extensiones de la ISA sobre la misma plataforma. Así, el aporte del proyecto no se limita a
+los resultados de las dos implementaciones, sino que incluye el procedimiento utilizado para
+obtenerlos y analizarlos.
+4
+Capítulo 2
+Marco teórico
+2.1. Arquitectura de Computadores y Pipeline
+Según Patterson y Hennessy [1], la segmentación (pipelining) es una técnica de imple-
+mentación clave donde múltiples instrucciones se superponen en ejecución, funcionando de
+manera análoga a una línea de ensamblaje industrial. Los autores describen las cinco etapas
+clásicas del pipeline RISC:Instruction Fetch(IF),Instruction Decode(ID),Execute(EX),
+Memory Access(MEM) yWrite Back(WB), y desarrollan las ecuaciones fundamentales de
+rendimiento que relacionan el tiempo de ejecución con el número de instrucciones, los ciclos
+por instrucción (CPI) y el tiempo de ciclo de reloj. Un procesador monociclo mantiene un
+CPI= 1pero requiere un ciclo de reloj extenso determinado por la instrucción más lenta; en
+contraste, un procesador segmentado busca alcanzar un CPI cercano a1permitiendo ciclos
+de reloj significativamente más cortos.
+Sin embargo, el rendimiento del pipeline se ve afectado por tres tipos de riesgos, denomi-
+nadoshazardsen la literatura:
+1.Riesgos estructurales:Causados por conflictos de recursos en el hardware.
+2. Riesgos de datos:Resultantes de dependencias entre instrucciones que requieren
+resultados aún no escritos.
+3. Riesgos de control:Introducidos por instrucciones de salto que alteran el flujo
+secuencial.
+Para mitigar estos efectos se emplean técnicas de resolución como la derivación (forwarding),
+la detención temporal de etapas (stalling) y la predicción de saltos, que constituyen la
+base teórica para comprender la mejora del desempeño en la microarquitectura RV32IM
+segmentada.[1]
+5
+Capítulo 2. Marco teórico
+2.2. Diseño Digital y Arquitectura RISC-V
+Para la implementación práctica en hardware, Harris y Harris [2] proporcionan una transi-
+ción integral desde los fundamentos del diseño digital hasta la construcción de arquitecturas
+complejas, utilizando el conjunto de instrucciones RISC-V como caso de estudio unificador.
+El texto detalla la especificación RV32I y sus extensiones estándar, con especial énfasis en
+la extensión M para operaciones de multiplicación y división por hardware, y describe los
+formatos de instrucción (R, I, S, B, U, J), incluyendo diagramas precisos sobre la codificación
+de campos comoopcode,funct3,funct7, registros fuente/destino e inmediatos.
+Los autores presentan dos implementaciones de referencia cruciales para este proyecto:
+Procesador monociclo:Una implementación donde cada instrucción se ejecuta en un
+único ciclo de reloj.
+Procesador segmentado:Un diseño de cinco etapas que requiere registros interetapa
+para almacenar señales de control y datos entre fases consecutivas.
+Para asegurar la corrección funcional del diseño segmentado, los autores detallan la lógica de
+detección de riesgos y la unidad de derivación, y proponen un enfoque de diseño modular en
+SystemVerilog que facilita la verificación y la depuración de cada módulo por separado sobre
+una FPGA.[2]
+2.3. Especificación oficial RISC-V
+Waterman y Asanović [3] presentan la especificación oficial del conjunto de instrucciones
+RISC-V a nivel de usuario, definiendo formalmente el conjunto base RV32I y las extensiones
+estándar. La obra describe para cada instrucción su semántica precisa, la codificación binaria
+y el comportamiento observable, estableciendo la referencia de corrección funcional para
+cualquier implementación compatible.
+En la especificación se introduce un conjunto base mínimo (RV32I), con 40 instrucciones
+suficientes para servir como objetivo de compilador, que puede ampliarse mediante extensiones
+opcionales identificadas por letras. La extensión estándar M incorpora ocho instrucciones
+aritméticas (MUL, MULH, MULHU, MULHSU, DIV, DIVU, REM y REMU), permitiendo que una imple-
+mentación RV32I se extienda a RV32IM manteniendo la compatibilidad con la semántica
+definida por la ISA.
+Esta especificación es fundamental para el proyecto porque fija el comportamiento observa-
+ble del procesador y sirve como contrato formal tanto para el diseño de la microarquitectura
+6

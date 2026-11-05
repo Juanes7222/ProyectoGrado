@@ -1,0 +1,34 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{../module_style}
+\begin{document}
+\begin{tikzpicture}
+% ============ marco ============
+\node[titulo] at (4.9,5.35) {Generador de inmediatos};
+\node[nombre] at (4.9,0.22) {rtl/shared/imm\_gen.sv};
+
+% ============ entradas y salidas ============
+\node[pin] (i_ins) at (-0.2,3.90) {instruction[31:0]};
+\node[pin] (i_src) at (-0.2,2.60) {imm\_src[2:0]};
+\node[pinout] (o_imm) at (10.0,3.90) {imm\_out[31:0]};
+
+% ============ bloques internos ============
+\node[bloque, minimum height=1.6cm] (ext) at (2.4,3.90)
+  {Extractor\\de campos};
+\node[control, minimum height=1.9cm] (sel) at (5.2,3.90)
+  {Selección\\de formato\\\tiny I · S · B · U · J};
+\node[bloque, minimum height=1.2cm] (sig) at (7.9,3.90)
+  {Extensión\\de signo};
+
+% ============ conexiones ============
+\draw[bus] (0,3.90) -- (ext.west);
+\draw[senal] (0,2.60) -- (5.2,2.60) -- (sel.south);
+\draw[bus] (ext.east) -- (sel.west);
+\draw[bus] (sel.east) -- (sig.west);
+\draw[bus] (sig.east) -- (9.8,3.90);
+\node[ancho] at (3.85,4.10) {32};
+\node[ancho] at (9.55,4.10) {32};
+
+% ============ detalle de los campos ============
+\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\end{tikzpicture}
+\end{document}
