@@ -1,146 +1,105 @@
-\documentclass[tikz,border=10pt]{standalone}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\documentclass[tikz,border=8pt]{standalone}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\input{./modules/module_style}
+
 \begin{document}
-    \begin{tikzpicture}[
-        >=Stealth,
-        node distance=0.85cm,
-        block/.style={
-            draw=black!65,
-            rounded corners=3pt,
-            fill=gray!8,
-            minimum width=4.2cm,
-            minimum height=0.85cm,
-            align=center,
-            font=\small
-        },
-        critical/.style={
-            block,
-            draw=orange!80!black,
-            fill=orange!10,
-            line width=1pt
-        },
-        auxiliary/.style={
-            block,
-            minimum width=3.3cm,
-            minimum height=0.9cm
-        },
-        pathcritical/.style={
-            ->,
-            draw=orange!85!black,
-            line width=1.5pt
-        },
-        pathaux/.style={
-            ->,
-            draw=black!55,
-            dashed,
-            line width=0.9pt
-        },
-        pathdsp/.style={
-            ->,
-            draw=blue!65!black,
-            dashed,
-            line width=1.2pt
-        }
-    ]
+\begin{tikzpicture}[x=1cm,y=1cm, font=\footnotesize,
+  etiqueta/.style={font=\footnotesize,anchor=east,align=right,text=black!80},
+  dato/.style={draw=blue!45!black,fill=blue!8,line width=.55pt},
+  etapa/.style={draw=none,fill=#1,fill opacity=.36},
+  guia/.style={draw=gray!55,dashed,line width=.7pt},
+  ruta/.style={-{Stealth[length=2.1mm]},draw=black!65,line width=.95pt},
+  borde/.style={draw=gray!55,rounded corners=2pt,line width=.55pt},
+  anotacion/.style={font=\scriptsize,align=center}
+]
 
-    % Main instruction path
-    \node[critical] (pc) at (0,0)
-        {\textbf{PC}\\Contador de programa};
+% Timeline coordinates are illustrative, not measured propagation delays.
+\def\xa{3.20}   % Launch edge
+\def\xb{15.00}  % Capture edge
+\def\xf{4.05}   % Instruction fetch stabilizes
+\def\xd{6.40}   % Register read and address calculation
+\def\xm{9.10}   % Data memory read
+\def\xw{10.90}  % Writeback mux
+\def\xs{11.35}  % Settled with setup margin
 
-    \node[critical, below=of pc] (imem)
-        {\textbf{Memoria de instrucciones}\\Lectura combinacional};
+\node[font=\bfseries\normalsize] at (9.25,9.25)
+  {Propagación de una instrucción \texttt{LW} durante un ciclo};
+\node[font=\scriptsize,text=black!65] at (9.25,8.78)
+  {Esquema conceptual: las longitudes no representan retardos medidos};
 
-    \node[critical, below=of imem] (instruction)
-        {\textbf{Instrucción}\\Opcode, rs1, rd e inmediato};
+% Clock and edge references.
+\node[etiqueta] at (1.45,7.80) {clk};
+\draw[black!80,line width=1pt] (1.65,7.47) -- (\xa,7.47) -- (\xa,8.10)
+  -- (8.70,8.10) -- (8.70,7.47) -- (\xb,7.47) -- (\xb,8.10) -- (16.65,8.10);
+\draw[guia,red!70!black] (\xa,8.18) -- (\xa,.68);
+\draw[guia,red!70!black] (\xb,8.18) -- (\xb,.68);
+\node[anotacion,text=red!65!black,anchor=south] at (\xa,8.20) {Flanco inicial};
+\node[anotacion,text=red!65!black,anchor=south] at (\xb,8.20) {Flanco de captura};
 
-    \node[auxiliary, below left=1.0cm and 2.7cm of instruction]
-        (control)
-        {\textbf{Unidad de control}\\Generación de señales};
+% Signal lanes.
+\foreach \cy/\label in {6.76/{PC},5.75/{Instrucción},4.74/{Dirección de datos},3.73/{Dato leído},2.72/{Dato de retorno},1.71/{Registro destino}} {
+  \node[etiqueta] at (1.45,\cy) {\label};
+  \path[dato] (1.65,\cy-.29) rectangle (16.65,\cy+.29);
+}
 
-    \node[critical, below=1.0cm of instruction] (regread)
-        {\textbf{Banco de registros}\\Lectura de rs1};
+% Values, shown as changes only after combinational propagation.
+\node[anotacion] at (2.37,6.76) {\texttt{0x08}};
+\node[anotacion] at (8.45,6.76) {\texttt{0x0C}};
+\node[anotacion] at (15.85,6.76) {\texttt{0x10}};
+\draw[black!65] (\xa,6.47)--(\xa,7.05) (\xb,6.47)--(\xb,7.05);
 
-    \node[auxiliary, below right=1.0cm and 2.7cm of instruction]
-        (immediate)
-        {\textbf{Generador de inmediato}\\Extensión de signo};
+\node[anotacion] at (2.37,5.75) {\texttt{SW}};
+\node[anotacion] at (8.10,5.75) {\texttt{LW}};
+\node[anotacion] at (15.80,5.75) {\texttt{EBREAK}};
+\draw[black!65] (\xf,5.46)--(\xf,6.04) (\xb+.33,5.46)--(\xb+.33,6.04);
 
-    \node[critical, below=2.2cm of regread] (mux)
-        {\textbf{Multiplexores de entrada}\\Selección de operandos};
+\node[anotacion] at (2.37,4.74) {valor previo};
+\node[anotacion] at (11.88,4.74) {dirección efectiva};
+\node[anotacion] at (2.37,3.73) {dato previo};
+\node[anotacion] at (12.08,3.73) {dato de memoria};
+\node[anotacion] at (2.37,2.72) {valor previo};
+\node[anotacion] at (12.46,2.72) {dato de \texttt{LW}};
+\node[anotacion] at (9.10,1.71) {valor anterior de \texttt{rd}};
+\node[anotacion] at (15.85,1.71) {nuevo valor};
 
-    \node[critical, below=of mux] (alu)
-        {\textbf{ALU}\\Cálculo de dirección efectiva};
+% Component-specific propagation intervals.
+\fill[red!32] (\xa,5.47) rectangle (\xf,6.03);
+\fill[teal!35] (\xf,4.46) rectangle (\xd,5.02);
+\fill[orange!36] (\xd,3.45) rectangle (\xm,4.01);
+\fill[blue!35] (\xm,2.44) rectangle (\xw,3.00);
+\fill[green!38] (\xw,2.44) rectangle (\xs,3.00);
 
-    \node[critical, below=of alu] (dmem)
-        {\textbf{Memoria de datos}\\Lectura combinacional};
+\foreach \xx/\yy in {\xd/4.74,\xm/3.73,\xs/2.72} {
+  \draw[black!60] (\xx,\yy-.29)--(\xx,\yy+.29);
+}
+\draw[black!65] (\xb,1.42)--(\xb,2.00);
 
-    \node[critical, below=of dmem] (wb)
-        {\textbf{Multiplexor WB}\\Selección del dato de retorno};
+% Propagation arrows between lanes.
+\draw[ruta] (\xf,5.47) -- (\xd,5.02);
+\draw[ruta] (\xd,4.46) -- (\xm,4.01);
+\draw[ruta] (\xm,3.45) -- (\xs,3.00);
+\draw[ruta] (\xs,2.44) -- (\xb,2.00);
 
-    \node[critical, below=of wb] (regwrite)
-        {\textbf{Banco de registros}\\Escritura en rd};
+% Stability and setup window.
+\draw[<->,gray!80,line width=.7pt] (\xs,1.00) -- (\xb,1.00);
+\node[anotacion,fill=white,inner sep=1.5pt] at ({(\xs+\xb)/2},1.00)
+  {Margen hasta la captura};
+\node[anotacion,text=black!70,anchor=west] at (\xb+.13,.95)
+  {Escritura en \texttt{rd}};
 
-    % Alternative multiplication path
-    \node[auxiliary, right=3.3cm of alu] (dsp)
-        {\textbf{Bloques DSP}\\Multiplicación};
+% Functional delay legend.
+\draw[borde] (1.65,-.40) rectangle (16.65,.35);
+\node[anotacion,anchor=west] at (1.92,-.03) {Etapas:};
+\fill[red!32] (3.32,-.16) rectangle (3.66,.14);
+\node[anotacion,anchor=west] at (3.80,-.03) {IF};
+\fill[teal!35] (4.85,-.16) rectangle (5.19,.14);
+\node[anotacion,anchor=west] at (5.33,-.03) {ID/EX};
+\fill[orange!36] (7.12,-.16) rectangle (7.46,.14);
+\node[anotacion,anchor=west] at (7.60,-.03) {MEM};
+\fill[blue!35] (9.16,-.16) rectangle (9.50,.14);
+\node[anotacion,anchor=west] at (9.64,-.03) {WB};
+\node[anotacion,anchor=west,text=black!65] at (11.1,-.03)
+  {La ruta DSP se analiza por separado};
 
-    % Main critical candidate path
-    \draw[pathcritical] (pc) -- (imem);
-    \draw[pathcritical] (imem) -- (instruction);
-    \draw[pathcritical] (instruction) -- (regread);
-    \draw[pathcritical] (regread) -- (mux);
-    \draw[pathcritical] (mux) -- (alu);
-    \draw[pathcritical] (alu) -- (dmem);
-    \draw[pathcritical] (dmem) -- (wb);
-    \draw[pathcritical] (wb) -- (regwrite);
-
-    % Auxiliary control and immediate paths
-    \draw[pathaux] (instruction) -| (control);
-    \draw[pathaux] (instruction) -| (immediate);
-
-    \draw[pathaux]
-        (control.south) |- 
-        node[pos=0.75, left, font=\scriptsize]
-        {Señales de control}
-        (mux.west);
-
-    \draw[pathaux]
-        (immediate.south) |- (mux.east);
-
-    % Alternative DSP path
-    \draw[pathdsp]
-        (mux.east) -- ++(0.9,0) |- (dsp.west);
-
-    \draw[pathdsp]
-        (dsp.south) |- (wb.east);
-
-    \node[
-        font=\scriptsize,
-        text=blue!65!black,
-        align=center
-    ] at (5.3,-7.0)
-        {Ruta alternativa\\de multiplicación};
-
-    % Legend
-    \node[
-        draw=orange!80!black,
-        fill=orange!10,
-        rounded corners=2pt,
-        font=\scriptsize,
-        inner sep=5pt
-    ] at (-3.3,-12.8)
-        {Ruta candidata de LW};
-
-    \node[
-        draw=blue!65!black,
-        fill=blue!5,
-        rounded corners=2pt,
-        font=\scriptsize,
-        inner sep=5pt
-    ] at (3.2,-12.8)
-        {Ruta alternativa mediante DSP};
-
-    \end{tikzpicture}
-
+\end{tikzpicture}
 \end{document}
