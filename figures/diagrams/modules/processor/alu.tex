@@ -27,12 +27,13 @@
 % ============ entradas ============
 \node[pin] (i_clk)  at (0,7.8) {clk};
 \node[pin] (i_rst)  at (0,7.2) {rst\_n};
-\node[pin] (i_hold) at (0,6.5) {hold};
+\node[pin] (i_hold) at (0,0.30) {hold};
 \node[pin] (i_a)    at (0,5.8) {a[31:0]};
 \node[pin] (i_b)    at (0,5.2) {b[31:0]};
 \node[pin] (i_op)   at (0,3.2) {alu\_op[4:0]};
 
 % ============ salidas ============
+\node[pinout] (o_sum)  at (12.2,6.6) {alu\_sum[31:0]};
 \node[pinout] (o_res)  at (12.2,5.5) {alu\_res[31:0]};
 \node[pinout] (o_busy) at (12.2,2.1) {div\_busy};
 \node[pinout] (o_done) at (12.2,1.4) {div\_done};
@@ -51,8 +52,8 @@
 
 \node[nota, anchor=west] at (1.5,7.5) {reloj y reinicio};
 
-% ============ Hold ============
-\draw[senal] (i_hold) -- (comb.west |- i_hold);
+% ============ Hold: sólo congela el divisor ============
+\draw[senal] (i_hold) -- (6.30,0.30) -- (6.30,0.70);
 
 % ============ Datos (a y b) ============
 \draw[bus] (i_a) -- (comb.west |- i_a);
@@ -80,6 +81,11 @@
              -- (9.7,3.7) -- (9.7,4.8);
 
 % ============ Resultados ============
+% Suma dedicada (ADR 050): alu_sum sale del sumador, antes del multiplexor
+\fill (8.70,5.50) circle (1.5pt);
+\draw[bus] (8.70,5.50) -- (8.70,6.60) -- (o_sum.west);
+\node[ancho] at (10.45,6.74) {32};
+
 % Combinacional -> Multiplexor
 \draw[bus] (comb.east) -- (mux.west);
 

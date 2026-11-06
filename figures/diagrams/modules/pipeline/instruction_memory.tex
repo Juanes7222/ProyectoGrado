@@ -3,43 +3,55 @@
 \begin{document}
 \begin{tikzpicture}
 % ============ marco ============
-\node[titulo] at (5.10,7.00) {Memoria de instrucciones (segmentado)};
-\node[nombre] at (5.10,0.35) {rtl/pipeline/instruction\_memory\_pipe.sv};
+\node[titulo] at (5.20,7.00) {Memoria de instrucciones (segmentado)};
+\node[nombre] at (5.20,0.10) {rtl/pipeline/instruction\_memory\_pipe.sv};
 
 % ============ entradas y salidas ============
-\node[pin] (i_clk)  at (-0.2,6.30) {clk};
-\node[pin] (i_addr) at (-0.2,3.40) {addr[31:0]};
-\node[pinout] (o_ins) at (10.50,3.90) {instruction[31:0]};
+\node[pin] (i_clk) at (-0.2,6.30) {clk};
+\node[pin] (i_addr) at (-0.2,3.60) {addr[31:0]};
+\node[pin] (i_wren) at (-0.2,1.35) {wr\_en};
+\node[pin] (i_wadr) at (-0.2,0.90) {wr\_addr[31:0]};
+\node[pin] (i_wdat) at (-0.2,0.45) {wr\_data[31:0]};
+\node[pinout] (o_ins) at (10.90,3.90) {instruction[31:0]};
 
 % ============ bloques internos ============
-\node[bloque, minimum height=1.2cm, minimum width=2.2cm] (idx) at (1.90,3.40)
+\node[bloque, minimum height=1.3cm, minimum width=2.2cm] (idx) at (1.90,3.60)
   {Índice de\\palabra\\\tiny addr[n+1:2]};
-\node[memoria, minimum height=1.9cm, minimum width=2.4cm] (arr) at (5.20,3.90)
+\node[memoria, minimum height=1.9cm, minimum width=2.4cm] (arr) at (5.60,3.90)
   {\textbf{Bloques M10K}\\\tiny 4096 $\times$ 32};
-\node[registro, minimum height=1.0cm, minimum width=2.4cm] (reg) at (5.20,2.00)
-  {Lectura registrada};
-\node[control, minimum height=1.0cm, minimum width=2.6cm] (oob) at (8.60,1.50)
+\node[control, minimum height=1.0cm, minimum width=2.6cm] (oob) at (7.60,1.90)
   {Dirección fuera\\de rango};
-\node[bloque, minimum height=1.4cm, minimum width=2.2cm] (mux) at (8.60,3.90)
+\node[bloque, minimum height=1.4cm, minimum width=1.9cm] (mux) at (9.40,3.90)
   {Selección\\final};
+\node[control, minimum height=1.0cm, minimum width=1.8cm, text width=1.6cm] (wr) at (1.90,0.90)
+  {Escritura del\\cargador};
 
 % ============ reloj ============
-\draw[reloj]    (0,6.30) -- (5.20,6.30) -- (5.20,4.85);
-\draw[reloj]    (0.55,6.30) -- (0.55,2.00) -- (3.90,2.00);
-\fill (0.55,6.30) circle (1pt);
+\draw[reloj] (0,6.30) -- (5.60,6.30) -- (5.60,4.85);
 \node[nota, anchor=west] at (2.60,6.48) {reloj};
 
-% ============ dirección y lectura ============
-\draw[bus] (0,3.40) -- (idx.west);
-\draw[bus] (idx.east) -- node[ancho, pos=0.5, above] {32} (arr.west |- 0,3.40);
-\draw[bus] (arr.south) -- (reg.north);
-\draw[bus] (reg.east) -- (6.80,2.00) -- (6.80,3.90) -- (mux.west |- 0,3.90);
-\draw[bus] (mux.east) -- (10.30,3.90) node[ancho, pos=0.75, above] {32};
+% ============ dirección y lectura (combinacional) ============
+\draw[bus] (0,3.60) -- (idx.west);
+\draw[bus] (idx.east) -- node[ancho, pos=0.5, above] {32} (arr.west |- 0,3.60);
+\draw[bus] (arr.east) -- node[ancho, pos=0.5, above] {32} (mux.west |- 0,3.90);
+\draw[bus] (mux.east) -- node[ancho, pos=0.5, above] {32} (o_ins.west);
+
+% ============ puerto de escritura del cargador ============
+\draw[senal] (i_wren.east) -- (wr.west |- i_wren.east);
+\draw[bus]   (i_wadr.east) -- (wr.west |- i_wadr.east);
+\draw[bus]   (i_wdat.east) -- (wr.west |- i_wdat.east);
+\draw[bus] (wr.north) -- (1.90,2.35) -- (5.20,2.35) -- (5.20,2.95);
+\node[ancho] at (0.55,1.02) {32};
+\node[ancho] at (0.55,0.57) {32};
 
 % ============ dirección fuera de rango ============
-\draw[senal, -] (0.40,3.40) -- (0.40,0.60) -- (8.60,0.60) -- (8.60,1.00);
-\draw[senal]    (oob.north) -- (mux.south);
-\fill (0.40,3.40) circle (1pt);
+\draw[senal, -] (0.25,3.60) -- (0.25,1.90) -- (6.30,1.90);
+\draw[senal] (oob.east) -- (9.40,1.90) -- (9.40,3.20);
+\fill (0.25,3.60) circle (1pt);
+\node[ancho] at (9.62,2.55) {NOP};
+
+% la lectura es combinacional; el registro interno sólo fuerza la inferencia M10K
+\node[nota, anchor=west] at (0.60,5.00) {salida combinacional; el registro\\interno fuerza la inferencia M10K};
 
 \node[marco, fit={(current bounding box)}, inner sep=9pt] {};
 \end{tikzpicture}

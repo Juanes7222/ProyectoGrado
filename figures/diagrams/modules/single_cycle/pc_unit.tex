@@ -18,10 +18,12 @@
 \node[pin] (i_mepc) at (-0.2,1.60) {mepc\_value[31:0]};
 \node[pin] (i_div)  at (-0.2,1.00) {div\_busy};
 \node[pin] (i_step) at (-0.2,0.60) {step\_hold};
+\node[pin] (i_fv)   at (-0.2,0.15) {fetch\_valid};
 
 % ============ outputs ============
 \node[pinout] (o_pc)  at (12.20,3.00) {pc[31:0]};
 \node[pinout] (o_pc4) at (12.20,5.80) {pc\_plus4[31:0]};
+\node[pinout] (o_next) at (12.20,1.60) {next\_pc[31:0]};
 
 % ============ internal blocks ============
 \node[bloque, minimum height=1.2cm, minimum width=2.5cm] (mas) at (2.20,4.80)
@@ -37,7 +39,8 @@
 
 % ============ clock and reset ============
 \draw[reloj] (i_clk.east) -- (7.50,7.00) -- (7.50,3.30) -- (reg.west |- 0,3.30);
-\draw[reloj, -] (i_rst.east) -- (1.20,6.50) -- (1.20,7.00);
+% el reinicio entra al registro por su cara oeste, sin confundirse con el reloj
+\draw[reloj] (i_rst.east) -- (7.20,6.50) -- (7.20,2.55) -- (reg.west |- 0,2.55);
 \node[nota, anchor=west] at (2.20,7.18) {reloj y reinicio};
 
 % ============ input paths ============
@@ -55,10 +58,14 @@
 % ============ hold / stop logic ============
 \draw[senal] (i_div.east)  -- (stop.west |- i_div.east);
 \draw[senal] (i_step.east) -- (stop.west |- i_step.east);
+\draw[senal] (i_fv.east)   -- (3.00,0.15) -- (3.00,0.30);
 \draw[senal] (stop.east)   -- (mux.west |- stop.east);
 
 % ============ main pipeline and feedback ============
 \draw[bus] (mux.east) -- node[ancho, pos=0.5, above] {32} (reg.west);
+\fill (7.60,3.00) circle (1.5pt);
+\draw[bus] (7.60,3.00) -- (7.60,1.60) -- (o_next.west);
+\node[ancho] at (8.90,1.74) {32};
 \draw[bus] (reg.east) -- (o_pc.west);
 \draw[bus] (reg.north) -- (sum.south);
 \draw[bus] (sum.east) -- (o_pc4.west);

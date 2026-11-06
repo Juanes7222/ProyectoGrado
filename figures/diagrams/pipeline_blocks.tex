@@ -1,264 +1,242 @@
-% Diagrama de bloques de la microarquitectura segmentada en cinco etapas.
-% Las conexiones siguen rtl/pipeline/top_pipeline.sv:
-%   - la rama se resuelve en EX y el destino de salto es el resultado de la ALU
-%   - tres multiplexores de PC: mepc/mtvec, trampa/rama y PC+4/redireccion
-%   - multiplexores de reenvio separados de los de seleccion de operandos
-%   - divisor secuencial dentro de alu_rv32im (div_busy)
-%   - csr_file en WB; mtvec y mepc salen por caminos propios
-%   - vaciado y detencion resumidos por registro en el recuadro inferior
-\documentclass[tikz,border=8pt]{standalone}
+\documentclass[tikz,border=10pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage{amsmath}
 \usetikzlibrary{arrows.meta,positioning,calc}
 \begin{document}
 \begin{tikzpicture}[
   font=\footnotesize,
-  blk/.style={draw, fill=blue!7, align=center, inner sep=2.5pt},
+  blk/.style={draw, fill=blue!6, align=center, inner sep=3pt},
+  state/.style={blk, fill=orange!30},
   mem/.style={blk, fill=green!12},
-  regblk/.style={draw, fill=orange!28, align=center, inner sep=2.5pt},
-  ctlblk/.style={draw, fill=violet!10, align=center, inner sep=2.5pt},
-  reg/.style={draw, fill=orange!28, minimum width=0.32cm, inner sep=0pt},
+  reg/.style={draw, fill=orange!30, minimum width=0.7cm, minimum height=4.7cm, inner sep=0pt},
   bus/.style={-{Latex[length=2mm]}, semithick},
-  ctl/.style={-{Latex[length=1.3mm]}, dashed, semithick},
-  lbl/.style={font=\scriptsize, inner sep=1.6pt, fill=white, align=center},
-  w/.style={font=\scriptsize, inner sep=1pt, fill=white},
-  mux/.pic={\draw[fill=white] (-0.34,0.44) -- (0.34,0.24) -- (0.34,-0.24) -- (-0.34,-0.44) -- cycle;},
-  mux3/.pic={\draw[fill=white] (-0.34,0.62) -- (0.34,0.32) -- (0.34,-0.32) -- (-0.34,-0.62) -- cycle;},
-  mux4/.pic={\draw[fill=white] (-0.34,0.64) -- (0.36,0.32) -- (0.36,-0.32) -- (-0.34,-0.64) -- cycle;},
-  muxv/.pic={\draw[fill=white] (-0.44,0.34) -- (-0.24,-0.34) -- (0.24,-0.34) -- (0.44,0.34) -- cycle;},
-  alu/.pic={\draw[fill=blue!10] (-0.52,0.58) -- (0.52,0.58) -- (0.52,-0.10)
-            -- (0,-0.58) -- (-0.52,-0.10) -- cycle;
-            \node[font=\scriptsize] at (0,0.22) {ALU};}
+  ctl/.style={-{Latex[length=1.5mm]}, dashed, semithick},
+  lbl/.style={font=\scriptsize, inner sep=1pt, fill=white},
+  sig/.style={lbl, font=\ttfamily\scriptsize},
+  sigt/.style={font=\ttfamily\tiny, inner sep=0.5pt, fill=white},
+  w/.style={font=\scriptsize, inner sep=0.5pt, fill=white},
+  wt/.style={font=\tiny, inner sep=0.5pt, fill=white},
+  mux/.pic={\draw[fill=white] (-0.32,0.38) -- (0.32,0.20) -- (0.32,-0.20) -- (-0.32,-0.38) -- cycle;},
+  mux4/.pic={\draw[fill=white] (-0.34,0.95) -- (0.34,0.5) -- (0.34,-0.5) -- (-0.34,-0.95) -- cycle;},
+  alu/.pic={\draw[fill=blue!6] (-0.50,0.58) -- (0.50,0.58) -- (0.50,-0.10)
+            -- (0,-0.58) -- (-0.50,-0.10) -- cycle;
+            \node[font=\scriptsize, align=center] at (0,0.12) {ALU\\[-2pt]{\tiny RV32IM}};}
 ]
-% ===== Etapas =====
-\foreach \x/\s in {2.20/IF, 7.80/ID, 12.30/EX, 16.60/MEM, 20.20/WB}
-  \node[font=\footnotesize\bfseries, gray!55!black] at (\x,16.05) {\s};
+% ===== Stages =====
+\foreach \x/\stage in {3.7/IF, 9.35/ID, 15.8/EX, 21.95/MEM, 26.21/WB}
+  \node[font=\footnotesize\bfseries, gray!55!black] at (\x,16.845) {\stage};
 
-% ===== Registros interetapa =====
-\foreach \x in {5.60, 9.70, 14.90, 18.10}
-  \node[reg, minimum height=5.00cm] at (\x,8.50) {};
-\node[font=\scriptsize, gray!45!black] at (5.60,11.16) {\texttt{IF/ID}};
-\node[font=\scriptsize, gray!45!black] at (9.70,11.16) {\texttt{ID/EX}};
-\node[font=\scriptsize, gray!45!black] at (14.90,11.16) {\texttt{EX/MEM}};
-\node[font=\scriptsize, gray!45!black] at (18.10,11.16) {\texttt{MEM/WB}};
+% ===== Blocks =====
+\node[state, minimum width=0.9cm, minimum height=1.0cm] (pc) at (1.4,10.27) {PC};
+\node[blk, minimum width=0.9cm, minimum height=0.55cm] (pc4) at (1.4,14.075) {PC+4};
+\node[mem, minimum width=1.8cm, minimum height=1.2cm] (imem) at (4.9,10.27) {Memoria de\\instrucciones};
+\node[state, minimum width=1.6cm, minimum height=1.6cm] (rf) at (9.65,11.07) {Banco de\\registros};
+\node[blk, minimum width=1.7cm, minimum height=0.6cm, font=\scriptsize] (immgen) at (9,8.47) {Generador de\\inmediatos};
+\node[blk, minimum width=6.571cm, minimum height=0.75cm] (cu) at (9.514,15.995) {Unidad de control};
+\node[blk, minimum width=1.4cm, minimum height=1.5cm, font=\scriptsize] (fwd) at (13.35,10.92) {Derivación};
+\node[blk, minimum width=1.7cm, minimum height=1.9cm, font=\scriptsize] (sel) at (16.1,10.72) {Selección\\de operandos};
+\node[blk, minimum width=1.95cm, minimum height=0.7cm] (bu) at (16.875,8.52) {Unidad de\\saltos};
+\node[blk, minimum width=3.9cm, minimum height=1.885cm] (hdu) at (7.7,3.503) {Detección de\\riesgos y\\derivación};
+\node[mem, minimum width=1.8cm, minimum height=1.2cm] (dmem) at (22,10.27) {Memoria de\\datos};
+\node[state, minimum width=1.0cm, minimum height=1.4cm] (csr) at (26.21,8.77) {CSR};
+\node[blk, minimum width=0.45cm, minimum height=0.4cm, inner sep=1pt, font=\tiny] (orgate) at (0.55,11.67) {OR};
 
-% ===== Bloques =====
-\node[regblk, minimum width=1.10cm, minimum height=0.80cm] (pc) at (1.70,9.20) {PC};
-\node[blk, minimum width=0.60cm, minimum height=0.46cm] (add4) at (0.72,10.55) {+4};
-\node[mem, minimum width=1.50cm, minimum height=1.20cm] (imem) at (4.15,9.45) {Mem.\\instr.};
-\node[mem, minimum width=1.90cm, minimum height=1.60cm] (rf) at (8.00,10.20) {Banco de\\registros};
-\node[blk, minimum width=1.90cm, minimum height=0.70cm] (imm) at (7.75,6.60) {Generador de\\inmediatos};
-\node[ctlblk, minimum width=5.00cm, minimum height=0.70cm] (cu) at (8.60,12.60) {Unidad de control};
-\node[ctlblk, minimum width=2.60cm, minimum height=1.30cm] (hdu) at (7.20,3.60) {Detección\\de riesgos};
-\node[ctlblk, minimum width=2.10cm, minimum height=0.60cm] (fwu) at (11.55,5.15) {Unidad de reenvío};
-\node[blk, minimum width=2.50cm, minimum height=0.55cm, font=\scriptsize] (bu) at (11.55,6.90) {Ramificación\\ \texttt{rs1, rs2} reenviados};
-\node[mem, minimum width=1.50cm, minimum height=1.30cm] (dmem) at (16.50,10.15) {Mem.\\datos};
-\node[mem, minimum width=1.40cm, minimum height=0.65cm] (csr) at (20.55,11.45) {CSR};
-\node[blk, minimum width=1.20cm, minimum height=0.50cm, dashed] (div) at (13.75,8.60) {divisor};
+\pic[rotate=-90] at (1.4,11.67) {mux};
+\pic[rotate=-90] at (4.1,12.9) {mux};
+\pic at (18.35,10.67) {alu};
+\pic at (25.71,10.42) {mux4};
 
-\pic at (13.75,10.35) {alu};
-\pic at (19.50,9.70) {mux4};
+% ===== Pipeline registers =====
+\foreach \x/\regname in {6.9/{IF/ID}, 11.55/{ID/EX}, 19.95/{EX/MEM}, 24/{MEM/WB}} {
+  \node[reg] at (\x,10.72) {};
+  \node[font=\scriptsize, rotate=90] at (\x,11.92) {\regname};
+}
 
-% ===== Multiplexores de PC =====
-\pic at (3.20,13.15) {muxv};
-\node[lbl, anchor=west] at (3.66,13.15) {\texttt{mret\_exec}};
-\pic at (3.20,12.10) {muxv};
-\node[lbl, anchor=west] at (3.68,12.10) {\texttt{trap\_flush}};
-\pic at (2.20,11.10) {muxv};
-\node[lbl, anchor=west] at (2.66,11.10) {\texttt{branch\_taken} $\vee$ \texttt{trap\_flush}};
+% ===== IF stage =====
+\draw[bus] (1.85,10.27) -- (4,10.27);
+\node[lbl] at (3.6,10.47) {PC};
+\node[wt] at (3.6,10.05) {32};
+\fill (2.7,10.27) circle (1pt);
+\draw[bus] (2.7,10.27) -- (2.7,12.27) -- (6.55,12.27);
+\node[lbl] at (4.9,12.42) {PC};
+\fill (2.7,12.27) circle (1pt);
+\draw[bus] (2.7,12.27) -- (2.7,14.075) -- (1.85,14.075);
+\draw[bus] (1.25,13.8) -- (1.25,11.99);
+\draw[bus] (4.1,12.58) -- (2.82,12.58) arc[start angle=0, end angle=180, radius=0.12]
+  -- (1.68,12.58) -- (1.68,11.99);
+\node[lbl] at (2.04,12.34) {redir.};
+\draw[bus] (1.4,11.35) -- (1.4,10.77);
+\draw[bus] (5.8,10.27) -- (6.55,10.27);
+\node[w] at (6.271,10.49) {instr.};
 
-\draw[bus] (3.20,12.81) -- (3.20,12.64) -- (3.42,12.64) -- (3.42,12.44);
-\draw[bus] (3.20,11.76) -- (3.20,11.58) -- (1.98,11.58) -- (1.98,11.44);
-\draw[bus] (2.20,10.76) -- (2.20,10.02) -- (1.70,10.02) -- (1.70,9.60);
-% PC+4 -> M3
-\draw[bus] (0.72,10.78) -- (0.72,11.72) -- (2.70,11.72) -- (2.70,11.44) -- (2.42,11.44);
-% trampa: mtvec y mepc desde el CSR
-\draw[bus] (20.20,11.78) -- (20.20,15.55) -- (3.00,15.55) -- (3.00,13.49);
-\draw[bus] (20.90,11.78) -- (20.90,15.25) -- (3.40,15.25) -- (3.40,13.49);
-\node[lbl, anchor=south] at (10.20,15.57) {\texttt{mtvec} (destino de trampa)};
-\node[lbl, anchor=north] at (10.20,15.20) {\texttt{mepc}};
-% destino de salto desde la ALU
-\draw[bus] (13.75,9.77) -- (14.74,9.77);
-\fill (14.42,9.77) circle (0.55pt);
-\draw[bus] (14.42,9.77) -- (14.42,12.05) -- (3.00,12.05) -- (3.00,12.44);
-\node[lbl, anchor=north] at (11.85,11.99) {\texttt{alu\_res}, destino de salto};
+% ===== ID stage =====
+\draw[bus] (7.25,10.27) -- (8.85,10.27);
+\fill (7.95,10.27) circle (1pt);
+\fill (7.55,10.27) circle (1pt);
+\draw[bus] (7.95,10.27) -- (7.95,15.615);
+\draw[bus] (7.55,10.27) -- (7.55,4.445);
+\fill (7.55,8.47) circle (1pt);
+\draw[bus] (7.55,8.47) -- (8.15,8.47);
+% PC lane IF/ID -> ID/EX, hopping over the instruction bus and the rd line
+\draw[bus] (7.25,12.27) -- (7.83,12.27) arc[start angle=180, end angle=0, radius=0.12]
+  -- (8.93,12.27) arc[start angle=180, end angle=0, radius=0.12] -- (11.2,12.27);
+\draw[bus] (10.45,11.57) -- (11.2,11.57);
+\draw[bus] (10.45,10.67) -- (11.2,10.67);
+\draw[bus] (9.85,8.47) -- (10.1,8.47) -- (10.1,9.17) -- (10.23,9.17)
+  arc[start angle=180, end angle=0, radius=0.12] -- (11.2,9.17);
+\node[lbl] at (9.75,8.99) {inm.};
+\fill (10.35,9.67) circle (1pt);
+\draw[bus] (10.35,9.67) -- (11.2,9.67);
+\node[wt, align=center, anchor=east] at (10.25,9.97) {derivación\\WB--ID};
+\draw[ctl] (11.4,15.62) -- (11.4,13.07);
 
-% ===== IF =====
-\draw[bus] (2.25,9.20) -- (3.40,9.20);
-\fill (2.58,9.20) circle (0.55pt);
-\fill (2.86,9.20) circle (0.55pt);
-\node[lbl] at (3.05,9.50) {\texttt{pc}};
-\node[w] at (3.05,8.95) {32};
-\draw[bus] (2.58,9.20) -- (2.58,10.32);
-\draw[bus] (2.86,9.20) -- (2.86,8.40) -- (5.44,8.40);
-\node[w, anchor=south] at (3.95,8.42) {\texttt{pc}};
-\draw[bus] (4.90,9.20) -- (5.44,9.20);
-\node[w, anchor=south] at (5.12,9.60) {\texttt{instr}};
+% ===== EX stage =====
+\draw[bus] (11.9,11.37) -- (12.65,11.37);
+\node[w] at (12.15,11.52) {RD1};
+\draw[bus] (11.9,10.47) -- (12.65,10.47);
+\node[w] at (12.15,10.62) {RD2};
+\draw[bus] (11.9,12.27) -- (15.6,12.27) -- (15.6,11.67);
+\node[w] at (15.25,11.89) {PC};
+\draw[bus] (11.9,12.62) -- (16.2,12.62) -- (16.2,11.67);
+\node[w] at (15.9,11.89) {inm.};
 
-% ===== ID =====
-\draw[bus] (5.76,9.20) -- (7.05,9.20);
-\fill (6.10,9.20) circle (0.55pt);
-\fill (6.52,9.20) circle (0.55pt);
-\fill (6.80,9.20) circle (0.55pt);
-\draw[bus] (6.10,9.20) -- (6.10,12.25);
-\draw[bus] (6.52,9.20) -- (6.52,6.95);
-\draw[bus] (6.80,9.20) -- (6.80,8.70) -- (9.54,8.70);
-\node[w, anchor=south] at (7.60,8.72) {\texttt{instr}};
-\draw[bus] (8.95,10.35) -- (9.54,10.35);
-\draw[bus] (8.95,9.05) -- (9.54,9.05);
-\node[w, anchor=north] at (9.28,10.30) {\texttt{rs1\_data}};
-\node[w, anchor=north] at (9.28,9.00) {\texttt{rs2\_data}};
-\draw[bus] (8.70,6.60) -- (9.30,6.60) -- (9.30,7.80) -- (9.54,7.80);
-\node[w, anchor=west] at (9.34,7.25) {\texttt{imm}};
-% derivacion WB -> ID
-\fill (8.75,8.10) circle (0.55pt);
-\draw[bus] (8.75,8.10) -- (9.54,8.10);
-\node[lbl, anchor=east] at (8.70,7.87) {\texttt{wb\_rd\_data}};
-% escritura en el banco de registros
-\draw[bus] (22.10,9.70) -- (22.10,1.20) -- (8.75,1.20) -- (8.75,9.40);
-\node[w, anchor=north] at (14.00,1.15) {32};
-\node[lbl, anchor=north] at (14.00,0.62) {\texttt{wb\_rd\_data}};
-% direccion de destino
-\draw[bus] (18.10,11.00) -- (18.10,11.45) -- (9.15,11.45) -- (9.15,10.90) -- (8.95,10.90);
-\node[lbl, anchor=south] at (15.10,11.47) {\texttt{rd}};
+\draw[bus] (14.05,11.37) -- (15.25,11.37);
+\draw[bus] (14.05,10.47) -- (15.25,10.47);
+\fill (14.45,11.37) circle (1pt);
+\fill (14.95,10.47) circle (1pt);
+\draw[bus] (14.45,11.37) -- (14.45,10.59) arc[start angle=90, end angle=270, radius=0.12]
+  -- (14.45,8.72) -- (15.9,8.72);
+\draw[bus] (14.95,10.47) -- (14.95,8.32) -- (15.9,8.32);
+\node[sigt] at (15.32,8.86) {ex\_rs1\_fwd};
+\node[sigt, anchor=east] at (15.8,8.14) {ex\_rs2\_fwd};
 
-% ===== EX: reenvio y seleccion de operandos =====
-\draw[bus] (9.86,10.35) -- (10.66,10.35);
-\draw[bus] (9.86,9.05) -- (10.66,9.05);
-\pic at (11.00,10.35) {mux3};
-\pic at (11.00,9.05) {mux3};
-\draw[bus] (14.86,7.60) -- (10.25,7.60) -- (10.25,10.67) -- (10.66,10.67);
-\fill (10.25,9.37) circle (0.55pt);
-\draw[bus] (10.25,9.37) -- (10.66,9.37);
-\node[lbl, anchor=east] at (14.68,7.66) {\texttt{mem\_alu\_result}};
-\draw[bus] (18.06,7.35) -- (10.45,7.35) -- (10.45,10.03) -- (10.66,10.03);
-\fill (10.45,8.73) circle (0.55pt);
-\draw[bus] (10.45,8.73) -- (10.66,8.73);
-\node[lbl, anchor=south] at (16.30,7.42) {\texttt{wb\_rd\_data}};
-\node[font=\scriptsize, anchor=south] at (11.00,11.03) {\texttt{A}};
-\node[font=\scriptsize, anchor=north] at (10.72,8.52) {\texttt{B}};
-% seleccion de operandos
-\pic at (12.20,10.35) {mux3};
-\pic at (12.20,9.05) {mux};
-\draw[bus] (11.34,10.35) -- (11.86,10.35);
-\draw[bus] (11.34,9.05) -- (11.86,9.05);
-\draw[bus] (12.20,11.02) -- (12.20,10.67);
-\node[w, anchor=south] at (12.20,11.04) {\texttt{pc}};
-\draw[bus] (11.88,8.55) -- (11.88,8.81);
-\node[w, anchor=north] at (11.88,8.50) {0};
-\draw[bus] (9.86,7.80) -- (13.00,7.80) -- (13.00,8.81) -- (11.88,8.81);
-% salidas -> ALU
-\draw[bus] (12.54,10.35) -- (13.25,10.35);
-\draw[bus] (12.54,9.05) -- (13.05,9.05) -- (13.05,9.95) -- (13.25,9.95);
-% divisor secuencial (dentro de alu_rv32im)
-\draw[bus] (13.30,9.85) -- (13.00,9.85) -- (13.00,8.60) -- (13.15,8.60);
-\draw[ctl] (13.75,8.35) -- (13.75,8.18) -- (10.05,8.18) -- (10.05,3.30) -- (8.50,3.30);
-\node[lbl, anchor=north] at (10.70,8.16) {\texttt{div\_busy}};
+\draw[bus] (16.95,11.22) -- (17.85,11.22);
+\draw[bus] (16.95,10.79) -- (17.85,10.79);
+\draw[bus] (18.85,10.92) -- (19.6,10.92);
+\fill (19.09,10.92) circle (1pt);
 
-% ===== Ramificacion (EX, operandos ya reenviados) =====
-\fill (11.42,10.35) circle (0.55pt);
-\draw[bus] (11.42,10.35) -- (11.30,10.35) -- (11.30,7.18);
-\fill (11.72,9.05) circle (0.55pt);
-\draw[bus] (11.72,9.05) -- (11.72,7.30);
-\draw[ctl] (9.86,7.45) -- (10.30,7.45) -- (10.30,6.90) -- (10.55,6.90);
-\node[lbl, anchor=north] at (10.12,7.46) {\texttt{br\_op}};
-\draw[ctl] (12.55,6.90) -- (14.60,6.90) -- (14.60,11.62) -- (4.40,11.62) -- (4.40,11.10) -- (2.66,11.10);
-\node[lbl, anchor=south] at (7.00,11.64) {\texttt{branch\_taken}};
+% control lane from ID/EX
+\draw[ctl] (11.9,12.92) -- (18.55,12.92) -- (18.55,11.25);
+\fill (16.6,12.92) circle (1pt);
+\fill (17.39,12.92) circle (1pt);
+\draw[ctl] (16.6,12.92) -- (16.6,11.67);
+\draw[ctl] (17.39,12.92) -- (17.39,8.87);
+\node[sig, anchor=east] at (16.4,13.17) {alua\_src, alub\_src};
+\node[sig, anchor=east] at (18.45,13.17) {alu\_op};
+\node[sig, anchor=west] at (17.59,12.72) {br\_op};
 
-% ===== MEM =====
-\draw[bus] (15.06,10.10) -- (15.75,10.10);
-\draw[bus] (15.06,9.50) -- (15.75,9.50);
-\node[w, anchor=south] at (15.35,10.12) {\texttt{dir.}};
-\node[w, anchor=north] at (15.35,9.48) {\texttt{rs2}};
-\draw[ctl] (15.06,8.70) -- (16.50,8.70) -- (16.50,9.50);
-\node[lbl, anchor=north] at (16.10,8.70) {\texttt{dm\_wr, dm\_ctrl}};
-% dato leido -> multiplexor de WB (sin pasar por MEM/WB)
-\draw[bus] (17.25,10.00) -- (17.60,10.00) -- (17.60,9.06) -- (17.94,9.06);
-\draw[semithick] (17.94,9.06) arc[start angle=180, end angle=0, radius=0.16];
-\draw[bus] (18.26,9.06) -- (19.14,9.06);
-\node[w, anchor=north] at (17.34,9.86) {\texttt{mem\_rdata}};
+% forwarding sources: EX/MEM register output and the write-back result (after the result mux)
+\draw[bus] (19.95,8.37) -- (19.95,7.345) -- (13.87,7.345) arc[start angle=0, end angle=180, radius=0.12]
+  -- (12.95,7.345) -- (12.95,10.17);
+\node[lbl] at (17.55,7.345) {EX/MEM};
+\fill (27.51,6.62) circle (1pt);
+\draw[bus] (27.51,6.62) -- (23.92,6.62) arc[start angle=0, end angle=180, radius=0.12]
+  -- (20.37,6.62) arc[start angle=0, end angle=180, radius=0.12] -- (13.75,6.62) -- (13.75,10.17);
+\node[lbl] at (21.95,6.62) {dato de rd (WB)};
+\draw[ctl] (9.65,3.14) -- (13.35,3.14) -- (13.35,10.17);
+\node[sig, align=center, anchor=south] at (12.025,3.183) {forward\_a,\\forward\_b};
 
-% ===== WB =====
-\draw[bus] (18.26,10.34) -- (19.14,10.34);
-\draw[bus] (18.26,9.70) -- (19.14,9.70);
-\node[w, anchor=north] at (18.60,10.28) {\texttt{alu\_res}};
-\node[w, anchor=north] at (18.60,9.64) {\texttt{PC+4}};
-% lectura del CSR (entra por el cuarto puerto)
-\draw[bus] (19.95,11.12) -- (19.95,8.42) -- (19.14,8.42);
-\node[w, anchor=north] at (19.45,8.36) {\texttt{csr\_rdata}};
-% seleccion del multiplexor de WB
-\draw[ctl] (18.26,8.75) -- (19.50,8.75) -- (19.50,9.06);
-\node[lbl, anchor=south] at (18.95,8.79) {\texttt{ru\_data\_wr\_src}};
-% escritura del CSR
-\draw[ctl] (18.26,10.90) -- (20.55,10.90) -- (20.55,11.12);
-\node[lbl, anchor=east] at (20.45,10.92) {\texttt{csr\_addr, csr\_wdata, csr\_op, csr\_wr}};
+% store data: forwarded RD2 to EX/MEM
+\fill (14.95,9.57) circle (1pt);
+\draw[bus] (14.95,9.57) -- (19.6,9.57);
 
-% ===== Control =====
-\draw[ctl] (9.70,12.25) -- (9.70,11.00);
-\node[lbl, anchor=west, align=left] at (11.30,12.78)
-  {\texttt{alu\_op, alua\_src, alub\_src, br\_op,}\\[-1pt]
-   \texttt{ru\_wr, ru\_data\_wr\_src, dm\_wr,}\\[-1pt]
-   \texttt{dm\_ctrl, csr\_*, trap\_entry, mret\_exec}};
-% trampa en WB -> trap_flush
-\draw[ctl] (18.30,11.00) -- (18.30,13.35) -- (3.70,13.35) -- (3.70,13.15);
-\node[lbl, anchor=south] at (10.20,13.37) {\texttt{trap\_flush}};
-% mret_exec desde MEM/WB
-\draw[ctl] (18.90,11.78) -- (18.90,13.70) -- (3.74,13.70) -- (3.74,13.15);
-\node[lbl, anchor=south] at (13.60,13.72) {\texttt{mret\_exec}};
+% ===== MEM stage =====
+\draw[bus] (20.3,10.92) -- (20.6,10.92) -- (20.6,10.67) -- (21.1,10.67);
+\node[w] at (20.64,11.14) {dir.};
+\draw[bus] (20.3,9.57) -- (20.6,9.57) -- (20.6,9.85) -- (21.1,9.85);
+\node[w] at (20.6,9.35) {RD2};
+\draw[ctl] (20.3,9.17) -- (22,9.17) -- (22,9.67);
+\node[sigt, align=center] at (21.4,8.82) {mem\_write,\\dm\_ctrl};
 
-% ===== Deteccion de riesgos =====
-\draw[bus] (6.10,9.20) -- (6.10,4.25);
-\node[w, anchor=east] at (6.05,6.20) {\texttt{id\_rs1, id\_rs2}};
-\draw[bus] (9.70,6.00) -- (9.70,4.45) -- (7.90,4.45) -- (7.90,4.25);
-\node[w, anchor=south] at (8.75,4.47) {\texttt{ex\_rd, ex\_ru\_data\_wr\_src}};
-\draw[bus] (14.90,6.00) -- (14.90,3.95) -- (8.50,3.95);
-\node[w, anchor=south] at (11.40,3.97) {\texttt{mem\_rd, mem\_ru\_wr, mem\_ru\_data\_wr\_src}};
-% detencion
-\draw[ctl] (5.90,3.60) -- (2.30,3.60) -- (2.30,8.80);
-\draw[ctl] (4.60,3.60) -- (4.60,5.80) -- (5.48,5.80);
-\node[lbl, anchor=south] at (3.45,3.62) {\texttt{stall}};
-% vaciado por rama o trampa
-\draw[ctl] (4.95,11.62) -- (4.95,5.30) -- (9.40,5.30) -- (9.40,6.00);
-\fill (5.70,5.30) circle (0.55pt);
-\draw[ctl] (5.70,5.30) -- (5.70,6.00);
-\node[lbl, anchor=south] at (7.30,5.32) {\texttt{flush}};
-% vaciado por carga-uso
-\draw[ctl] (7.90,4.25) -- (7.90,5.10) -- (9.55,5.10) -- (9.55,6.00);
-\node[lbl, anchor=south] at (8.55,4.68) {\texttt{load\_use, mem\_raw}};
+% ===== WB stage =====
+\draw[bus] (22.9,10.67) -- (23.87,10.67) arc[start angle=180, end angle=0, radius=0.13]
+  -- (24.13,10.67) -- (25.37,10.67);
+\draw[bus] (24.35,11.17) -- (25.37,11.17);
+\draw[bus] (24.35,10.17) -- (25.37,10.17);
+\node[w] at (24.75,10.37) {PC+4};
+\draw[bus] (25.71,9.22) -- (24.95,9.22) -- (24.95,9.67) -- (25.37,9.67);
+\draw[ctl] (24.35,11.67) -- (25.71,11.67) -- (25.71,11.17);
+\node[sigt, align=left, anchor=west] at (24.35,12.02) {reg\_write, result\_src,\\csr\_op};
+\draw[bus] (24.35,8.87) -- (25.71,8.87);
+\node[wt] at (25.05,9.04) {PC, dato};
+\draw[ctl] (24.35,8.52) -- (25.71,8.52);
+\node[sigt] at (25.05,8.69) {csr\_op};
 
-% ===== Unidad de reenvio =====
-\draw[bus] (9.70,5.90) -- (9.70,5.05) -- (10.50,5.05);
-\draw[bus] (14.90,5.92) -- (12.60,5.92);
-\draw[bus] (18.10,5.92) -- (18.10,5.72) -- (12.60,5.72);
-\node[w, anchor=east] at (9.95,5.06) {\texttt{ex\_rs1, ex\_rs2}};
-\node[w, anchor=south] at (13.20,5.94) {\texttt{rd}};
-\draw[ctl] (12.60,5.15) -- (12.90,5.15) -- (12.90,10.78) -- (11.40,10.78);
-\draw[ctl] (11.40,10.78) -- (11.40,10.67);
-\node[lbl, anchor=west] at (13.00,6.35) {\texttt{fwd\_a\_sel, fwd\_b\_sel}};
+% write-back result -> register file
+\draw[bus] (26.05,10.42) -- (27.51,10.42) -- (27.51,1.69) -- (10.35,1.69) -- (10.35,10.27);
+\node[wt] at (18.15,1.429) {32};
+% rd of the instruction in WB -> register file write port
+\draw[bus] (23.8,13.07) -- (23.8,13.41) -- (19.21,13.41) arc[start angle=0, end angle=180, radius=0.12]
+  -- (9.05,13.41) -- (9.05,11.87);
+\node[lbl] at (21.75,13.41) {rd};
 
-% ===== Leyenda y condiciones =====
-\node[draw, rounded corners=2pt, fill=black!3, inner sep=4pt,
-      font=\scriptsize, align=left, anchor=north west] (leg) at (17.45,4.55)
-  {\textbf{Leyenda}\\[1pt]
-   \tikz[baseline=-0.6ex]{\draw[bus] (0,0) -- (0.55,0);} datos\\
-   \tikz[baseline=-0.6ex]{\draw[ctl] (0,0) -- (0.55,0);} control\\
-   \tikz[baseline=-0.6ex]{\fill (0.27,0) circle (0.9pt);} conexión\\
-   cruce: sin conexión\\[2pt]
-   \tikz[baseline=-0.6ex]{\draw[fill=green!12] (0,0) rectangle (0.35,0.2);} almacenamiento\\
-   \tikz[baseline=-0.6ex]{\draw[fill=blue!7] (0,0) rectangle (0.35,0.2);} lógica\\
-   \tikz[baseline=-0.6ex]{\draw[fill=orange!28] (0,0) rectangle (0.35,0.2);} registro\\
-   \tikz[baseline=-0.6ex]{\draw[fill=violet!10] (0,0) rectangle (0.35,0.2);} control de riesgos};
+% ===== Branch unit =====
+\draw[ctl] (16.65,8.17) -- (16.65,2.197) -- (0.55,2.197) -- (0.55,11.47);
+\fill (7.75,2.197) circle (1pt);
+\draw[ctl] (7.75,2.197) -- (7.75,2.56);
+\node[sig] at (15.15,2.487) {branch\_taken};
 
-\node[draw, rounded corners=2pt, fill=black!3, inner sep=4pt,
-      font=\scriptsize, align=left, anchor=north west] (tab) at (8.90,3.30)
-  {\textbf{Vaciado y detención por registro}\\[1pt]
-   \begin{tabular}{@{}l@{\hspace{4pt}}l@{}}
-     \texttt{IF/ID}  & vaciado: \texttt{flush}; detención: \texttt{stall}\\
-     \texttt{ID/EX}  & vaciado: \texttt{flush} $\vee$ \texttt{load\_use} $\vee$ \texttt{mem\_raw}; detención: \texttt{div\_busy}\\
-     \texttt{EX/MEM} & vaciado: \texttt{trap\_flush}; detención: \texttt{div\_busy}\\
-     \texttt{MEM/WB} & sin vaciado; detención: \texttt{div\_busy}\\
-   \end{tabular}\\[2pt]
-   \texttt{stall} $=$ \texttt{load\_use} $\vee$ \texttt{mem\_raw} $\vee$ \texttt{div\_busy}};
+% ===== Hazard detection and forwarding unit =====
+\node[w] at (8.15,5.46) {rs1, rs2};
+\draw[bus] (11.8,8.37) -- (11.8,6.475) -- (10.47,6.475) arc[start angle=0, end angle=180, radius=0.12]
+  -- (8.85,6.475) -- (8.85,4.445);
+\node[sigt, align=right, anchor=east] at (10.25,6.867) {rs1, rs2, rd (EX),\\ex\_ru\_data\_wr\_src};
+\draw[bus] (20.25,8.37) -- (20.25,5.025) -- (10.47,5.025) arc[start angle=0, end angle=180, radius=0.12]
+  -- (9.5,5.025) -- (9.5,4.445);
+\node[w] at (14.95,5.286) {rd (MEM)};
+\draw[bus] (23.8,8.37) -- (23.8,4.01) -- (10.47,4.01) arc[start angle=0, end angle=180, radius=0.12]
+  -- (9.65,4.01);
+\node[w] at (17.65,4.271) {rd (WB)};
+\draw[ctl] (18.35,10.09) -- (18.35,5.75) -- (9.2,5.75) -- (9.2,4.445);
+\node[sig] at (14.15,6.011) {div\_busy};
+\fill (11.55,5.75) circle (1pt);
+\draw[ctl] (11.55,5.75) -- (11.55,8.37);
+\fill (18.35,8.07) circle (1pt);
+\fill (19.65,8.07) circle (1pt);
+\draw[ctl] (18.35,8.07) -- (24.2,8.07) -- (24.2,8.37);
+\draw[ctl] (19.65,8.07) -- (19.65,8.37);
+
+% stall: freezes PC and IF/ID
+\draw[ctl] (5.75,3.502) -- (1.15,3.502) -- (1.15,9.77);
+\fill (5.2,3.502) circle (1pt);
+\draw[ctl] (5.2,3.502) -- (5.2,8.07) -- (6.7,8.07) -- (6.7,8.37);
+\node[sig] at (3.9,3.241) {stall};
+% flush of IF/ID and ID/EX
+\draw[ctl] (7.1,4.445) -- (7.1,8.37);
+\node[sig, rotate=90] at (7.1,6.04) {flush\_if\_id};
+\fill (7.1,7.78) circle (1pt);
+\draw[ctl] (7.1,7.78) -- (11.3,7.78) -- (11.3,8.37);
+\node[sig] at (9.5,7.519) {flush\_id\_ex};
+
+% ===== Trap =====
+\draw[bus] (19.09,10.92) -- (19.09,14.075) -- (8.07,14.075) arc[start angle=0, end angle=180, radius=0.12]
+  -- (4.3,14.075) -- (4.3,13.22);
+\node[lbl] at (13.6,14.075) {destino de salto};
+\draw[bus] (26.71,9.17) -- (27.39,9.17) arc[start angle=180, end angle=0, radius=0.12]
+  -- (29.11,9.17) -- (29.11,14.74) -- (8.07,14.74) arc[start angle=0, end angle=180, radius=0.12]
+  -- (3.9,14.74) -- (3.9,13.22);
+\node[lbl] at (18.15,14.74) {destino de trampa};
+% trap_taken redirects the PC; trap_flush clears EX/MEM only
+\draw[ctl] (26.71,8.57) -- (28.31,8.57) -- (28.31,15.31) -- (0.55,15.31) -- (0.55,11.87);
+\node[sig] at (14.15,15.31) {trap\_taken};
+\fill (3.3,15.31) circle (1pt);
+\draw[ctl] (3.3,15.31) -- (3.3,12.9) -- (3.8,12.9);
+\fill (19.95,15.31) circle (1pt);
+\draw[ctl] (19.95,15.31) -- (19.95,13.07);
+\node[sig, anchor=west] at (20.25,14.417) {trap\_flush};
+\draw[ctl] (orgate.east) -- (1.1,11.67);
+
+% ===== Legend =====
+\draw[bus] (8.5,0.7) -- (9.4,0.7);
+\node[lbl, anchor=west, fill=none] at (9.5,0.7) {datos};
+\draw[ctl] (10.9,0.7) -- (11.8,0.7);
+\node[lbl, anchor=west, fill=none] at (11.9,0.7) {control};
+\node[blk, minimum width=0.6cm, minimum height=0.4cm] at (13.9,0.7) {};
+\node[lbl, anchor=west, fill=none] at (14.3,0.7) {lógica combinacional};
+\node[state, minimum width=0.6cm, minimum height=0.4cm] at (17.5,0.7) {};
+\node[lbl, anchor=west, fill=none] at (17.9,0.7) {registros};
+\node[mem, minimum width=0.6cm, minimum height=0.4cm] at (19.9,0.7) {};
+\node[lbl, anchor=west, fill=none] at (20.3,0.7) {memorias};
+
 \end{tikzpicture}
 \end{document}

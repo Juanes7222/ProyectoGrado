@@ -12,21 +12,24 @@
 \node[pinout] (o_dat) at (10.2,3.20) {data[7:0]};
 
 % ============ bloques internos ============
-\node[registro, minimum height=1.1cm, text width=2.0cm, align=center] (reg) at (2.2,3.20)
-  {Lectura\\registrada};
-\node[memoria, minimum height=1.8cm, text width=3.0cm, align=center] (rom) at (5.5,3.20)
+\node[memoria, minimum height=1.8cm, text width=3.0cm, align=center] (rom) at (4.8,3.20)
   {\textbf{4096 bytes}\\
    \tiny 256 caracteres $\times$ 16 filas\\
    \tiny inferida en M10K};
+\node[registro, minimum height=1.1cm, text width=2.0cm, align=center] (reg) at (8.3,3.20)
+  {Lectura\\
+   registrada};
 
 % ============ reloj (caída vertical limpia) ============
-\draw[reloj] (i_clk.east) -- (5.5,4.60) -- (rom.north -| {5.5,0});
+\draw[reloj] (i_clk.east) -- (4.8,4.60) -- (rom.north);
+\fill (8.3,4.60) circle (1pt);
+\draw[reloj] (4.8,4.60) -- (8.3,4.60) -- (reg.north);
 \node[nota, anchor=west] at (1.8,4.75) {reloj};
 
 % ============ buses de datos ============
-\draw[bus] (i_adr.east) -- (reg.west);
-\draw[bus] (reg.east) -- node[ancho, pos=0.5, above] {12} (rom.west);
-\draw[bus] (rom.east) -- node[ancho, pos=0.5, above] {8} (o_dat.west);
+\draw[bus] (i_adr.east) -- node[ancho, pos=0.5, above] {12} (rom.west);
+\draw[bus] (rom.east) -- node[ancho, pos=0.5, above] {8} (reg.west);
+\draw[bus] (reg.east) -- (o_dat.west);
 
 % ============ marco ============
 \node[marco, fit={(current bounding box)}, inner sep=8pt] {};
