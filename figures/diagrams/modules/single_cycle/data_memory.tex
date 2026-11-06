@@ -3,69 +3,70 @@
 \begin{document}
 \begin{tikzpicture}
 % ============ frame ============
-\node[titulo] at (6.50,8.00) {Memoria de datos (monociclo)};
-\node[nombre] at (6.50,-0.20) {rtl/single\_cycle/data\_memory.sv};
+\node[titulo] at (5.60,7.60) {Memoria de datos (monociclo)};
+\node[nombre] at (5.60,-0.15) {rtl/single\_cycle/data\_memory.sv};
 
 % ============ inputs ============
-\node[pin] (i_clk)  at (-0.2,7.20) {clk};
-\node[pin] (i_addr) at (-0.2,6.30) {addr[31:0]};
-\node[pin] (i_wdat) at (-0.2,5.40) {wr\_data[31:0]};
-\node[pin] (i_wr)   at (-0.2,4.40) {dm\_wr};
-\node[pin] (i_ctrl) at (-0.2,3.70) {dm\_ctrl[2:0]};
+\node[pin] (i_clk)  at (-0.2,7.00) {clk};
+\node[pin] (i_addr) at (-0.2,6.20) {addr[31:0]};
+\node[pin] (i_wdat) at (-0.2,5.20) {wr\_data[31:0]};
+\node[pin] (i_wr)   at (-0.2,4.20) {dm\_wr};
+\node[pin] (i_ctrl) at (-0.2,3.60) {dm\_ctrl[2:0]};
 \node[pin] (i_lwe)  at (-0.2,1.40) {wr\_en\_loader};
 \node[pin] (i_lwa)  at (-0.2,0.90) {wr\_addr\_loader[31:0]};
 \node[pin] (i_lwd)  at (-0.2,0.40) {wr\_data\_loader[31:0]};
 
 % ============ outputs ============
-\node[pinout] (o_rdat) at (13.20,5.40) {rd\_data[31:0]};
-\node[pinout] (o_be)   at (13.20,1.90) {dbg\_wr\_be[3:0]};
-\node[pinout] (o_wd)   at (13.20,0.50) {dbg\_wr\_data[31:0]};
+\node[pinout] (o_rdat) at (11.40,5.20) {rd\_data[31:0]};
+\node[pinout] (o_be)   at (11.40,1.00) {dbg\_wr\_be[3:0]};
+\node[pinout] (o_wd)   at (11.40,0.40) {dbg\_wr\_data[31:0]};
 
 % ============ internal blocks ============
-\node[control, minimum height=1.2cm, minimum width=2.4cm] (rep) at (2.0,5.40)
+\node[control, minimum height=1.2cm, minimum width=2.4cm] (rep) at (1.60,5.20)
   {Dato repetido\\en cada byte};
-\node[control, minimum height=1.3cm, minimum width=2.6cm, text width=2.4cm, align=center] (be) at (2.0,4.05)
+\node[control, minimum height=1.2cm, minimum width=2.4cm, text width=2.2cm, align=center] (be) at (1.60,3.90)
   {Habilitación\\de bytes\\\tiny be[3:0]};
-\node[control, minimum height=1.2cm, minimum width=2.6cm, text width=2.4cm, align=center] (ldr) at (2.0,0.90)
+\node[control, minimum height=1.2cm, minimum width=2.4cm, text width=2.2cm, align=center] (ldr) at (1.60,0.90)
   {Escritura del\\cargador\\\tiny (prioridad)};
 
-\node[memoria, minimum height=2.2cm, text width=3.4cm, align=center] (arr) at (6.6,5.40)
+\node[memoria, minimum height=2.0cm, text width=3.2cm, align=center] (arr) at (5.60,5.20)
   {\textbf{Cuatro carriles}\\de 8 bits\\\tiny 1024 $\times$ 32 (M10K)};
-\node[registro, minimum height=0.8cm, minimum width=3.4cm, font=\tiny, align=center] (regdir) at (6.6,3.30)
+\node[registro, minimum height=0.7cm, minimum width=3.2cm, font=\tiny, align=center] (regdir) at (5.60,3.30)
   {dirección (flanco de bajada)};
-\node[bloque, minimum height=1.2cm, minimum width=2.6cm] (idx) at (6.6,1.70)
+\node[bloque, minimum height=1.1cm, minimum width=2.6cm] (idx) at (5.60,1.80)
   {Índice de palabra\\\tiny addr[14:2]};
 
-\node[bloque, minimum height=1.8cm, text width=2.6cm, align=center] (sel) at (10.6,5.40)
+\node[bloque, minimum height=1.8cm, text width=2.4cm, align=center] (sel) at (9.20,5.20)
   {Selección de ancho\\y extensión\\\tiny byte · media · palabra};
 
 % ============ clock ============
-\draw[reloj] (i_clk.east) -- (6.6,7.20) -- (arr.north);
-\fill (8.60,7.20) circle (1.5pt);
-\draw[reloj] (8.60,7.20) -- (8.60,3.30) -- (regdir.east);
-\node[nota, anchor=west] at (2.2,7.38) {reloj};
+\draw[reloj] (i_clk.east) -- (5.60,7.00) -- (arr.north);
+\fill (5.60,7.00) circle (1.5pt);
+\draw[reloj] (5.60,7.00) -- (7.60,7.00) -- (7.60,3.30) -- (regdir.east);
+\node[nota, anchor=west] at (1.80,7.18) {reloj};
 
 % ============ write path ============
 \draw[bus]   (i_wdat.east) -- (rep.west);
 \draw[senal] (i_wr.east)   -- (be.west |- i_wr.east);
 \draw[senal] (i_ctrl.east) -- (be.west |- i_ctrl.east);
 
-\draw[bus]   (rep.east) -- node[ancho, pos=0.5, above] {32} (arr.west |- rep.east);
+\draw[bus]   (rep.east) -- node[ancho, pos=0.20, above] {32} (arr.west |- rep.east);
 
-% Stepped enable signal routing into array block
-\draw[senal] (be.east) -- (4.10,4.05) -- (4.10,5.00) -- (arr.west |- 0,5.00);
+% Stepped enable signal routing into array block (channel x=3.45)
+\draw[senal] (be.east) -- (3.45,3.90) -- (3.45,4.80) -- (arr.west |- 0,4.80);
 
-% ============ loader write port (clean rise at x=4.40, no arc needed) ============
+% ============ loader write port ============
 \draw[senal] (i_lwe.east) -- (ldr.west |- i_lwe.east);
 \draw[bus]   (i_lwa.east) -- node[ancho, pos=0.5, above] {32} (ldr.west |- i_lwa.east);
 \draw[bus]   (i_lwd.east) -- node[ancho, pos=0.5, above] {32} (ldr.west |- i_lwd.east);
 
-\draw[bus] (ldr.east) -- (4.40,0.90) -- (4.40,4.70) -- node[ancho, pos=0.5, above] {32} (arr.west |- 0,4.70);
+% Loader bus with width label on vertical segment and clean entry at arr.west (channel x=3.65)
+\draw[bus] (ldr.east) -- (3.65,0.90) -- node[ancho, pos=0.70, left] {32} (3.65,4.40) -- (arr.west |- 0,4.40);
 
-% ============ address path (drops at x=3.60, cleanly behind loader rise) ============
-\draw[bus] (i_addr.east) -- (3.60,6.30)
-  -- (3.60,5.55) arc (90:-90:0.15) % Single bridge jump over wr_data bus at y=5.40
-  -- (3.60,1.70) -- (idx.west);
+% ============ address path ============
+\draw[bus] (i_addr.east) -- (3.25,6.20)
+  -- (3.25,5.35) arc (90:-90:0.15) % Jump over main write bus at y=5.20
+  -- (3.25,1.80) -- (3.50,1.80) arc (180:0:0.15) -- (idx.west); % Jump over loader bus at x=3.65
 
 % ============ central column connections ============
 \draw[bus] (idx.north) -- (regdir.south);
@@ -74,13 +75,13 @@
 % ============ read path ============
 \draw[bus] (arr.east) -- node[ancho, pos=0.5, above] {32} (sel.west);
 \draw[bus] (sel.east) -- node[ancho, pos=0.5, above] {32} (o_rdat.west);
-\node[nota, anchor=west] at (8.40,2.60) {lectura en la segunda\\mitad del ciclo};
+\node[nota, anchor=west] at (7.40,2.60) {lectura en la segunda\\mitad del ciclo};
 
-% ============ debug outputs ============
-\draw[senal] (be.south) -- (2.0,1.90) -- (o_be.west) node[ancho, pos=0.85, above] {4};
+% ============ debug outputs (clean routing around idx block) ============
+\draw[senal] (be.south) -- (1.60,2.70) -- (2.85,2.70) -- (2.85,1.00) -- (o_be.west) node[ancho, pos=0.85, above] {4};
 
-\fill (3.40,5.40) circle (1.5pt);
-\draw[bus] (3.40,5.40) -- (3.40,0.50) -- (o_wd.west) node[ancho, pos=0.85, above] {32};
+\fill (3.00,5.20) circle (1.5pt);
+\draw[bus] (3.00,5.20) -- (3.00,0.40) -- (o_wd.west) node[ancho, pos=0.85, above] {32};
 
 % ============ bounding box ============
 \node[marco, fit={(current bounding box)}, inner sep=9pt] {};
