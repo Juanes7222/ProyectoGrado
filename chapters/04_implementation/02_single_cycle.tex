@@ -1,0 +1,223 @@
+﻿\section{Microarquitectura monociclo}
+\label{sec:monociclo}
+
+La microarquitectura monociclo implementa el conjunto de instrucciones RV32IM de manera que cada instrucción
+completa su ejecución en un único ciclo de reloj, con excepción de las operaciones de división. Por tanto, el
+CPI nominal es~\num{1} para las instrucciones del conjunto base RV32I y para las cuatro variantes de
+multiplicación de la extensión M (MUL, MULH, MULHU y MULHSU). En cambio, las instrucciones DIV, DIVU, REM y
+REMU requieren un CPI efectivo de~\num{34} debido al uso del divisor secuencial descrito en la~\cref{subsec:alu}. Los saltos condicionales e incondicionales también se resuelven dentro de un único ciclo. La
+dirección de destino y, cuando corresponde, la condición del salto se calculan antes del siguiente flanco de
+reloj, lo que permite actualizar el contador de programa sin introducir ciclos adicionales.
+
+El módulo superior, \texttt{top\_single\_cycle.sv}, integra los componentes del procesador y las conexiones
+necesarias para formar el camino de datos. Los multiplexores se describen directamente como lógica
+combinacional mediante bloques \texttt{always\_comb}, sin utilizar módulos independientes para cada uno. La
+unidad de control también tiene un comportamiento combinacional y se implementa dentro del módulo superior,
+
+siguiendo la lógica definida en \texttt{control\_unit.sv}. El vector de reinicio corresponde a \texttt{0x00000000} (ADR-012). La organización general del procesador se presenta en la~\cref{fig:bloques_monociclo}, mientras que las subsecciones siguientes describen su funcionamiento y las
+principales decisiones de implementación.
+
+\subsection{Camino de datos}
+\label{subsec:monociclo_datapath}
+
+Para explicar el funcionamiento del camino de datos se utiliza como ejemplo una instrucción de carga de palabra (\texttt{LW}). A través de esta instrucción se describe el recorrido desde la búsqueda hasta la escritura del
+resultado en el banco de registros. Aunque se identifican cinco fases funcionales, todas se realizan dentro del
+mismo ciclo de reloj, ya que no existen registros intermedios que separen estas fases.
+
+\paragraph{Búsqueda (Fetch).}
+
+El contador de programa (\texttt{PC}) contiene la dirección de la siguiente instrucción que debe ejecutarse.
+Esta dirección se utiliza para consultar la memoria de instrucciones, cuya lectura registrada direccionada con
+el siguiente contador de programa permite obtener la instrucción completa de \SI{32}{\bit} durante el ciclo en
+que se ejecuta. En paralelo, se calcula la dirección secuencial, que corresponde a sumar cuatro bytes al valor
+actual del contador de programa. Esta dirección se utilizará para continuar con la siguiente instrucción cuando
+no se produzca un cambio en el flujo de ejecución.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/single_cycle/pc_unit.pdf}
+  \caption{Diagrama de bloques del contador de programa monociclo. La selección del siguiente valor respeta el orden de prioridad excepción, retorno de excepción, salto y dirección secuencial.}
+  \label{fig:bloque_pc_sc}
+\end{figure}
+
+\paragraph{Decodificación (Decode).}
+
+Una vez obtenida la instrucción, se examinan sus campos para identificar la operación que debe realizarse y los
+registros involucrados. Entre estos campos se encuentran el código de operación (\texttt{opcode}), los campos
+de función (\texttt{funct3} y \texttt{funct7}) y los identificadores de los registros fuente y destino. También
+se extraen los bits necesarios para reconocer determinadas instrucciones, como ocurre con algunas operaciones
+del sistema.
+
+A partir de esta información, la unidad de control determina qué operaciones deben realizar los componentes del
+camino de datos. Al mismo tiempo, el banco de registros consulta los dos registros fuente indicados por la
+instrucción y entrega sus valores. Por otra parte, el generador de inmediatos interpreta el formato de la
+instrucción y reconstruye el valor constante de \SI{32}{\bit} que utilizarán las operaciones que lo requieren.
+
+En el caso de la instrucción \texttt{LW rd, offset(rs1)}, el código de operación identifica una operación de
+carga (\texttt{7'b0000011}), mientras que el campo \texttt{funct3} con valor \texttt{3'b010} indica que se debe
+acceder a una palabra completa. El registro fuente \texttt{rs1} proporciona la dirección base y el inmediato,
+obtenido a partir del formato I, representa el desplazamiento que se sumará a dicha dirección.
+
+\paragraph{Ejecución (Execute).}
+
+Antes de ingresar a la unidad aritmética y lógica (ALU), se seleccionan los dos operandos que participarán en
+la operación. El primer operando puede provenir de un registro, del contador de programa o del valor cero. Esta
+selección permite realizar operaciones aritméticas entre registros, calcular direcciones relativas al contador
+de programa y ejecutar instrucciones que requieren cero como primer operando, como ocurre con \texttt{LUI}.
+Esta organización corresponde a la decisión documentada en el ADR-005.
+
+El segundo operando puede provenir del banco de registros o del inmediato generado durante la decodificación.
+De esta manera, la ALU puede realizar operaciones entre dos registros o combinar un valor almacenado en un
+registro con una constante definida por la instrucción.
+
+
+Para la instrucción \texttt{LW}, se utiliza el contenido de \texttt{rs1} como primer operando y el desplazamiento inmediato como segundo operando. La ALU suma ambos valores y obtiene la dirección efectiva de memoria, que identifica la posición desde la cual se debe leer el dato.
+
+En paralelo con las operaciones de la ALU, la unidad de saltos evalúa las condiciones de las instrucciones de ramificación a partir de los valores obtenidos del banco de registros y del tipo de comparación indicado por la instrucción. Cuando la instrucción no corresponde a una operación de salto, no se modifica el flujo de ejecución, salvo en el caso de los saltos incondicionales.
+
+Para las instrucciones \texttt{JAL} y \texttt{JALR}, la ALU calcula la dirección de destino a partir de los operandos seleccionados. En \texttt{JAL}, se suma el contador de programa al inmediato del formato J. En \texttt{JALR}, se suma el contenido del registro fuente al inmediato del formato I. La unidad de saltos identifica estas operaciones y determina que debe utilizarse la dirección calculada como nuevo valor del contador de programa, en lugar de continuar con la dirección secuencial. El resultado queda preparado para actualizar el contador de programa en el siguiente flanco de subida del reloj.
+
+\paragraph{Acceso a memoria (Memory).}
+
+Durante esta fase, la memoria de datos recibe la dirección efectiva calculada por la ALU. También recibe el tipo de acceso indicado por el campo \texttt{funct3} de la instrucción, que permite identificar el ancho de la operación y, en el caso de las cargas, el tipo de extensión que debe aplicarse al dato leído.
+
+En las instrucciones de almacenamiento (\texttt{SB}, \texttt{SH} y \texttt{SW}), se habilita la escritura del contenido del segundo registro fuente en la dirección calculada. La lógica de escritura por byte determina qué posiciones de memoria deben modificarse según el ancho del acceso solicitado.
+
+En el caso de \texttt{LW}, no se realiza ninguna escritura en memoria. En su lugar, la memoria entrega la palabra almacenada en la dirección efectiva. Debido a que la lectura es combinacional, el dato queda disponible durante el mismo ciclo y puede continuar hacia la etapa de escritura en el banco de registros.
+
+\paragraph{Escritura (Write-back).}
+
+En la última fase se selecciona el valor que debe almacenarse en el banco de registros. La implementación contempla cuatro posibles orígenes: el resultado de la ALU, el dato leído de memoria, la dirección secuencial del contador de programa y el dato proveniente de los registros de control y estado (CSR). Esta selección permite atender las distintas clases de instrucciones que requieren modificar un registro destino.
+
+El valor seleccionado se dirige a la entrada de escritura del banco de registros. La actualización se realiza durante el flanco de subida del reloj, siempre que la instrucción habilite la escritura y proporcione un registro destino válido.
+
+Para la instrucción \texttt{LW}, se selecciona el dato obtenido de la memoria de datos. Este valor se almacena en el registro destino indicado por el campo correspondiente de la instrucción, completando su ejecución dentro del mismo ciclo de reloj.
+
+\subsection{Unidad de control monociclo}
+\label{subsec:monociclo_control}
+
+La unidad de control monociclo tiene un comportamiento completamente combinacional. Recibe los campos de la instrucción que permiten identificar la operación, como el código de operación y los campos de función. A partir de esta información, determina qué acciones deben realizar los distintos componentes del procesador. Sus decisiones establecen la selección de los operandos de la ALU, el tipo de acceso a memoria, las operaciones de escritura en el banco de registros y las condiciones para actualizar el contador de programa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/single_cycle/control_unit.pdf}
+  \caption{Diagrama de bloques de la unidad de control. A partir de la clase de instrucción, el módulo decodifica el camino de datos, la extensión M y las instrucciones de sistema, y produce todas las señales de control de forma combinacional. La misma lógica se utiliza en las dos microarquitecturas.}
+  \label{fig:bloque_control}
+\end{figure}
+
+A continuación, se describen algunas decisiones de diseño relacionadas con la generación de las señales de control.
+
+\paragraph{Selección del primer operando de la ALU.}
+
+En lugar de limitar la selección del primer operando de la ALU a dos alternativas, la implementación contempla tres posibilidades: el contenido de un registro fuente, el contador de programa y el valor cero. Esta decisión, documentada en el ADR-005, permite atender diferentes necesidades de las instrucciones sin incorporar rutas adicionales para cada operación.
+
+La tercera alternativa se utiliza en la instrucción \texttt{LUI}. Esta operación debe cargar en un registro un inmediato desplazado doce posiciones hacia la izquierda. Para obtener el resultado, la ALU recibe cero como primer operando y el inmediato correspondiente como segundo operando. De esta manera, no se utiliza como operando el contenido de un registro que no participa en la operación.
+
+\paragraph{Control de memoria.}
+
+El tipo de acceso a memoria se obtiene directamente del campo \texttt{funct3} de las instrucciones de carga y almacenamiento (ADR-022). Esta decisión aprovecha la codificación definida por la arquitectura RISC-V, que utiliza dicho campo para identificar el ancho de la operación. En las instrucciones de carga, también permite distinguir entre las operaciones que requieren extensión de signo y aquellas que utilizan extensión con ceros. Por tanto, no es necesario establecer una codificación adicional para transmitir esta información a la memoria de datos.
+
+\paragraph{Decodificación de la extensión M.}
+
+Las instrucciones de multiplicación y división comparten el código de operación \texttt{OP\_REG} (\texttt{7'b0110011}) con las instrucciones aritméticas entre registros del conjunto base. Para distinguirlas, la unidad de control examina el campo \texttt{funct7}. En las instrucciones de la extensión M, este campo corresponde a \texttt{7'b0000001}, mientras que las operaciones aritméticas del conjunto base utilizan \texttt{7'b0000000} (ADR-022).
+
+Una vez identificada la instrucción, la unidad de control determina la operación específica que debe realizar la ALU. Para ello, genera un código de operación interno de cinco bits que permite seleccionar la operación aritmética o lógica correspondiente, incluidas las variantes de multiplicación y división de la extensión M.
+
+\paragraph{Instrucciones no implementadas.}
+
+Las instrucciones que no cuentan con una implementación funcional en esta microarquitectura se procesan mediante el caso predeterminado de la lógica de decodificación. En esta situación, se deshabilitan las operaciones de escritura en el banco de registros y en la memoria de datos, y la unidad de saltos recibe una condición que indica que no debe modificar el flujo de ejecución. Por tanto, estas instrucciones no generan escrituras ni cambios de flujo de control, y el contador de programa continúa con la dirección secuencial, correspondiente a la dirección actual más cuatro bytes.
+
+La finalización de los programas de prueba no depende de la ejecución de \texttt{ECALL}. En su lugar, se utiliza la convención \texttt{tohost} definida en el ADR-028, mediante la cual el programa escribe el valor \num{1} en una dirección de memoria previamente acordada. El entorno de verificación utiliza esta escritura como indicador de finalización.
+
+\paragraph{Tabla resumida de señales de control.}
+
+La~\cref{tab:control_signals} resume las principales señales de control generadas para cada clase de instrucción. Esta tabla permite identificar cómo la unidad de control configura el camino de datos según la operación que debe ejecutarse.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Señales de control principales por clase de instrucción
+    en la microarquitectura monociclo.}
+  \label{tab:control_signals}
+  \begin{tabular}{lccccc}
+    \toprule
+    Clase                      & \texttt{alua\_src}   & \texttt{alub\_src} & \texttt{ru\_wr} &
+    \texttt{ru\_data\_wr\_src} & \texttt{br\_op[4:3]}                                                         \\
+    \midrule
+    R-type ALU                 & 00                   & 0                  & 1               & 00 (ALU)  & 00 \\
+    I-type ALU                 & 00                   & 1                  & 1               & 00 (ALU)  & 00 \\
+    LUI                        & 10                   & 1                  & 1               & 00 (ALU)  & 00 \\
+    AUIPC                      & 01                   & 1                  & 1               & 00 (ALU)  & 00 \\
+    JAL                        & 01                   & 1                  & 0               & 10 (PC+4) & 10 \\
+    JALR                       & 00                   & 1                  & 0               & 10 (PC+4) & 11 \\
+    Branch                     & 01                   & 0                  & 0               & 00        & 01 \\
+    Load                       & 00                   & 1                  & 1               & 01 (MEM)  & 00 \\
+    Store                      & 00                   & 1                  & 0               & 00        & 00 \\
+    M-extension                & 00                   & 0                  & 1               & 00 (ALU)  & 00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Se omite la señal \texttt{dm\_wr} de la tabla para facilitar su lectura, ya que únicamente se activa en las
+instrucciones de almacenamiento (\texttt{Store}). Por su parte, la columna \texttt{ru\_data\_wr\_src} identifica el
+origen del valor que se escribe en el banco de registros: el resultado de la ALU, el dato leído de memoria, \texttt{PC+4} o el contenido de los registros CSR.
+
+
+\subsection{Camino crítico y límite de frecuencia}
+\label{subsec:monociclo_fmax}
+
+En una microarquitectura monociclo, todas las operaciones necesarias para completar una instrucción deben
+realizarse dentro de un mismo período de reloj. Esto significa que el tiempo de dicho período debe ser suficiente
+para que los datos atraviesen los bloques combinacionales involucrados y lleguen a su destino antes del siguiente
+flanco activo del reloj. Por tanto, la frecuencia máxima de operación está condicionada por la ruta de datos que
+presenta el mayor retardo de propagación entre dos elementos secuenciales.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/fig_path_critical.pdf}
+  \caption{Diagrama del camino crítico de la microarquitectura monociclo.}
+  \label{fig:monociclo_camino_critico}
+\end{figure}
+
+En esta implementación, la instrucción de carga (\texttt{LW}) constituye una de las principales rutas candidatas a
+determinar el camino crítico, debido a la cantidad de operaciones que requiere para completarse. Su ejecución
+comienza cuando el contador de programa (\texttt{PC}) proporciona la dirección de la instrucción a la memoria de
+instrucciones. Una vez obtenida, sus campos se utilizan para generar las señales de control, leer el operando
+correspondiente del banco de registros y obtener el desplazamiento inmediato. Estos valores permiten calcular,
+mediante la ALU, la dirección de memoria desde la cual se recuperará el dato solicitado.
+
+El recorrido continúa con la lectura de la memoria de datos y la selección del valor que será escrito nuevamente
+en el banco de registros. De esta manera, el dato atraviesa diferentes bloques combinacionales antes de alcanzar
+el  registro de destino. La~\cref{fig:monociclo_camino_critico} representa este recorrido y muestra cómo se
+relacionan los principales componentes involucrados en la ejecución de una instrucción \texttt{LW}.
+
+Cada bloque y sus respectivas interconexiones aportan un retardo de propagación al recorrido. La suma de estos
+retardos, junto con los tiempos de establecimiento de los registros involucrados, determina el período mínimo de
+reloj que puede soportar la implementación. En consecuencia, una ruta combinacional más extensa puede limitar la
+frecuencia de operación, incluso cuando el resto de las instrucciones requiere menos tiempo para completarse.
+
+Además de la ruta correspondiente a \texttt{LW}, la multiplicación implementada mediante bloques DSP constituye
+otra ruta candidata que debe considerarse. En este caso, el retardo depende de la lógica que conecta los
+multiplexores de entrada de la ALU con el bloque DSP y de la ruta utilizada para llevar el resultado hasta el
+multiplexor de escritura. Si esta trayectoria presenta un retardo superior al de la ruta de carga, podría
+convertirse en el camino crítico del diseño. Por esta razón, la identificación definitiva de la ruta limitante se
+realiza mediante el análisis estático de temporización del sintetizador, que considera los retardos de los
+recursos físicos y de sus interconexiones después de la implementación.
+
+Por otra parte, el divisor secuencial no representa necesariamente una limitación para la frecuencia máxima, a
+pesar de que su operación requiere \num{34} ciclos de reloj. Esta diferencia se debe a que su funcionamiento está
+distribuido a lo largo de varios ciclos mediante una máquina de estados y registros internos que almacenan los
+resultados intermedios. Una vez finalizada la operación, el resultado se presenta en el bus \texttt{alu\_res}
+cuando la señal \texttt{div\_busy} se desactiva. Por tanto, el retardo que debe considerarse para la frecuencia de
+operación corresponde al recorrido combinacional entre los registros que almacenan el resultado y su destino, y no
+a los \num{34} ciclos que requiere completar la división.
+
+Esta distinción permite separar dos características diferentes de una operación. La latencia representa el número
+de ciclos necesarios para obtener el resultado, mientras que el retardo combinacional determina cuánto tiempo
+necesita una señal para propagarse dentro de un ciclo de reloj. En consecuencia, una operación puede presentar una
+latencia elevada sin imponer necesariamente una restricción equivalente sobre la frecuencia máxima del procesador.
+
+Finalmente, la frecuencia máxima obtenida para esta microarquitectura corresponde a la implementación sobre la FPGA
+Intel Cyclone V de la tarjeta DE1-SoC. Los valores reportados por el análisis de temporización, junto con la
+identificación de las rutas limitantes, se presentan y analizan en el~\cref{chap:resultados}.
+
+

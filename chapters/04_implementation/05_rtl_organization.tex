@@ -1,0 +1,27 @@
+﻿\section{Organización del RTL}
+\label{sec:organizacion_rtl}
+
+El código de nivel de transferencia entre registros (RTL) se organiza en tres directorios, diferenciados según el
+grado de reutilización de sus módulos entre las dos microarquitecturas. Esta distribución permite identificar qué
+componentes son comunes al procesador y cuáles corresponden específicamente a la implementación monociclo o
+segmentada. La \cref{tab:modulos_rtl} presenta el inventario de los módulos, su ubicación dentro del repositorio,
+el módulo de nivel superior que los instancia y la subsección de este capítulo donde se describe su funcionamiento.
+
+\input{tables/tab_modules.tex}
+
+La implementación del RTL sigue un conjunto de decisiones comunes que establecen los criterios de codificación y
+organización del hardware. La primera corresponde al estilo de descripción en SystemVerilog definido en el
+ADR-010. Los bloques secuenciales se describen mediante \texttt{always\_ff}, sincronizados con el flanco de subida
+del reloj, mientras que los bloques combinacionales utilizan \texttt{always\_comb}. Asimismo, las señales se
+declaran mediante el tipo \texttt{logic}, en lugar de utilizar los tipos \texttt{reg} y \texttt{wire} propios del
+estilo tradicional de Verilog. Las constantes locales se definen mediante \texttt{localparam} dentro de cada
+módulo. Además, las descripciones combinacionales asignan valores a todas sus salidas en cada ruta de ejecución,
+evitando la inferencia de latches por asignaciones incompletas en las estructuras condicionales.
+
+El conjunto de decisiones que orienta la organización y descripción del RTL se encuentra documentado en el
+apéndice de registros de decisión arquitectónica (\cref{app:adrs}). Allí se presentan las alternativas
+consideradas, los criterios utilizados para seleccionarlas y la justificación de las decisiones adoptadas.
+
+Asi mismo, el código del proyecto se encuentra bajo control de versiones mediante Git. El repositorio se encuentra
+disponible en la plataforma GitHub, en la dirección \url{https://github.com/Juanes7222/riscv-rv32im-fpga.git}.
+

@@ -1,0 +1,166 @@
+﻿\section{Entorno de verificación}
+\label{sec:entorno_verificacion}
+
+Para automatizar la ejecución de las pruebas se desarrolló
+un entorno de verificación basado en cocotb~\cite{cocotbDocs},
+una herramienta que permite controlar la simulación de
+circuitos digitales mediante programas escritos en Python.
+Este entorno se encargó de preparar los programas de prueba,
+inicializar el procesador, controlar su ejecución y evaluar
+los resultados obtenidos. La misma infraestructura se
+utilizó para ambas microarquitecturas, con las adaptaciones
+necesarias para sus respectivas interfaces, lo que permitió
+aplicar un procedimiento de verificación homogéneo.
+
+El procedimiento comenzó con la compilación de los programas
+de prueba, escritos en ensamblador RISC-V o en C, mediante
+la cadena de herramientas \texttt{riscv-none-elf-gcc}.
+Como resultado se obtuvieron archivos ejecutables en
+formato ELF, que contienen las instrucciones, los datos
+iniciales y la información de los símbolos definidos
+durante la compilación y el enlace. Esta información
+permite identificar las direcciones de memoria utilizadas
+por el programa, incluyendo aquellas destinadas a comunicar
+el resultado de las pruebas.
+
+Debido a que las memorias del procesador se inicializan
+mediante archivos de texto, los ejecutables se sometieron
+a un proceso de conversión que separa las instrucciones
+de los datos. De esta manera, se generaron dos archivos
+de inicialización con palabras de~\SI{32}{\bit}
+representadas en formato hexadecimal. Uno contiene
+el programa que se cargará en la memoria de instrucciones,
+mientras que el otro establece el contenido inicial
+de la memoria de datos. Esta separación corresponde
+a la organización de memorias utilizada por ambas
+microarquitecturas.
+
+Las posiciones de memoria que no contienen información
+del programa se inicializan con valores conocidos.
+En la memoria de instrucciones se utiliza la codificación
+\texttt{0x00000013}, correspondiente a la instrucción
+nula \texttt{NOP} (\texttt{ADDI x0, x0, 0}), que
+no modifica el estado arquitectónico del procesador.
+Por su parte, las posiciones restantes de la memoria
+de datos se inicializan en cero. Esta preparación
+permite establecer condiciones de partida reproducibles
+y evita que el contenido inicial de las memorias
+dependa de valores no definidos.
+
+Una vez preparados los programas, la simulación se
+realizó con Icarus Verilog, encargado de ejecutar
+el comportamiento del diseño descrito en SystemVerilog.
+Cocotb se utilizó para controlar el banco de pruebas
+y observar el procesador durante su funcionamiento.
+Antes de iniciar cada ejecución se generó la señal
+de reloj, se aplicó la secuencia de reinicio y se
+cargó el contenido de las memorias. Estas operaciones
+se realizaron mediante la interfaz de programación
+de Verilog (VPI), que permite acceder a los componentes
+del diseño desde el entorno de simulación.
+
+Durante la ejecución, el banco de pruebas supervisó
+las operaciones de escritura en la memoria de datos
+para identificar la finalización de los programas.
+En las pruebas de \texttt{riscv-tests}, esta condición
+se determina mediante la convención \texttt{tohost},
+adoptada en el procedimiento de verificación.
+Cada programa comunica su resultado escribiendo
+un valor en una dirección de memoria identificada
+por dicho símbolo, cuya ubicación se obtiene a
+partir de la información contenida en el archivo ELF.
+
+Según esta convención, el valor~\num{1} indica que
+el programa superó las comprobaciones realizadas,
+mientras que un valor diferente representa un fallo.
+En este último caso, el número de la comprobación
+fallida se codifica mediante la expresión
+$(\text{TESTNUM} \ll 1) \mid 1$. El entorno de
+verificación interpreta el valor escrito para
+determinar el resultado de la prueba, sin necesidad
+de inspeccionar manualmente las operaciones
+intermedias ejecutadas por el procesador.
+
+Para detectar esta condición de finalización se
+supervisan las operaciones de escritura en memoria
+durante la simulación. La observación se realiza
+en cada flanco descendente del reloj, utilizando
+las señales correspondientes a la interfaz de
+memoria de cada microarquitectura. En el procesador
+segmentado, la información se obtiene de la etapa
+de acceso a memoria, donde se determina la dirección
+de escritura y se habilita la operación correspondiente.
+De esta manera, el mismo criterio de finalización
+puede aplicarse a ambas implementaciones, aunque
+su organización interna sea diferente.
+
+También se estableció un límite de~\num{200000}
+ciclos de reloj para evitar que una prueba permanezca
+ejecutándose indefinidamente. Si el programa no
+comunica su resultado dentro de este intervalo,
+la ejecución se clasifica como tiempo agotado
+(\texttt{TIMEOUT}). Esta condición permite distinguir
+entre un fallo identificado explícitamente por
+el programa y una ejecución que no consigue alcanzar
+su punto de finalización. Esta última situación
+puede presentarse, por ejemplo, cuando un error
+en el control de flujo provoca que el procesador
+permanezca ejecutando instrucciones sin terminar
+la prueba.
+
+La detección de la finalización también se utiliza
+para conservar los resultados de los contadores de
+rendimiento incorporados en el procesador. Una vez
+reconocida la condición de terminación, se detiene
+su actualización para mantener disponibles los
+valores correspondientes a los ciclos transcurridos
+y las instrucciones retiradas. Este mecanismo
+permite recuperar las mediciones asociadas al
+intervalo de ejecución definido para cada programa,
+sin incorporar ciclos posteriores a su finalización.
+
+Además de las pruebas que comunican su resultado
+mediante \texttt{tohost}, el entorno incorpora
+un procedimiento de comparación diferencial
+con un modelo de referencia en Python. En este
+caso, el programa se ejecuta tanto en el procesador
+como en el modelo, utilizando condiciones iniciales
+equivalentes. Posteriormente, se contrastan los
+estados arquitectónicos obtenidos para identificar
+posibles diferencias entre ambas ejecuciones.
+Este procedimiento no depende de que el programa
+comunique un resultado de aprobación o fallo,
+pues la comprobación se fundamenta en los valores
+producidos durante su ejecución.
+
+La~\cref{fig:flujo_verificacion} presenta el
+procedimiento general del entorno, desde la
+preparación de los programas hasta la evaluación
+de los resultados. Se distinguen los dos métodos
+empleados para comprobar la corrección funcional,
+mediante la convención \texttt{tohost} y la
+comparación con el modelo de referencia, cuyo
+funcionamiento se desarrolla en
+la~\cref{sec:modelo_referencia}.
+
+
+\begin{figure}[H]
+    \centering
+
+    \includegraphics[
+        width=0.9\textwidth
+    ]{figures/diagrams/verification.pdf}
+
+    \caption{Flujo del entorno de verificación funcional.
+    Los programas de prueba se compilan y se convierten
+    en archivos de inicialización para su ejecución
+    en el procesador. La corrección se evalúa mediante
+    los resultados comunicados a través de
+    \texttt{tohost} o mediante la comparación
+    del estado arquitectónico con el modelo de
+    referencia en Python.}
+
+    \label{fig:flujo_verificacion}
+\end{figure}
+
+

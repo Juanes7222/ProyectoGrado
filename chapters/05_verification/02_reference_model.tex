@@ -1,0 +1,243 @@
+﻿\section{Modelo de referencia en Python}
+\label{sec:modelo_referencia}
+
+Como complemento a las pruebas de conformidad, se
+desarrolló un modelo de referencia en Python que
+reproduce el comportamiento funcional del procesador
+RISC-V. Su propósito es proporcionar una ejecución
+independiente con la cual comparar los resultados
+obtenidos por las microarquitecturas monociclo y
+segmentada. Para ello, el modelo interpreta las
+instrucciones de un programa y actualiza el estado
+arquitectónico según las operaciones ejecutadas.
+Esta comparación permite detectar discrepancias
+que podrían pasar inadvertidas al observar
+únicamente el resultado final comunicado por
+un programa de prueba.
+
+El modelo se implementó utilizando exclusivamente
+la biblioteca estándar de Python y puede ejecutarse
+sin depender de un simulador de hardware ni del
+entorno cocotb. Esto permite evaluar su funcionamiento
+mediante pruebas unitarias independientes y facilita
+su utilización como referencia para ambas
+microarquitecturas. Su diseño se fundamenta en
+el comportamiento definido por el conjunto de
+instrucciones y no en la organización interna
+de los procesadores que se desean verificar.
+
+A diferencia de las implementaciones en SystemVerilog,
+el modelo no reproduce ciclos de reloj ni divide
+la ejecución de las instrucciones en etapas.
+Su funcionamiento es secuencial, de manera que
+cada instrucción se ejecuta completamente antes
+de comenzar la siguiente. Para ello, se obtiene
+la instrucción almacenada en la dirección indicada
+por el contador de programa, se identifica
+la operación correspondiente y se actualizan
+los componentes del estado arquitectónico
+afectados por su ejecución.
+
+En condiciones normales, el contador de programa
+avanza cuatro bytes para señalar la siguiente
+instrucción. Sin embargo, cuando se ejecuta
+un salto o una bifurcación tomada, se actualiza
+con la dirección de destino correspondiente.
+De esta manera, el modelo reproduce tanto la
+ejecución secuencial como los cambios en el
+flujo de control, sin incorporar los mecanismos
+de búsqueda anticipada, detención o invalidación
+utilizados por una arquitectura segmentada.
+
+El estado representado por el modelo comprende
+los registros de propósito general, el contador
+de programa, las memorias de instrucciones y
+datos, y los registros de control y estado
+admitidos por el procesador. El banco de registros
+contiene~\num{32} posiciones de~\SI{32}{\bit},
+conforme a la organización de RISC-V. Entre
+ellas, el registro \texttt{x0} permanece
+en cero, por lo que cualquier escritura
+dirigida a este registro se descarta.
+
+La memoria de instrucciones dispone de una
+capacidad predeterminada de~\SI{64}{\kibi\byte}
+y almacena las instrucciones que el modelo
+interpreta durante la ejecución. Por su parte,
+la memoria de datos cuenta con una capacidad
+predeterminada de~\SI{32}{\kibi\byte} y permite
+realizar operaciones de lectura y escritura
+de bytes, medias palabras y palabras completas.
+Estas operaciones siguen una organización
+de memoria por bytes y un orden de almacenamiento
+de menor a mayor significancia
+(\textit{little-endian}), de acuerdo con
+la configuración adoptada en el proyecto.
+
+Además del conjunto de registros de propósito
+general, el modelo incorpora los registros
+de control y estado (CSR) utilizados por
+la implementación, entre ellos
+\texttt{mstatus}, \texttt{misa}, \texttt{mtvec},
+\texttt{mscratch}, \texttt{mepc}, \texttt{mcause},
+\texttt{mtval} y \texttt{mcounteren}.
+Estos registros permiten representar las
+operaciones de control del modo máquina y
+conservar la información asociada al
+tratamiento de excepciones.
+
+El modelo contempla las instrucciones del
+conjunto base RV32I y las ocho operaciones
+de multiplicación, división y resto
+correspondientes a la extensión M. También
+incorpora las instrucciones de acceso a
+registros de control y estado de la extensión
+Zicsr, junto con las funcionalidades de
+modo máquina implementadas por el procesador.
+Las instrucciones \texttt{CSRRW}, \texttt{CSRRS}
+y \texttt{CSRRC}, así como sus variantes
+inmediatas, permiten consultar o modificar
+estos registros según las condiciones
+establecidas por la arquitectura. Por ejemplo,
+las operaciones \texttt{CSRRS} y \texttt{CSRRC}
+no modifican el registro de control y estado
+cuando utilizan \texttt{x0} como registro
+fuente.
+
+El modelo también reproduce el tratamiento
+de las excepciones admitidas por el procesador.
+Cuando una instrucción provoca una excepción
+síncrona, su dirección se conserva en el
+registro \texttt{mepc}, mientras que
+\texttt{mcause} identifica la causa del
+evento y \texttt{mtval} almacena información
+adicional cuando corresponde. Este
+comportamiento sigue el criterio establecido
+por la especificación privilegiada de
+RISC-V~\cite{RISCVPriv2019Manual} y permite
+comprobar que ambas microarquitecturas
+registren correctamente la información
+necesaria para el tratamiento de excepciones.
+
+El alcance funcional del modelo se corresponde
+con las instrucciones y mecanismos admitidos
+por las implementaciones desarrolladas.
+Las instrucciones no reconocidas se tratan
+como operaciones sin efectos sobre los registros
+de propósito general o la memoria, de acuerdo
+con el comportamiento de decodificación
+actualmente utilizado por el procesador.
+No obstante, esta respuesta debe distinguirse
+del tratamiento de instrucciones ilegales
+establecido por la arquitectura privilegiada
+RISC-V, por lo que la coincidencia en estos
+casos no constituye una comprobación de
+conformidad con la especificación.
+
+Para realizar las pruebas diferenciales,
+el modelo y el procesador se inicializan
+con el mismo programa y condiciones
+arquitectónicas equivalentes. A partir de
+ese punto, ambos ejecutan las instrucciones
+siguiendo mecanismos diferentes. El modelo
+avanza de manera secuencial, completando
+una instrucción en cada paso de ejecución,
+mientras que el procesador requiere una
+cantidad de ciclos determinada por su
+organización interna y por las operaciones
+realizadas.
+
+Esta diferencia resulta especialmente
+relevante en la arquitectura segmentada,
+donde varias instrucciones pueden avanzar
+simultáneamente por distintas etapas.
+En consecuencia, la comparación no puede
+basarse únicamente en la cantidad de ciclos
+transcurridos, sino que debe considerar
+el progreso arquitectónico de cada ejecución.
+Para ello, se establecen puntos de observación
+en los que los estados comparados corresponden
+a una misma cantidad de instrucciones
+completadas o a condiciones finales
+equivalentes.
+
+La comprobación se realiza contrastando
+los registros de propósito general,
+el contador de programa y los registros
+de control y estado pertinentes. Cuando
+la prueba incluye la evaluación de memoria,
+también se examinan las posiciones
+correspondientes para comprobar que las
+operaciones de almacenamiento hayan
+producido los resultados esperados.
+Una diferencia entre los valores observados
+indica una discrepancia que debe analizarse
+para determinar si proviene del procesador,
+del modelo de referencia o de las condiciones
+utilizadas durante la comparación.
+
+Este procedimiento resulta útil para evaluar
+el funcionamiento de los mecanismos de
+resolución de riesgos del procesador
+segmentado. Por ejemplo, cuando una
+instrucción depende del resultado de otra,
+la derivación de datos debe permitir que
+se utilice el valor correcto sin esperar
+innecesariamente a su escritura en el
+banco de registros. Cuando el dato todavía
+no está disponible, el procesador debe
+detener temporalmente el avance de las
+instrucciones afectadas para evitar
+resultados incorrectos.
+
+De manera similar, las instrucciones de
+salto pueden modificar la secuencia de
+ejecución y hacer que algunas instrucciones
+obtenidas previamente ya no pertenezcan
+a la trayectoria correcta. En estas
+situaciones, los mecanismos de invalidación
+deben impedir que dichas instrucciones
+modifiquen el estado arquitectónico.
+El modelo de referencia, al ejecutar
+directamente la secuencia definida por
+la arquitectura, permite detectar
+discrepancias en los resultados producidos
+por estos mecanismos cuando las pruebas
+ejercitan las situaciones correspondientes.
+
+La principal ventaja de este enfoque es
+que no requiere reproducir en Python los
+registros interetapa, las unidades de
+derivación ni la lógica de control de
+cada microarquitectura. Estos componentes
+determinan cómo se ejecutan las instrucciones,
+pero deben conservar los resultados
+establecidos por la arquitectura.
+Por esta razón, una misma referencia
+funcional puede utilizarse para evaluar
+ambos diseños, aunque presenten diferencias
+en su temporización y organización interna.
+
+Sin embargo, la coincidencia de los estados
+arquitectónicos no demuestra por sí sola
+la corrección de todos los mecanismos
+internos ni permite identificar errores
+que no se manifiesten en las secuencias
+evaluadas. Por ello, la comparación
+diferencial se complementó con pruebas
+dirigidas a dependencias de datos,
+detenciones y cambios en el flujo
+de control. Los resultados de la
+verificación de instrucciones se presentan
+en la~\cref{sec:verificacion_isa},
+mientras que las pruebas específicas
+de resolución de riesgos se desarrollan
+en la~\cref{sec:verificacion_hazards}.
+
+
+
+
+%% ─────────────────────────────────────────────────────────────
+%% 5.3 ORGANIZACIÓN DE LA SUITE DE TESTS
+%% ─────────────────────────────────────────────────────────────
+

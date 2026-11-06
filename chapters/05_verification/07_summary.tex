@@ -1,0 +1,252 @@
+﻿\section{Resumen de resultados de verificación}
+\label{sec:resumen_verificacion}
+
+La verificación funcional de ambas
+microarquitecturas comprendió pruebas
+de conformidad con el conjunto de
+instrucciones, comprobaciones dirigidas
+a operaciones individuales y pruebas
+específicas de los mecanismos de cada
+procesador. También se evaluaron
+los procedimientos de carga de
+programas, los mecanismos de
+control y los contadores de
+rendimiento. Esta combinación
+permitió examinar tanto el
+comportamiento arquitectónico
+como determinadas condiciones
+internas de ejecución.
+
+El registro de verificación
+comprende~\num{249} ejecuciones
+de prueba, distribuidas en
+\num{162} para la arquitectura
+monociclo y~\num{87} para
+la segmentada. Estas cantidades
+incluyen los distintos grupos
+contemplados en el plan
+registrado, por lo que
+representan un conjunto
+más amplio que los
+subconjuntos utilizados
+durante las primeras
+etapas de evaluación.
+La~\cref{tab:resumen_verificacion}
+presenta su distribución
+y los resultados
+correspondientes.
+
+\input{tables/tab_verification_summary.tex}
+
+La interpretación de los
+resultados requiere distinguir
+entre la aprobación de
+un banco de pruebas
+automatizado y la
+conformidad funcional
+del procesador.
+En particular, algunas
+pruebas se configuraron
+para reconocer fallos
+previamente identificados.
+Cuando estas reproducen
+la discrepancia esperada,
+el entorno registra
+un resultado satisfactorio,
+aunque el procesador
+no haya cumplido
+el comportamiento
+evaluado por la prueba.
+
+Esta distinción se
+presenta especialmente
+en el grupo
+\texttt{rv32mi},
+correspondiente a
+las funcionalidades
+de modo máquina,
+registros de control
+y tratamiento de
+excepciones. En
+la arquitectura
+monociclo se registraron
+\num{8} pruebas
+funcionalmente aprobadas
+y~\num{7} fallos
+esperados. En el
+procesador segmentado
+se obtuvieron~\num{7}
+pruebas aprobadas
+y~\num{8} fallos
+esperados.
+
+Las discrepancias
+identificadas se
+relacionan con
+el tratamiento de
+instrucciones ilegales,
+determinados accesos
+desalineados y
+algunas condiciones
+de excepción. En
+el procesador
+segmentado se
+identificó,
+además, una
+dependencia no
+resuelta correctamente
+entre operaciones
+sobre registros
+de control y estado.
+Estas limitaciones
+se analizaron en
+la~\cref{subsec:verif_rv32mi}
+y se mantuvieron
+separadas de los
+resultados funcionalmente
+aprobados.
+
+En las pruebas
+de conformidad
+del conjunto
+base RV32I,
+ambas arquitecturas
+superaron las
+\num{37} pruebas
+ejecutadas.
+Asimismo,
+las~\num{8}
+pruebas de
+la extensión M
+produjeron los
+resultados esperados
+en ambos diseños.
+Por tanto,
+considerando los
+tres grupos
+de \texttt{riscv-tests},
+el procesador
+monociclo superó
+funcionalmente
+\num{53} de
+las~\num{60}
+pruebas, mientras
+que el segmentado
+superó~\num{52}.
+Las restantes
+se conservaron
+como fallos
+esperados
+asociados a
+limitaciones
+conocidas.
+
+Las pruebas
+específicas
+del monociclo
+permitieron
+comprobar
+las operaciones
+aritméticas
+y lógicas,
+el control
+de flujo y
+el comportamiento
+de los contadores
+durante la
+ejecución
+ordinaria y
+las operaciones
+multiciclo.
+En el procesador
+segmentado,
+las comprobaciones
+se concentraron
+en la resolución
+de dependencias,
+las detenciones
+de instrucciones,
+el control de
+saltos y el
+funcionamiento
+de los contadores
+de rendimiento.
+
+También se
+incluyeron
+pruebas de
+integración
+destinadas
+a comprobar
+el avance
+del procesador
+con programas
+compilados
+y las
+operaciones
+necesarias
+para cargar
+instrucciones
+y datos.
+Estas pruebas
+complementaron
+las comprobaciones
+individuales
+y permitieron
+examinar el
+funcionamiento
+conjunto de
+los componentes
+del sistema.
+
+En conjunto,
+la verificación
+proporcionó
+evidencia de
+que ambas
+microarquitecturas
+ejecutan
+correctamente
+las instrucciones
+y secuencias
+cubiertas
+por las pruebas
+aprobadas.
+Al mismo tiempo,
+se identificaron
+limitaciones
+funcionales
+y restricciones
+de instrumentación
+que deben
+considerarse
+al interpretar
+los resultados
+experimentales.
+
+Con este
+alcance definido,
+el siguiente
+capítulo presenta
+la comparación
+de rendimiento
+entre las
+microarquitecturas.
+Se analizan
+el CPI efectivo,
+la frecuencia
+máxima de
+operación,
+la tasa de
+procesamiento
+y la utilización
+de recursos
+de la FPGA,
+distinguiendo
+las características
+arquitectónicas
+de aquellas
+dependientes
+de la plataforma
+de implementación.
+

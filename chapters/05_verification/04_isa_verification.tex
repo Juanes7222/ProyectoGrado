@@ -1,0 +1,277 @@
+﻿\section{Verificación del conjunto de instrucciones}
+\label{sec:verificacion_isa}
+
+La verificación del conjunto de instrucciones se
+realizó mediante la suite \texttt{riscv-tests},
+compuesta por programas en ensamblador que
+comprueban el comportamiento de distintas
+operaciones de RISC-V. Cada programa ejecuta
+una serie de instrucciones con valores definidos
+y compara los resultados obtenidos con los
+esperados. Su finalidad es identificar
+discrepancias entre el comportamiento del
+procesador y las condiciones evaluadas
+por la suite.
+
+Para ejecutar estas pruebas, los programas
+se compilaron mediante la cadena de herramientas
+RISC-V y se prepararon para su ejecución en
+el entorno de simulación. La infraestructura
+de arranque utilizada permite inicializar
+los registros de control necesarios y
+establecer el modo de ejecución correspondiente.
+Cuando una prueba finaliza, el programa
+comunica su resultado mediante una escritura
+en la dirección asociada al símbolo
+\texttt{tohost}, de acuerdo con el
+procedimiento descrito en
+la~\cref{sec:entorno_verificacion}.
+
+Ambas microarquitecturas ejecutaron los
+mismos programas y se sometieron a los
+mismos criterios de evaluación. Esto
+permitió comparar sus resultados funcionales
+sin introducir diferencias en las instrucciones
+utilizadas para cada prueba. Los resultados
+se presentan por separado para el conjunto
+base RV32I, la extensión M y las
+funcionalidades de modo máquina.
+
+
+\subsection{RV32I: conjunto base entero}
+\label{subsec:verif_rv32i}
+
+La verificación del conjunto base RV32I se
+realizó mediante las~\num{37} pruebas del
+grupo \texttt{rv32ui}. Estas abarcan las
+operaciones aritméticas y lógicas, los
+desplazamientos, las comparaciones, las
+instrucciones de carga y almacenamiento,
+y los mecanismos de control de flujo.
+También se incluyen instrucciones para
+la construcción de valores inmediatos y
+la sincronización de operaciones de memoria.
+
+Las pruebas de operaciones aritméticas y
+lógicas comprobaron que las instrucciones
+produjeran los resultados esperados para
+distintas combinaciones de operandos.
+Se contemplaron valores como cero,
+potencias de dos y límites de la
+representación entera de~\SI{32}{\bit}.
+Estas condiciones permiten detectar
+errores asociados al manejo de signos,
+los desplazamientos y las comparaciones
+entre valores con y sin signo.
+
+Las operaciones de acceso a memoria se
+evaluaron mediante instrucciones de carga
+y almacenamiento de bytes, medias palabras
+y palabras completas. Además del valor
+recuperado, estas pruebas permiten comprobar
+la extensión de signo en las cargas y la
+selección de los bytes correspondientes
+durante las escrituras. Por su parte,
+las instrucciones de salto se verificaron
+con condiciones que modifican o conservan
+el flujo secuencial del programa.
+
+Como resultado, tanto la microarquitectura
+monociclo como la segmentada superaron
+las~\num{37} pruebas ejecutadas del
+grupo \texttt{rv32ui}. Esto proporciona
+evidencia de que ambas implementaciones
+producen los resultados esperados para
+las instrucciones y condiciones incluidas
+en este conjunto. No obstante, la aprobación
+de estas pruebas no implica por sí sola
+una demostración exhaustiva de conformidad
+para todas las secuencias posibles
+de ejecución.
+
+
+\subsection{RV32M: extensión de multiplicación y división}
+\label{subsec:verif_rv32m}
+
+La verificación de la extensión M se realizó
+mediante las~\num{8} pruebas del grupo
+\texttt{rv32um}, correspondientes a las
+cuatro instrucciones de multiplicación
+(\texttt{MUL}, \texttt{MULH}, \texttt{MULHU}
+y \texttt{MULHSU}) y las cuatro operaciones
+de división y resto (\texttt{DIV},
+\texttt{DIVU}, \texttt{REM} y \texttt{REMU}).
+
+En las operaciones de multiplicación se
+comprobaron tanto los bits menos significativos
+del producto como los más significativos,
+considerando las diferentes combinaciones
+de operandos con y sin signo. Estas pruebas
+permiten verificar que el resultado se
+interprete correctamente según la variante
+de multiplicación ejecutada.
+
+Para las operaciones de división y resto
+se utilizaron operandos positivos, negativos
+y casos límite definidos por la arquitectura.
+Entre ellos se incluyeron la división por
+cero y el desbordamiento producido al dividir
+el menor entero representable con signo
+entre menos uno. Estas situaciones requieren
+resultados específicos según la ISA y
+permiten comprobar que el procesador
+no dependa únicamente del comportamiento
+habitual de la división aritmética.
+
+Ambas microarquitecturas utilizan la misma
+unidad de división iterativa, basada en
+un algoritmo de restauración de base dos.
+Por tanto, el procedimiento aritmético
+empleado para obtener el cociente y el
+resto es compartido. Sin embargo, los
+ciclos observados durante la ejecución
+de estas instrucciones pueden diferir
+debido a la forma en que cada
+microarquitectura inicia la operación,
+espera su finalización e incorpora
+el resultado al estado arquitectónico.
+
+En las pruebas documentadas se reportaron
+\num{33} ciclos para el procesador
+monociclo y~\num{34} para el segmentado.
+Esta diferencia debe interpretarse
+considerando el intervalo medido en
+cada diseño y no como una modificación
+del algoritmo de división. En ambos
+casos, los resultados aritméticos
+obtenidos permitieron superar
+las~\num{8} pruebas de la extensión M.
+
+
+
+\subsection{RV32MI: modo máquina, registros de control y excepciones}
+\label{subsec:verif_rv32mi}
+
+La verificación de las funcionalidades de modo máquina se realizó
+mediante las~\num{15} pruebas del grupo \texttt{rv32mi}. Estas
+evalúan las operaciones sobre los registros de control y estado,
+el tratamiento de excepciones, el retorno a la ejecución normal
+y determinadas condiciones de acceso a memoria. A diferencia
+de los conjuntos RV32I y RV32M, algunas de estas pruebas
+identificaron funcionalidades que todavía no se encuentran
+completamente implementadas en el procesador.
+
+En la microarquitectura monociclo, \num{8} pruebas cumplieron
+los criterios de verificación establecidos, mientras que
+las~\num{7} restantes se clasificaron como fallos esperados
+debido a limitaciones previamente identificadas. Esta
+clasificación permite distinguir las funcionalidades
+verificadas correctamente de aquellas cuyo comportamiento
+todavía presenta discrepancias respecto a las condiciones
+evaluadas. Por tanto, la confirmación de un fallo esperado
+no constituye una prueba de conformidad, sino evidencia de
+que la limitación es conocida y se reproduce durante
+la ejecución.
+
+Las pruebas aprobadas incluyeron operaciones sobre registros
+de control y estado, comprobaciones de los contadores
+arquitectónicos y el tratamiento de determinadas excepciones.
+Se verificaron las instrucciones \texttt{CSRRW},
+\texttt{CSRRS} y \texttt{CSRRC}, junto con sus variantes
+inmediatas. También se comprobó que las operaciones
+\texttt{CSRRS} y \texttt{CSRRC} conservaran el contenido
+del registro de control y estado cuando utilizan
+\texttt{x0} como registro fuente, según lo establecido
+por la arquitectura.
+
+El tratamiento de excepciones se evaluó mediante
+instrucciones que provocan una transferencia de control
+hacia el manejador correspondiente. En particular,
+una llamada al entorno desde el modo usuario debe
+registrar el valor~\num{8} en \texttt{mcause} e
+identificar mediante \texttt{mepc} la dirección de
+la instrucción que originó la excepción, conforme
+a la especificación privilegiada de
+RISC-V~\cite{RISCVPriv2019Manual}. También se
+comprobó el retorno mediante \texttt{MRET}, que
+permite recuperar la ejecución a partir del estado
+establecido por el manejador de excepciones.
+
+Entre las limitaciones identificadas se encuentra
+el tratamiento de determinados accesos desalineados
+a memoria. La arquitectura RISC-V permite que las
+cargas y los almacenamientos desalineados se completen
+directamente o provoquen una excepción, dependiendo
+de las características del entorno de ejecución.
+Sin embargo, cuando una operación se completa sin
+excepción, debe conservar el comportamiento definido
+para la instrucción correspondiente.
+
+En las pruebas de almacenamiento desalineado de
+medias palabras y palabras completas, la implementación
+produjo resultados aceptados por los programas de
+verificación. Estas operaciones utilizan los mecanismos
+de selección de bytes de la memoria y permiten recuperar
+los valores almacenados en las condiciones evaluadas.
+En cambio, determinadas pruebas de carga desalineada
+identificaron discrepancias porque el procesador
+devolvió valores parciales en lugar del resultado
+o la excepción esperados. Estas situaciones se
+documentaron como limitaciones funcionales, sin
+considerar que la ausencia de una excepción
+demostrara por sí sola la corrección de la operación.
+
+También se identificaron limitaciones en el
+tratamiento de instrucciones ilegales y determinadas
+excepciones. En la implementación evaluada, algunas
+instrucciones no reconocidas se ejecutan sin modificar
+el estado arquitectónico, en lugar de generar una
+excepción por instrucción ilegal. Asimismo, la
+instrucción \texttt{EBREAK} utiliza el mecanismo
+asociado a \texttt{ECALL}, registrando el valor
+\num{8} en \texttt{mcause}, cuando la causa
+correspondiente a una excepción por punto de
+interrupción debe identificarse mediante el
+valor~\num{3}. Estas diferencias impiden considerar
+superadas las pruebas que comprueban dichos
+comportamientos.
+
+En la microarquitectura segmentada se identificó
+una discrepancia adicional relacionada con el
+acceso a los registros de control y estado. Esta
+se presenta cuando una instrucción necesita leer
+un registro cuyo valor está siendo modificado por
+una instrucción anterior que todavía no ha
+completado su escritura. En estas condiciones,
+la lectura puede obtener el valor anterior, lo
+que evidencia una dependencia de datos que no
+se resuelve correctamente en la secuencia evaluada.
+Esta situación constituye una limitación específica
+del diseño segmentado y requiere un tratamiento
+que garantice la disponibilidad del valor actualizado.
+
+Como resultado, el procesador monociclo superó
+\num{8} de las~\num{15} pruebas del grupo
+\texttt{rv32mi}, mientras que las~\num{7}
+restantes reprodujeron fallos esperados.
+En el procesador segmentado se registraron
+\num{7} pruebas aprobadas y~\num{8}
+fallos esperados, incluyendo la discrepancia
+adicional asociada a los registros de control
+y estado.
+
+Considerando los tres grupos de verificación,
+el procesador monociclo superó~\num{53}
+de las~\num{60} pruebas ejecutadas,
+mientras que el segmentado superó~\num{52}.
+Las pruebas restantes se documentaron como
+limitaciones conocidas y no se contabilizaron
+como verificaciones funcionales aprobadas.
+Estos resultados permiten identificar el
+alcance de las funcionalidades comprobadas
+y distinguir los comportamientos que cumplen
+los criterios evaluados de aquellos que
+requieren correcciones o soporte adicional.
+
+
+

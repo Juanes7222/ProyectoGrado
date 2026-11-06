@@ -1,0 +1,263 @@
+﻿\section{Verificación de contadores de rendimiento}
+\label{sec:verificacion_cpi}
+
+Ambas microarquitecturas incorporan contadores de rendimiento
+de~\SI{64}{\bit} que registran los ciclos de reloj
+transcurridos y la cantidad de instrucciones contabilizadas
+durante la ejecución de un programa. A partir de estos
+valores se calcula el número de ciclos por instrucción
+(CPI), utilizado para comparar el comportamiento temporal
+de los procesadores. La verificación de estos contadores
+resulta necesaria para establecer la confiabilidad de
+las mediciones presentadas posteriormente en
+el~\cref{chap:resultados}.
+
+El contador de ciclos aumenta en cada ciclo de reloj
+durante el intervalo de medición, incluyendo aquellos
+en los que el procesador permanece detenido por
+dependencias de datos o por operaciones de varios
+ciclos. Por su parte, el contador de instrucciones
+registra las operaciones que cumplen las condiciones
+de retiro establecidas para cada microarquitectura.
+Esta diferencia permite observar cómo las detenciones
+y las latencias adicionales incrementan el tiempo
+de ejecución sin producir necesariamente un aumento
+equivalente en el número de instrucciones completadas.
+
+En el procesador monociclo, el conteo de instrucciones
+avanza durante los ciclos de ejecución ordinaria y
+se suspende mientras la unidad de división iterativa
+permanece ocupada. Por esta razón, las instrucciones
+que se completan en un ciclo mantienen una relación
+de un ciclo por instrucción, mientras que las operaciones
+de división y resto incrementan el CPI efectivo al
+requerir varios ciclos para finalizar.
+
+En la microarquitectura segmentada, el conteo se
+realiza cuando una instrucción alcanza la etapa
+de escritura de resultados y no se encuentra
+activa una operación de división que retenga
+el avance del procesador. Este criterio permite
+contabilizar operaciones que no escriben en el
+banco de registros, como los saltos y los
+almacenamientos, siempre que su codificación
+sea reconocida como una instrucción válida
+para el conteo.
+
+Sin embargo, la implementación utiliza la
+codificación \texttt{0x00000013} para identificar
+las operaciones nulas que se introducen durante
+las detenciones y las invalidaciones. Como
+esta codificación también corresponde a la
+instrucción \texttt{NOP} convencional
+(\texttt{ADDI x0, x0, 0}), el contador
+no distingue entre una burbuja de control
+y una instrucción nula ejecutada válidamente
+como parte del programa. En consecuencia,
+ambas se excluyen del conteo, lo que puede
+reducir el número de instrucciones registradas
+y elevar el CPI calculado cuando una carga
+de trabajo contiene instrucciones
+\texttt{NOP} legítimas.
+
+Para comprobar el funcionamiento de los
+contadores de la arquitectura segmentada
+se desarrollaron cuatro pruebas dirigidas.
+La primera verificó que ambos registros
+se inicializaran en cero después del
+reinicio del sistema. La segunda comprobó
+que el contador de ciclos aumentara una
+unidad por cada ciclo de reloj y que
+el número de instrucciones contabilizadas
+no disminuyera durante la ejecución
+de una secuencia aritmética.
+
+Las dos pruebas restantes se orientaron
+a condiciones que introducen ciclos
+adicionales. Una comparó una secuencia
+de operaciones aritméticas independientes
+con otra que contenía una carga seguida
+de una instrucción dependiente. Se
+comprobó que la segunda secuencia
+requiriera más ciclos debido a las
+dos detenciones introducidas para
+resolver la dependencia de carga-uso,
+descrita en la~\cref{subsec:hazard_load_use}.
+
+La última prueba examinó el comportamiento
+de los contadores durante una operación
+de división. Debido al funcionamiento
+iterativo de la unidad aritmética,
+la ejecución requiere varios ciclos
+antes de disponer del resultado.
+La prueba permitió comprobar que
+este intervalo adicional se reflejara
+en el conteo de ciclos, sin contabilizar
+la operación como una instrucción
+retirada en cada ciclo de espera.
+
+Como complemento a estas verificaciones,
+se ejecutaron cuatro programas sintéticos
+diseñados para evaluar el comportamiento
+de los contadores ante diferentes
+patrones de instrucciones. Se
+consideraron dependencias entre
+operaciones aritméticas, dependencias
+inmediatas de carga-uso, bifurcaciones
+frecuentes y operaciones de la
+extensión M. Los resultados
+registrados se presentan en
+la~\cref{tab:cpi_sinteticos}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Resultados de los contadores de rendimiento
+    para los programas sintéticos evaluados.}
+    \label{tab:cpi_sinteticos}
+
+    \small
+    \begin{tabular}{llrrr}
+        \hline
+        Programa & Arquitectura & Ciclos & Instrucciones & CPI \\
+        \hline
+        Dependencias RAW & Monociclo
+            & \num{1148} & \num{1148} & \num{1.0000} \\
+        Dependencias RAW & Segmentado
+            & \num{1293} & \num{1147} & \num{1.1273} \\
+        \hline
+        Carga-uso & Monociclo
+            & \num{1125} & \num{1125} & \num{1.0000} \\
+        Carga-uso & Segmentado
+            & \num{2126} & \num{1124} & \num{1.8915} \\
+        \hline
+        Bifurcaciones & Monociclo
+            & \num{4004} & \num{4004} & \num{1.0000} \\
+        Bifurcaciones & Segmentado
+            & \num{6006} & \num{4003} & \num{1.5004} \\
+        \hline
+        Extensión M & Monociclo
+            & \num{1175} & \num{155} & \num{7.5806} \\
+        Extensión M & Segmentado
+            & \num{1207} & \num{154} & \num{7.8377} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+En el programa de dependencias aritméticas,
+el procesador monociclo registró un
+CPI de~\num{1.0000}, mientras que el
+segmentado obtuvo~\num{1.1273}.
+Este último resultado refleja el
+comportamiento conjunto de las
+instrucciones ejecutadas, incluyendo
+las bifurcaciones del programa.
+Dado que la derivación permite
+resolver las dependencias entre
+operaciones aritméticas, estas
+no requieren detenciones adicionales
+cuando el resultado ya está disponible.
+
+En el programa de carga-uso, el
+procesador segmentado registró
+\num{2126} ciclos y~\num{1124}
+instrucciones contabilizadas,
+con un CPI de~\num{1.8915}.
+El incremento respecto al
+monociclo es coherente con
+las detenciones introducidas
+cuando una instrucción utiliza
+inmediatamente un dato leído
+desde memoria. No obstante,
+el CPI obtenido también
+incorpora los demás ciclos
+del programa, por lo que
+no representa exclusivamente
+el costo de las dependencias
+de carga.
+
+El programa de bifurcaciones
+produjo un CPI de~\num{1.0000}
+en el monociclo y de~\num{1.5004}
+en el segmentado. Este
+comportamiento muestra
+el efecto de los cambios
+frecuentes en el flujo
+de control sobre la
+ejecución segmentada,
+donde las bifurcaciones
+tomadas requieren
+invalidar instrucciones
+obtenidas previamente.
+El resultado agregado
+no permite establecer
+por sí solo una
+penalización exacta
+por bifurcación,
+pero evidencia su
+contribución al
+incremento del CPI.
+
+Finalmente, el programa
+de la extensión M
+registró un CPI de
+\num{7.5806} en
+el procesador monociclo
+y de~\num{7.8377}
+en el segmentado.
+A diferencia de los
+programas anteriores,
+ambas arquitecturas
+presentaron un CPI
+superior a uno debido
+a las operaciones de
+división iterativa.
+Esto confirma que
+la relación de un
+ciclo por instrucción
+del monociclo no
+se mantiene cuando
+el programa contiene
+instrucciones que
+requieren varios
+ciclos para completarse.
+
+Los resultados permitieron
+comprobar la respuesta
+de los contadores ante
+las condiciones
+evaluadas y obtener
+mediciones coherentes
+con las diferencias
+temporales entre
+ambas microarquitecturas.
+Sin embargo, la
+exclusión de las
+instrucciones con
+codificación
+\texttt{0x00000013}
+en el procesador
+segmentado constituye
+una limitación que
+debe considerarse
+al interpretar el
+CPI efectivo.
+Por esta razón,
+las mediciones
+se presentan junto
+con los ciclos y
+las instrucciones
+contabilizadas,
+permitiendo identificar
+el alcance del
+criterio utilizado.
+
+El análisis comparativo
+de estas mediciones,
+junto con la frecuencia
+de operación y las
+características de
+implementación en
+la FPGA, se desarrolla
+en el~\cref{chap:resultados}.
+
+

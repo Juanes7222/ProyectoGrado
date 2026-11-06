@@ -1,0 +1,691 @@
+﻿\section{Microarquitectura segmentada}
+\label{sec:pipeline}
+
+La microarquitectura segmentada organiza la ejecución de las instrucciones
+en cinco etapas: búsqueda (IF), decodificación (ID), ejecución (EX), acceso
+a memoria (MEM) y escritura de resultados (WB). Entre estas etapas se
+disponen cuatro registros interetapa: IF/ID, ID/EX, EX/MEM y MEM/WB. Cada
+registro almacena la información necesaria para que una instrucción continúe
+su ejecución en la etapa siguiente. De esta manera, al finalizar cada ciclo
+de reloj, los resultados parciales se transfieren entre etapas y pueden
+procesarse hasta cinco instrucciones de forma simultánea, siempre que no
+existan dependencias u otras condiciones que obliguen a detener el avance.
+
+Para controlar las situaciones en las que una instrucción no puede continuar
+por el flujo normal de ejecución, se emplean mecanismos de detención y
+vaciado. La detención permite conservar temporalmente la información de una
+o varias etapas hasta que se resuelva la condición que impide su avance.
+Por otra parte, el vaciado permite descartar las instrucciones que no deben
+continuar ejecutándose e introducir una instrucción nula en su lugar.
+
+Las instrucciones nulas se representan mediante la codificación
+\texttt{NOP} (\texttt{0x00000013}), equivalente a
+\texttt{ADDI x0, x0, 0}. Aunque esta instrucción se procesa como cualquier
+otra, no modifica el estado arquitectónico del procesador, ya que escribe
+su resultado en el registro \texttt{x0}, cuyo valor permanece en cero.
+Este mecanismo permite introducir burbujas en la segmentación sin incorporar
+un indicador de validez independiente para cada etapa, de acuerdo con la
+decisión documentada en ADR-037.
+
+Sin embargo, esta elección presenta una consideración al contabilizar las
+instrucciones ejecutadas. Una instrucción \texttt{NOP} que forme parte del
+programa tiene la misma codificación que una instrucción nula introducida
+por el procesador para controlar la segmentación. Por tanto, el código de
+instrucción por sí solo no permite distinguir una instrucción legítima de
+una burbuja al calcular los contadores de rendimiento.
+
+La resolución de los saltos condicionales se realiza en la etapa EX mediante
+una estrategia de predicción de salto no tomado. Esto significa que, mientras
+se determina si debe realizarse un salto, el procesador continúa buscando
+instrucciones en la dirección secuencial siguiente, correspondiente a
+\texttt{PC+4}. Si la condición del salto se cumple, las instrucciones que
+ya fueron obtenidas siguiendo el camino secuencial se descartan. En
+particular, se invalida la instrucción que se encontraba en IF y la que
+había ingresado a ID, ya que ambas pertenecen a una secuencia que no debe
+ejecutarse. A continuación, el contador de programa se actualiza con la
+dirección de destino del salto. Si la condición no se cumple, las
+instrucciones continúan su ejecución sin necesidad de descartar ninguna
+de ellas. Esta estrategia y el mecanismo de resolución se documentaron
+en ADR-038.
+
+El vector de reinicio se mantiene en la dirección
+\texttt{0x00000000}, al igual que en la microarquitectura monociclo.
+
+\subsection{Registros interetapa}
+\label{subsec:interstage_regs}
+\label{subsec:pipeline_registros}
+
+Cada registro interetapa almacena los datos y la información de control
+que una instrucción necesita para continuar su ejecución en las etapas
+posteriores. Su función no se limita a transferir resultados, sino que
+también permite conservar el estado de las instrucciones cuando se
+presentan dependencias, operaciones de varios ciclos o cambios en el flujo
+de ejecución. Por esta razón, las condiciones de actualización de estos
+registros deben coordinarse para evitar que una instrucción avance cuando
+todavía no puede hacerlo o que se ejecute otra que deba descartarse.
+
+Todos los registros interetapa son sensibles al flanco de subida del reloj
+y utilizan un reinicio síncrono activo en alto. La
+\cref{tab:pipeline_registros} resume las condiciones que provocan el
+vaciado o la detención de cada uno.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Condiciones de vaciado y detención de los registros interetapa.}
+  \label{tab:pipeline_registros}
+  \begin{tabular}{p{2.2cm}p{5.3cm}p{5.3cm}}
+    \toprule
+    Registro & Condiciones de vaciado                                                     & Condiciones de detención \\
+    \midrule
+    IF/ID
+             & Cuando se toma un salto o se produce una excepción que requiere descartar
+    instrucciones posteriores.
+             & Cuando existe una dependencia de datos que requiere esperar o mientras
+    se ejecuta una operación de división.                                                                            \\
+
+    ID/EX
+             & Cuando se toma un salto, se produce una excepción o se necesita introducir
+    una burbuja por una dependencia asociada a una carga.
+             & Mientras se ejecuta una operación de división.                                                        \\
+
+    EX/MEM
+             & Cuando se produce una excepción que requiere invalidar la instrucción
+    correspondiente.
+             & Mientras se ejecuta una operación de división.                                                        \\
+
+    MEM/WB
+             & No contempla condiciones de vaciado en los casos descritos para esta
+    implementación.
+             & Mientras se ejecuta una operación de división.                                                        \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Registro IF/ID.}
+
+Este registro almacena el contador de programa y la instrucción de
+\SI{32}{\bit} obtenida desde la memoria de instrucciones. Su contenido
+se utiliza durante la etapa de decodificación para identificar la operación
+que debe ejecutarse y determinar los operandos necesarios.
+
+Cuando se presenta una dependencia que impide avanzar, el registro conserva
+su contenido para evitar que una nueva instrucción sobrescriba aquella que
+todavía debe procesarse. De esta manera, la instrucción permanece en ID
+hasta que pueda continuar su ejecución. En cambio, cuando se toma un salto
+o se produce una excepción que requiere modificar el flujo de ejecución,
+su contenido se invalida, ya que la instrucción almacenada puede pertenecer
+a una secuencia que debe descartarse.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/if_id_register.pdf}
+  \caption{Registro interetapa IF/ID. La detención conserva el contenido y el vaciado escribe una instrucción nula.}
+  \label{fig:bloque_reg_if_id}
+\end{figure}
+
+\paragraph{Registro ID/EX.}
+
+Es el registro interetapa de mayor anchura, con \SI{175}{\bit}, debido a
+que transporta la información necesaria para ejecutar cada instrucción.
+Entre sus campos se encuentran las señales de control generadas durante
+la decodificación, los dos operandos leídos del banco de registros, el
+valor inmediato, las direcciones de los registros fuente y destino y el
+contador de programa de la instrucción. También contempla la información
+necesaria para utilizar resultados que se encuentran en la etapa de
+escritura, evitando dependencias innecesarias entre instrucciones.
+
+En este registro es especialmente importante distinguir entre una
+detención y un vaciado, ya que ambos mecanismos tienen efectos diferentes
+sobre la instrucción que contiene.
+
+Cuando se detecta una dependencia inmediata después de una carga, el
+registro se vacía y se introduce una instrucción nula en EX. De esta
+manera, la instrucción que necesita el resultado permanece en ID, mientras
+que la carga puede continuar hacia MEM. El registro no debe conservar
+la instrucción dependiente en EX, porque esto impediría que la carga
+avanzara y que su resultado estuviera disponible posteriormente.
+
+Por otra parte, cuando se ejecuta una división, el registro conserva
+su contenido durante el tiempo que tarda la unidad secuencial en calcular
+el resultado. Así, la instrucción de división permanece en EX hasta que
+la operación finaliza y puede continuar hacia las etapas posteriores.
+
+La diferencia entre ambos mecanismos fue determinante durante la
+implementación. En la versión inicial se confundieron las condiciones
+de detención y vaciado de este registro, lo que impedía que las instrucciones
+avanzaran correctamente durante la resolución de los riesgos. El problema
+y su corrección se documentaron en ADR-039.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/id_ex_register.pdf}
+  \caption{Registro interetapa ID/EX. Es el registro de mayor anchura, con \SI{175}{\bit}, y el único en el que la diferencia entre detención y vaciado condiciona el avance de las instrucciones.}
+  \label{fig:bloque_reg_id_ex}
+\end{figure}
+
+
+\paragraph{Registro EX/MEM.}
+
+Este registro transporta el resultado generado por la unidad aritmética
+y lógica, el segundo operando utilizado por las instrucciones de
+almacenamiento, la información de control necesaria para acceder a la
+memoria, la instrucción original y los datos asociados al tratamiento
+de excepciones. La conservación de la instrucción original también permite
+utilizarla en los contadores de rendimiento.
+
+El registro se invalida cuando se produce una excepción que requiere
+descartar la instrucción correspondiente. Sin embargo, no se vacía cuando
+se toma un salto condicional. Esto se debe a que la instrucción que
+resuelve el salto en EX es válida y debe continuar su ejecución hacia
+MEM y WB. Por tanto, el descarte de las instrucciones posteriores no debe
+afectar a la propia instrucción de salto.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/ex_mem_register.pdf}
+  \caption{Registro interetapa EX/MEM. Transporta el resultado de la ALU y el dato de almacenamiento hacia la etapa MEM y solo se vacía ante una excepción.}
+  \label{fig:bloque_reg_ex_mem}
+\end{figure}
+
+\paragraph{Registro MEM/WB.}
+
+Almacena el resultado de la operación realizada por la unidad aritmética
+y lógica o el dato obtenido de la memoria, junto con la información de
+control necesaria para completar la escritura en el banco de registros.
+En las condiciones contempladas por esta implementación, no se establece
+un vaciado de este registro durante el tratamiento de excepciones. Esta
+decisión permite conservar la información de la instrucción que alcanza
+WB mientras se completa el tratamiento correspondiente a esa etapa,
+incluida la actualización de los registros de control y estado cuando
+corresponde.
+
+Durante una división, este registro también conserva su contenido mientras
+las etapas anteriores esperan la finalización de la operación secuencial.
+Esta retención debe coordinarse con las escrituras del banco de registros
+y los contadores de rendimiento para evitar que una misma instrucción
+se contabilice más de una vez.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/mem_wb_register.pdf}
+  \caption{Registro interetapa MEM/WB. Es el único registro interetapa que no contempla el vaciado, porque la excepción se resuelve cuando la instrucción ya ocupa la etapa WB.}
+  \label{fig:bloque_reg_mem_wb}
+\end{figure}
+
+\subsection{Unidad de detección de riesgos}
+\label{subsec:hazard_detection}
+
+La ejecución simultánea de varias instrucciones puede generar dependencias
+que impidan que todas avancen en cada ciclo de reloj. Estas situaciones
+se conocen como riesgos y requieren mecanismos de control para evitar
+que una instrucción utilice información que todavía no está disponible
+o que el procesador continúe ejecutando instrucciones pertenecientes a
+una secuencia que debe descartarse.
+
+La unidad de detección de riesgos identifica las dependencias que no
+pueden resolverse únicamente mediante la derivación de datos. Cuando
+encuentra una de estas situaciones, controla el avance de las instrucciones
+mediante detenciones o vaciados de las etapas correspondientes. En esta
+implementación se contemplan dos tipos de dependencias de datos asociadas
+a las instrucciones de carga y la detención necesaria para ejecutar
+operaciones de división.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/hazard_detection.pdf}
+  \caption{Diagrama de bloques de la unidad de detección de riesgos. El módulo compara los registros fuente de la instrucción en ID con el registro destino de las instrucciones en EX y en MEM, y añade la detención que exige el divisor.}
+  \label{fig:bloque_riesgos}
+\end{figure}
+
+\paragraph{Riesgo de dependencia inmediata después de una carga.}
+
+Este riesgo aparece cuando una instrucción de carga se encuentra en EX
+y la siguiente instrucción necesita utilizar el valor que aquella debe
+obtener de la memoria. El problema se produce porque el dato solicitado
+todavía no está disponible durante la etapa de ejecución de la instrucción
+dependiente.
+
+Para resolver esta situación, se detiene temporalmente la búsqueda de
+nuevas instrucciones y se conserva la instrucción dependiente en ID.
+Al mismo tiempo, se introduce una instrucción nula en EX. Esto permite
+que la carga avance hacia MEM sin que la instrucción dependiente utilice
+un valor que todavía no ha sido obtenido. Una vez que el dato está
+disponible, la instrucción que lo necesita puede continuar su ejecución.
+
+\paragraph{Riesgo de dependencia de una carga en MEM.}
+
+Este riesgo se presenta cuando una instrucción de carga se encuentra
+en MEM y su registro destino coincide con alguno de los registros fuente
+de la instrucción que permanece en ID. Aunque la carga ya avanzó desde
+EX, el dato obtenido de memoria todavía no puede utilizarse de forma
+segura durante ese ciclo.
+
+El origen de esta dependencia está relacionado con la lectura síncrona
+de la memoria de datos. En este diseño, el resultado de una carga no
+está disponible desde el comienzo de la etapa MEM. Por tanto, la
+instrucción consumidora debe esperar hasta que el dato pueda utilizarse.
+Para ello, se mantiene detenida la búsqueda y la decodificación durante
+un ciclo adicional, mientras se introduce una instrucción nula en EX.
+
+La detección de este riesgo se restringe a las instrucciones de carga,
+porque los resultados de las operaciones aritméticas y lógicas pueden
+resolverse mediante los mecanismos de derivación disponibles. Ampliar
+la detención a otras instrucciones podría impedir el avance de dependencias
+que sí pueden resolverse directamente. Durante el desarrollo se identificó
+que aplicar este comportamiento a una secuencia de instrucciones como
+\texttt{AUIPC} seguida de \texttt{ADDI}, ambas sobre el mismo registro,
+podía provocar un interbloqueo. Por esta razón, la detección se limitó
+a las cargas, de acuerdo con el análisis documentado en ADR-041.
+
+En consecuencia, cuando una instrucción dependiente sigue inmediatamente
+a una carga, esta implementación puede introducir dos ciclos de detención.
+El primero se produce cuando la carga se encuentra en EX y se identifica
+la dependencia inmediata. El segundo ocurre cuando la carga alcanza MEM
+y todavía es necesario esperar por la disponibilidad del dato. Esta
+penalización corresponde al mecanismo de lectura de memoria y a la
+lógica de control implementados en este diseño, por lo que no debe
+considerarse una característica general de todas las arquitecturas
+segmentadas.
+
+\paragraph{Detención durante las operaciones de división.}
+
+Cuando se ejecuta una instrucción de división, la unidad secuencial
+necesita varios ciclos para calcular el resultado. Durante este intervalo,
+la instrucción debe permanecer en EX y las demás etapas deben conservar
+la información de las instrucciones que ya se encuentran en el procesador.
+
+Para conseguirlo, se detienen los cuatro registros interetapa y el
+contador de programa. De esta manera, se evita que las instrucciones
+avancen mientras la unidad de división todavía está trabajando y se
+conserva el estado necesario para continuar la ejecución cuando el
+resultado esté disponible.
+
+Este mecanismo de detención afecta simultáneamente a IF/ID, ID/EX,
+EX/MEM y MEM/WB. Se diferencia de los riesgos de datos descritos
+anteriormente, ya que estos últimos solo requieren detener la búsqueda
+y la decodificación, mientras las instrucciones más antiguas pueden
+continuar avanzando por las etapas posteriores.
+
+\paragraph{Derivación de datos desde WB hacia ID.}
+
+La dependencia entre una instrucción ubicada en WB y otra que se
+encuentra en ID puede resolverse sin introducir un ciclo de detención.
+Para ello, se utiliza un mecanismo de derivación de datos que permite
+entregar directamente el resultado más reciente a la instrucción que
+lo necesita.
+
+Cuando el registro fuente que se está leyendo coincide con el registro
+que recibe un nuevo valor durante WB, se selecciona directamente el
+resultado de esa etapa en lugar del dato obtenido desde el banco de
+registros. De esta manera, la instrucción en ID puede utilizar el valor
+actualizado durante el mismo ciclo, sin esperar a que finalice la
+escritura y se realice una nueva lectura del banco de registros.
+
+Este mecanismo permite resolver determinadas dependencias de datos
+sin introducir ciclos adicionales de detención y complementa los
+mecanismos de control descritos anteriormente.
+
+\paragraph{Limitación documentada (ADR-041).}
+
+La lógica de detección presenta una limitación ante determinadas
+dependencias que aparecen después de una o varias detenciones previas.
+En particular, no se resuelve el caso en que una instrucción productora
+se encuentra en EX cuando la instrucción consumidora permanece en ID
+debido a detenciones anteriores.
+
+Esta situación requiere considerar la relación entre las instrucciones
+que permanecen en las etapas y las que todavía deben avanzar. Una
+combinación inadecuada de las condiciones de detención puede impedir
+que la instrucción productora continúe su ejecución, mientras que la
+consumidora permanece esperando su resultado. Como consecuencia, el
+procesador puede dejar de avanzar y producirse un interbloqueo.
+
+Esta limitación se encuentra documentada en ADR-041. No obstante,
+durante las pruebas realizadas no se identificaron secuencias de
+instrucciones que activaran dicha condición.
+
+\subsection{Unidad de derivación}
+\label{subsec:forwarding}
+
+La unidad de derivación permite resolver determinadas dependencias de
+datos sin detener la ejecución de las instrucciones. Su función consiste
+en transferir directamente el resultado de una instrucción anterior hacia
+otra que necesita utilizarlo, sin esperar a que el valor se escriba en el
+banco de registros y posteriormente se lea. De esta manera, se reducen
+los ciclos de espera provocados por los riesgos de lectura después de
+escritura (RAW, \textit{Read After Write}).
+
+En esta implementación se contemplan dos caminos de derivación hacia
+la etapa EX. El primero transfiere resultados desde la etapa MEM, mientras
+que el segundo los obtiene desde WB. La selección depende de la etapa
+en la que se encuentre la instrucción que produce el dato y de los
+registros que necesita utilizar la instrucción consumidora.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/forwarding_unit.pdf}
+  \caption{Diagrama de bloques de la unidad de derivación. Cada operando de la ALU se compara de forma independiente con los registros destino de las etapas MEM y WB; el camino de MEM tiene prioridad porque corresponde a la instrucción más reciente.}
+  \label{fig:bloque_derivacion}
+\end{figure}
+
+\paragraph{Derivación desde MEM hacia EX.}
+
+Cuando una instrucción ubicada en MEM debe escribir un registro cuyo
+valor necesita una instrucción que se encuentra en EX, el resultado
+se transfiere directamente hacia la entrada correspondiente de la ALU.
+Esto evita que la instrucción consumidora utilice el valor anterior
+almacenado en el banco de registros.
+
+Este camino se utiliza cuando el registro destino de la instrucción
+productora coincide con alguno de los registros fuente de la instrucción
+consumidora y el resultado está disponible para su transferencia. La
+comparación se realiza de manera independiente para cada operando de
+la ALU, por lo que es posible derivar un resultado hacia una o ambas
+entradas.
+
+\paragraph{Derivación desde WB hacia EX.}
+
+También puede ocurrir que la instrucción productora haya avanzado hasta
+WB cuando la instrucción consumidora se encuentra en EX. En ese caso,
+el resultado que está por escribirse en el banco de registros se transfiere
+directamente a la entrada correspondiente de la ALU.
+
+El mecanismo comprueba si el registro destino de la instrucción en WB
+coincide con alguno de los registros fuente de la instrucción en EX.
+Cuando existe una coincidencia, se utiliza el resultado más reciente
+en lugar del valor que la instrucción consumidora obtuvo originalmente
+durante la decodificación.
+
+\paragraph{Prioridad de los caminos de derivación.}
+
+Cuando ambos caminos pueden proporcionar un valor para el mismo
+operando, se selecciona el resultado procedente de MEM. Esto se debe
+a que la instrucción ubicada en esa etapa es más reciente que la que
+se encuentra en WB. Por tanto, su resultado representa la última
+actualización del registro y es el que debe utilizar la instrucción
+consumidora.
+
+Esta prioridad es importante cuando varias instrucciones consecutivas
+modifican el mismo registro. En ese escenario, utilizar el resultado
+de una instrucción anterior podría provocar que la operación consumidora
+trabajara con un valor desactualizado.
+
+\paragraph{Derivación desde WB hacia ID.}
+
+Además de los caminos dirigidos hacia EX, la implementación contempla
+una transferencia directa desde WB hacia ID. Este mecanismo permite
+resolver una dependencia cuando una instrucción se encuentra en la
+etapa de escritura y otra necesita leer el mismo registro durante la
+decodificación.
+
+Cuando ambos registros coinciden, se utiliza directamente el resultado
+procedente de WB en lugar del valor obtenido mediante la lectura del
+banco de registros. Así, la instrucción consumidora puede incorporar
+el dato actualizado antes de avanzar hacia EX, sin necesidad de
+introducir un ciclo de detención.
+
+A diferencia de los caminos anteriores, esta transferencia no se
+implementa dentro de la unidad de derivación, sino directamente en
+el módulo principal de la arquitectura segmentada. Su incorporación
+permite resolver determinadas dependencias entre instrucciones
+consecutivas, especialmente cuando el resultado de una operación
+aritmética se necesita inmediatamente después de haber sido producido.
+
+
+\subsection{Resolución de ramas y control de flujo}
+\label{subsec:pipeline_control_flujo}
+
+Los saltos condicionales e incondicionales se resuelven en la etapa EX,
+de acuerdo con la decisión de diseño documentada en ADR-038. Para
+determinar qué instrucciones deben continuar su ejecución, se utiliza
+una estrategia de predicción de salto no tomado. Esto significa que,
+mientras se evalúa una instrucción de salto, el procesador continúa
+buscando instrucciones en la dirección secuencial siguiente,
+correspondiente a \texttt{PC+4}.
+
+Esta estrategia permite mantener el avance de la búsqueda de
+instrucciones sin esperar a que se determine el resultado del salto.
+Sin embargo, cuando el destino de ejecución cambia, es necesario
+descartar las instrucciones que se obtuvieron siguiendo el camino
+secuencial y continuar desde la dirección correcta.
+
+\paragraph{Salto condicional tomado.}
+
+Cuando la condición de un salto se cumple, el procesador debe abandonar
+la ejecución secuencial y continuar desde la dirección de destino.
+Para ello, se descartan las instrucciones que ingresaron siguiendo
+el camino que se había supuesto inicialmente.
+
+Este proceso afecta a dos etapas. En primer lugar, se invalida la
+instrucción que se encontraba en IF, obtenida desde la dirección
+secuencial. También se descarta la instrucción que había avanzado
+hasta ID, puesto que pertenece al mismo camino de ejecución que
+debe abandonarse. Al mismo tiempo, el contador de programa se
+actualiza con la dirección de destino del salto.
+
+La penalización asociada a este mecanismo es de un ciclo de reloj,
+durante el cual se descartan las instrucciones obtenidas por el camino
+incorrecto. Una vez actualizado el contador de programa, la búsqueda
+se reanuda desde la dirección de destino.
+
+\paragraph{Salto condicional no tomado.}
+
+Cuando la condición del salto no se cumple, no es necesario modificar
+el flujo de ejecución. La instrucción obtenida especulativamente desde
+\texttt{PC+4} corresponde a la siguiente instrucción del programa,
+por lo que puede continuar su recorrido normal por las etapas del
+procesador.
+
+En este caso no se descartan instrucciones ni se introduce una
+penalización adicional. La ejecución continúa siguiendo el orden
+secuencial.
+
+\paragraph{Saltos incondicionales (\texttt{JAL} y \texttt{JALR}).}
+
+Las instrucciones \texttt{JAL} y \texttt{JALR} también se resuelven
+en EX, aunque algunas de sus operaciones podrían calcularse en una
+etapa anterior. Por ejemplo, el destino de \texttt{JAL} se obtiene
+sumando el contador de programa y el desplazamiento inmediato de la
+instrucción. Sin embargo, se mantiene la resolución en EX para
+utilizar un mecanismo uniforme con el empleado para los saltos
+condicionales.
+
+Como estos saltos siempre modifican el flujo de ejecución, se deben
+descartar las instrucciones que fueron obtenidas por el camino
+secuencial. Por tanto, la penalización también corresponde a un
+ciclo de reloj.
+
+En el caso de \texttt{JALR}, la dirección de destino se calcula a
+partir de un registro base y un desplazamiento inmediato. Además,
+la especificación RISC-V establece que el bit menos significativo
+de dicha dirección debe establecerse en cero. Por esta razón, la
+implementación elimina ese bit antes de utilizar la dirección como
+nuevo valor del contador de programa.
+
+\paragraph{Excepciones (\textit{trap}).}
+
+Las instrucciones \texttt{ECALL} y \texttt{EBREAK} se detectan durante
+la etapa ID, pero su tratamiento se completa en WB. En esta última
+etapa se actualiza el registro de control y estado que almacena la
+dirección de retorno (\texttt{mepc}) y se obtiene la dirección del
+vector de excepción, hacia la cual debe redirigirse el contador de
+programa.
+
+Cuando se procesa una excepción, es necesario descartar las
+instrucciones más jóvenes que la instrucción que la provocó, ya que
+pertenecen a una secuencia de ejecución que no debe continuar.
+Para ello, se invalidan las instrucciones correspondientes en las
+etapas afectadas y se redirige el flujo hacia el vector de excepción.
+
+La instrucción \texttt{MRET} utiliza un mecanismo relacionado para
+restaurar el flujo de ejecución. Esta instrucción recupera la dirección
+almacenada en \texttt{mepc} y la utiliza como nuevo valor del contador
+de programa, descartando las instrucciones que fueron obtenidas por
+el camino secuencial. El tratamiento de esta instrucción se encuentra
+documentado en ADR-030.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/pipeline/pc_unit.pdf}
+  \caption{Diagrama de bloques de la unidad de PC de la arquitectura segmentada. La actualización del contador de programa combina la predicción de salto no tomado con la redirección que confirma la etapa EX.}
+  \label{fig:bloque_pc_pipe}
+\end{figure}
+
+\subsection{Camino de datos de la arquitectura segmentada}
+\label{subsec:pipeline_datapath}
+
+El camino de datos de la arquitectura segmentada conserva las operaciones
+funcionales de la versión monociclo, pero las distribuye entre cinco
+etapas de ejecución. Cada etapa realiza una parte del procesamiento de
+la instrucción y transfiere la información necesaria a la siguiente
+mediante los registros interetapa. La
+\cref{fig:datapath_pipeline} presenta la organización general de estos
+componentes. Para explicar su funcionamiento, se describe el recorrido
+de una instrucción aritmética de tipo R, desde su búsqueda hasta la
+escritura del resultado en el banco de registros.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/diagrams/fig_path_critical_pipeline.pdf}
+  \caption{Camino de datos de la arquitectura segmentada.}
+  \label{fig:datapath_pipeline}
+\end{figure}
+
+\paragraph{Etapa IF (búsqueda).}
+
+En esta etapa se obtiene la instrucción desde la memoria de instrucciones
+a partir de la dirección indicada por el contador de programa. La memoria
+utiliza bloques de memoria dedicados M10K y realiza lecturas síncronas,
+por lo que la instrucción solicitada queda disponible de acuerdo con
+el flanco de reloj correspondiente. Posteriormente, se transfiere al
+registro IF/ID, donde permanece disponible para la etapa de decodificación.
+
+Cuando se produce un salto tomado o una excepción, el flujo secuencial
+debe abandonarse. En ese caso, la dirección de búsqueda se sustituye
+por la dirección de destino correspondiente y se descartan las
+instrucciones que pertenecen al camino de ejecución incorrecto. De esta
+manera, las búsquedas posteriores continúan desde la nueva dirección
+del programa.
+
+\paragraph{Etapa ID (decodificación).}
+
+La instrucción almacenada en IF/ID se interpreta para determinar la
+operación que debe realizarse, identificar los registros fuente y
+destino y generar el valor inmediato, cuando corresponde. Al mismo
+tiempo, se leen los operandos necesarios desde el banco de registros.
+La información obtenida, junto con las señales de control, se transfiere
+al registro ID/EX para que pueda utilizarse durante la ejecución.
+
+Antes de avanzar, los valores leídos del banco de registros pueden
+sustituirse por resultados más recientes procedentes de WB. Este
+mecanismo de derivación permite que una instrucción utilice un dato
+que está siendo escrito por una instrucción anterior, sin tener que
+esperar a que el banco de registros complete la actualización.
+
+\paragraph{Etapa EX (ejecución).}
+
+En esta etapa se realiza la operación indicada por la instrucción.
+Los operandos almacenados en ID/EX se utilizan como entradas de la
+unidad aritmética y lógica (ALU). Cuando existe una dependencia de
+datos, los mecanismos de derivación permiten sustituir uno o ambos
+operandos por resultados producidos por instrucciones anteriores que
+se encuentran en etapas más avanzadas.
+
+Además de las operaciones aritméticas y lógicas, en esta etapa se
+calculan las direcciones necesarias para los accesos a memoria y se
+evalúan las condiciones de los saltos. Los resultados de la operación,
+la información necesaria para las etapas posteriores y los datos
+asociados al control de flujo se transfieren al registro EX/MEM.
+
+\paragraph{Etapa MEM (acceso a memoria).}
+
+Esta etapa gestiona las operaciones de lectura y escritura sobre la
+memoria de datos. Para una instrucción de almacenamiento, se utiliza
+la dirección efectiva calculada en EX junto con el dato que debe
+escribirse. En una instrucción de carga, la dirección efectiva se
+presenta a la memoria y el dato solicitado se obtiene mediante su
+salida registrada, debido a que los bloques M10K realizan lecturas
+síncronas.
+
+En esta implementación, el dato leído para una carga se incorpora
+directamente al camino de selección del resultado de escritura en
+WB, sin atravesar el registro MEM/WB. Por tanto, el resultado de una
+carga sigue una ruta distinta de la utilizada por las operaciones
+aritméticas y lógicas, cuyos resultados se transfieren mediante los
+registros interetapa.
+
+\paragraph{Etapa WB (escritura).}
+
+En la última etapa se selecciona el resultado que debe escribirse en
+el banco de registros. Según el tipo de instrucción, este valor puede
+proceder del resultado calculado por la ALU, de la memoria de datos
+o de una operación sobre los registros de control y estado. La
+escritura se realiza en el banco de registros durante el flanco de
+reloj correspondiente, siempre que la instrucción deba actualizar
+un registro destino.
+
+El registro MEM/WB también conserva la información de la instrucción
+que ha avanzado hasta esta etapa. Esta información se utiliza en la
+lógica de seguimiento del procesador para identificar las instrucciones
+que completan su recorrido y actualizar los contadores de rendimiento,
+incluido el conteo de instrucciones retiradas.
+
+\paragraph{Propagación de la instrucción.}
+
+Además de los datos y las señales de control, la instrucción se
+transfiere a través de los cuatro registros interetapa. Esta
+información permite conservar la correspondencia entre cada operación
+y los datos que avanzan por las distintas etapas. La secuencia de
+propagación comprende IF/ID, ID/EX, EX/MEM y MEM/WB.
+
+Esta propagación también es necesaria para el seguimiento del
+procesamiento y la actualización de los contadores de rendimiento.
+Durante la implementación inicial se identificó un error en esta
+conexión, documentado en ADR-039, error 3. La información de la
+instrucción no llegaba correctamente al registro MEM/WB, por lo que
+la lógica encargada de contabilizar las instrucciones retiradas no
+podía identificar las instrucciones que alcanzaban la etapa WB.
+La corrección consistió en restablecer la transferencia de esta
+información entre los registros interetapa.
+
+\paragraph{Manejo de excepciones y registros de control y estado.}
+
+El archivo de registros de control y estado (CSR, \textit{Control and
+  Status Registers}) se integra en la etapa WB para gestionar las
+operaciones relacionadas con el control del procesador. En esta
+implementación se contemplan los registros \texttt{mepc},
+\texttt{mcause} y \texttt{mtvec}, utilizados en el tratamiento
+básico de excepciones, de acuerdo con lo documentado en ADR-030.
+
+Cuando una instrucción \texttt{ECALL} o \texttt{EBREAK} alcanza la
+etapa WB, se inicia el tratamiento de la excepción. El procesador
+almacena en \texttt{mepc} la dirección de retorno y redirige el
+contador de programa hacia la dirección del vector de excepción,
+determinada a partir de \texttt{mtvec}. La información de la
+excepción se conserva durante el avance de la instrucción por las
+etapas, de modo que su tratamiento se realice cuando corresponda.
+
+Por su parte, la instrucción \texttt{MRET} permite regresar de una
+rutina de tratamiento de excepciones. Para ello, se recupera la
+dirección almacenada en \texttt{mepc} y se utiliza como nuevo valor
+del contador de programa. En ambos casos es necesario descartar las
+instrucciones más jóvenes que hayan sido obtenidas por el camino
+secuencial, ya que no deben continuar su ejecución después de la
+redirección del flujo.
+
+La arquitectura también contempla las instrucciones de lectura y
+modificación de registros CSR, como \texttt{CSRRW}, \texttt{CSRRS},
+\texttt{CSRRC} y sus variantes inmediatas. Estas operaciones se
+procesan en WB y utilizan el camino de escritura para devolver al
+banco de registros el valor correspondiente, cuando la instrucción
+lo requiere.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics{figures/diagrams/modules/processor/csr_file.pdf}
+  \caption{Diagrama de bloques del archivo de registros de control y estado. El módulo concentra la lectura y la escritura de los registros CSR y genera la dirección de retorno y el vector de excepción.}
+  \label{fig:bloque_csr}
+\end{figure}
+
