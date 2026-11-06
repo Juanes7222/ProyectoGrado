@@ -1,95 +1,376 @@
-\documentclass[tikz,border=10pt]{standalone}
+\documentclass[tikz,border=9pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands]{babel}
 \usepackage{graphicx}
-\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,calc,fit,positioning}
+
+\definecolor{stageBlue}{HTML}{294D9B}
+\definecolor{pathRed}{HTML}{B3282F}
+\definecolor{bypassOrange}{HTML}{B96710}
+\definecolor{neutralGray}{HTML}{5D6672}
+\definecolor{softBlue}{HTML}{EAF0FB}
+\definecolor{softRed}{HTML}{FFF0F0}
+\definecolor{softOrange}{HTML}{FFF2E3}
+
 \begin{document}
 \begin{tikzpicture}[
     font=\small,
     >=Latex,
     stage/.style={
-        draw=blue!45!black, fill=blue!5, rounded corners=3pt,
-        minimum width=2.1cm, minimum height=0.85cm,
-        align=center, line width=0.8pt, font=\footnotesize
+        draw=stageBlue, fill=softBlue, rounded corners=2pt,
+        minimum width=2.08cm, minimum height=0.74cm,
+        align=center, font=\footnotesize, line width=0.75pt
     },
-    register/.style={
-        draw=gray!65!black, fill=gray!12, rounded corners=2pt,
-        minimum width=0.55cm, minimum height=1.35cm, inner sep=2pt,
-        align=center, font=\scriptsize, line width=0.8pt
+    pipelineReg/.style={
+        draw=neutralGray, fill=black!5, rounded corners=1.5pt,
+        minimum width=0.37cm, minimum height=1.00cm,
+        inner sep=1.5pt, align=center, font=\scriptsize, line width=0.65pt
     },
-    critical/.style={
-        draw=red!75!black, fill=red!7, rounded corners=3pt,
-        minimum width=2.0cm, minimum height=0.95cm,
-        align=center, line width=1.2pt
+    dataReg/.style={
+        draw=neutralGray, fill=black!5, rounded corners=2pt,
+        minimum width=1.65cm, minimum height=0.93cm,
+        inner sep=3pt, align=center, font=\footnotesize, line width=0.85pt
     },
-    normalpath/.style={->, draw=gray!65, line width=0.9pt},
-    criticalpath/.style={->, draw=red!75!black, line width=1.5pt},
-    bypass/.style={->, draw=orange!80!black, dashed, line width=1pt},
-    captiontext/.style={font=\scriptsize, text=gray!75!black, align=center}
+    compute/.style={
+        draw=pathRed, fill=softRed, rounded corners=3pt,
+        minimum width=2.07cm, minimum height=0.97cm,
+        inner sep=3pt, align=center, font=\footnotesize, line width=1.05pt
+    },
+    forwardReg/.style={
+        draw=bypassOrange, fill=softOrange, rounded corners=2pt,
+        minimum width=2.18cm, minimum height=0.75cm,
+        align=center, font=\scriptsize, line width=0.75pt
+    },
+    dataArrow/.style={
+        -{Latex[length=2.5mm]}, draw=pathRed, line width=1.25pt
+    },
+    forwardArrow/.style={
+        -{Latex[length=2mm]}, draw=bypassOrange,
+        dashed, line width=1pt
+    },
+    contextArrow/.style={
+        -{Latex[length=2mm]}, draw=neutralGray!65,
+        line width=0.75pt
+    },
+    secondary/.style={
+        font=\scriptsize, text=neutralGray, align=center
+    },
+    signalLabel/.style={
+        font=\scriptsize, anchor=east, text=black!75
+    },
 ]
 
-% Pipeline overview
-\node[stage] (if) {\textbf{IF}\\Búsqueda};
-\node[register, right=0.35cm of if]   (ifid) {\rotatebox{90}{IF/ID}};
-\node[stage,    right=0.35cm of ifid] (id)   {\textbf{ID}\\Decodificación};
-\node[register, right=0.35cm of id]   (idex) {\rotatebox{90}{ID/EX}};
-\node[stage, draw=red!75!black, fill=red!5, line width=1.2pt,
-      right=0.35cm of idex]           (ex)   {\textbf{EX}\\Ejecución};
-\node[register, right=0.35cm of ex]   (exmem) {\rotatebox{90}{EX/MEM}};
-\node[stage,    right=0.35cm of exmem] (mem) {\textbf{MEM}\\Memoria};
-\node[register, right=0.35cm of mem]  (memwb) {\rotatebox{90}{MEM/WB}};
-\node[stage,    right=0.35cm of memwb] (wb)  {\textbf{WB}\\Escritura};
+% Pipeline context
 
-\foreach \from/\to in {if/ifid, ifid/id, id/idex, idex/ex,
-                       ex/exmem, exmem/mem, mem/memwb, memwb/wb}
-    \draw[normalpath] (\from) -- (\to);
+\node[font=\bfseries] at (7.25,10.65)
+    {Ubicación del recorrido analizado en el pipeline};
 
-\node[draw=red!70!black, dashed, rounded corners=4pt,
-      fit=(ex), inner sep=5pt] (exbox) {};
-\node[captiontext, text=red!70!black, below=6pt of exbox]
-    {Etapa ampliada en el análisis};
-\node[font=\bfseries, above=0.45cm of exbox]
-    {Organización de la arquitectura segmentada};
+\node[stage] (ifStage) at (1.28,9.75)
+    {\textbf{IF}\\Búsqueda};
 
-% Critical path detail
-\draw[gray!35, line width=0.7pt]
-    ($(if.west)+(0,-1.6)$) -- ($(wb.east)+(0,-1.6)$);
+\node[pipelineReg] (ifId) at (2.78,9.75)
+    {\rotatebox{90}{IF/ID}};
 
-\node[font=\bfseries] at (6.7,-2.1)
-    {Detalle del recorrido combinacional en EX};
+\node[stage] (idStage) at (4.29,9.75)
+    {\textbf{ID}\\Decodificación};
 
-\node[register, minimum width=1.35cm, minimum height=1.25cm] (detailidex)  at (1.2,-4.8)  {ID/EX\\Q};
-\node[register, minimum width=1.35cm, minimum height=1.25cm] (detailexmem) at (12.2,-4.8) {EX/MEM\\D};
-\node[critical] (mux) at (4.2,-4.8) {\textbf{Selección}\\de operandos};
-\node[critical] (alu) at (7.7,-4.8) {\textbf{ALU}\\Operación};
+\node[pipelineReg] (idEx) at (5.79,9.75)
+    {\rotatebox{90}{ID/EX}};
 
-\draw[criticalpath] (detailidex) -- (mux);
-\draw[criticalpath] (mux) -- (alu);
-\draw[criticalpath] (alu) -- node[above, inner sep=2pt, captiontext, text width=2.6cm]
-    {Resultado de la operación y datos asociados} (detailexmem);
+\node[stage, draw=pathRed, fill=softRed, line width=1.1pt]
+    (exStage) at (7.28,9.75)
+    {\textbf{EX}\\Ejecución};
 
-\node[register, minimum width=1.65cm, minimum height=0.9cm, font=\small]
-    (memfwd) at (4.2,-3.3) {Registro\\EX/MEM};
-\node[register, minimum width=1.65cm, minimum height=0.9cm, font=\small]
-    (wbfwd) at (4.2,-6.3) {Registro\\MEM/WB};
+\node[pipelineReg] (exMem) at (8.78,9.75)
+    {\rotatebox{90}{EX/MEM}};
 
-\draw[bypass] (memfwd.south) -- (mux.north);
-\draw[bypass] (wbfwd.north) -- (mux.south);
+\node[stage] (memStage) at (10.30,9.75)
+    {\textbf{MEM}\\Memoria};
 
-\node[draw=red!65!black, fill=red!4, rounded corners=3pt, inner sep=5pt,
-      font=\scriptsize, text width=5.6cm, align=center] at (9.2,-6.3)
-    {El retardo combinacional debe completarse en un único período de reloj:\\[2pt]
-     $T_{\mathrm{clk}} \geq t_{\mathrm{clk\to Q}} + t_{\mathrm{sel}}
-      + t_{\mathrm{ALU}} + t_{\mathrm{setup}}$};
+\node[pipelineReg] (memWb) at (11.80,9.75)
+    {\rotatebox{90}{MEM/WB}};
 
-% Legend
-\node[register, minimum width=0.65cm, minimum height=0.35cm] at (0.5,-7.6) {};
-\node[captiontext, anchor=west] at (0.9,-7.6) {Registro};
-\draw[criticalpath] (4.2,-7.6) -- (4.9,-7.6);
-\node[captiontext, anchor=west] at (5.05,-7.6) {Recorrido analizado};
-\draw[bypass] (8.7,-7.6) -- (9.4,-7.6);
-\node[captiontext, anchor=west] at (9.55,-7.6) {Caminos de derivación};
+\node[stage] (wbStage) at (13.31,9.75)
+    {\textbf{WB}\\Escritura};
+
+\foreach \source/\destination in {
+    ifStage/ifId,
+    ifId/idStage,
+    idStage/idEx,
+    idEx/exStage,
+    exStage/exMem,
+    exMem/memStage,
+    memStage/memWb,
+    memWb/wbStage%
+}{
+    \draw[contextArrow]
+        (\source.east) -- (\destination.west);
+}
+
+\node[
+    draw=pathRed,
+    dashed,
+    rounded corners=4pt,
+    fit=(exStage),
+    inner sep=5pt
+] (exOutline) {};
+
+\draw[black!17, line width=0.6pt]
+    (0.18,8.80) -- (14.38,8.80);
+
+% Register-to-register path
+
+\node[font=\bfseries] at (7.25,8.47)
+    {Ruta combinacional candidata: selección de operandos y ALU};
+
+\node[secondary] at (7.25,8.13)
+    {Los registros lanzan o capturan datos; los bloques rojos
+    propagan el resultado dentro del ciclo};
+
+\node[dataReg] (launch) at (1.25,6.83)
+    {\textbf{ID/EX}\\\scriptsize salida Q};
+
+\node[compute] (operandMux) at (4.78,6.83)
+    {\textbf{MUX de operandos}\\selección / derivación};
+
+\node[compute] (alu) at (8.17,6.83)
+    {\textbf{ALU}\\resultado};
+
+\node[dataReg] (capture) at (12.95,6.83)
+    {\textbf{EX/MEM}\\\scriptsize entrada D};
+
+\draw[dataArrow]
+    (launch.east) -- (operandMux.west);
+
+\draw[dataArrow]
+    (operandMux.east) -- (alu.west);
+
+\draw[dataArrow]
+    (alu.east) --
+    node[
+        above,
+        font=\scriptsize,
+        text=pathRed,
+        pos=0.55
+    ] {resultado de EX}
+    (capture.west);
+
+\node[
+    draw=neutralGray!75,
+    fill=black!3,
+    rounded corners=2pt,
+    align=center,
+    font=\scriptsize,
+    inner sep=3pt
+] (forwardControl) at (4.78,7.74)
+    {Control de derivación};
+
+\draw[
+    draw=neutralGray!85,
+    densely dotted,
+    -{Latex[length=1.8mm]}
+]
+    (forwardControl.south) -- (operandMux.north);
+
+\node[forwardReg] (fromExMem) at (3.40,5.34)
+    {\textbf{EX/MEM.Q}\\instrucción anterior};
+
+\node[forwardReg] (fromMemWb) at (6.42,5.34)
+    {\textbf{MEM/WB.Q}\\instrucción previa};
+
+\draw[forwardArrow]
+    (fromExMem.north) -- (3.40,5.90)
+    -- (4.32,5.90)
+    -- ($(operandMux.south)+(-0.44,0)$);
+
+\draw[forwardArrow]
+    (fromMemWb.north) -- (6.42,5.91)
+    -- (5.20,5.91)
+    -- ($(operandMux.south)+(0.44,0)$);
+
+\node[
+    secondary,
+    text width=13.4cm
+] at (7.25,4.65)
+    {Las entradas de derivación son alternativas: según las
+    dependencias, el MUX selecciona el operando de ID/EX o uno
+    de los resultados reenviados.};
+
+\draw[black!17, line width=0.6pt]
+    (0.18,4.32) -- (14.38,4.32);
+
+% Conceptual timing diagram
+
+\node[font=\bfseries] at (7.25,3.99)
+    {Propagación de señales entre dos flancos de reloj};
+
+\node[secondary] at (7.25,3.64)
+    {Ejemplo de la ruta ID/EX $\rightarrow$ EX/MEM;
+    desplazamientos temporales ilustrativos, no medidos};
+
+\coordinate (cycleStart) at (2.45,3.13);
+\coordinate (cycleEnd) at (13.86,3.13);
+
+\draw[
+    red!72!black,
+    densely dashed,
+    line width=0.9pt
+]
+    (2.45,3.23) -- (2.45,0.36);
+
+\draw[
+    red!72!black,
+    densely dashed,
+    line width=0.9pt
+]
+    (13.86,3.23) -- (13.86,0.36);
+
+\node[
+    font=\tiny,
+    text=pathRed,
+    anchor=south west
+] at (2.54,3.12)
+    {lanzamiento};
+
+\node[
+    font=\tiny,
+    text=pathRed,
+    anchor=south east
+] at (13.75,3.12)
+    {captura};
+
+% Clock signal
+
+\node[signalLabel] at (1.85,2.91) {clk};
+
+\draw[black!80, line width=0.9pt]
+    (1.98,2.86)
+    -- (2.45,2.86)
+    -- (2.45,3.05)
+    -- (7.18,3.05)
+    -- (7.18,2.86)
+    -- (13.86,2.86)
+    -- (13.86,3.05)
+    -- (14.43,3.05);
+
+% Signal stability intervals
+
+\foreach \y in {2.42,1.88,1.34,0.80}{
+    \fill[softBlue]
+        (2.46,\y-0.15) rectangle (14.41,\y+0.15);
+
+    \draw[black!40, line width=0.55pt]
+        (2.46,\y-0.15) rectangle (14.41,\y+0.15);
+}
+
+\node[signalLabel] at (1.85,2.42) {ID/EX.Q};
+\node[signalLabel] at (1.85,1.88) {operando MUX};
+\node[signalLabel] at (1.85,1.34) {resultado ALU};
+\node[signalLabel] at (1.85,0.80) {EX/MEM.D};
+
+\fill[softOrange]
+    (2.46,2.27) rectangle (3.42,2.57);
+
+\fill[softOrange]
+    (2.46,1.73) rectangle (5.65,2.03);
+
+\fill[softOrange]
+    (2.46,1.19) rectangle (9.13,1.49);
+
+\fill[softOrange]
+    (2.46,0.65) rectangle (10.25,0.95);
+
+\fill[softRed]
+    (13.13,0.65) rectangle (13.86,0.95);
+
+\foreach \xx/\yy in {
+    3.42/2.42,
+    5.65/1.88,
+    9.13/1.34,
+    10.25/0.80
+}{
+    \draw[
+        draw=bypassOrange,
+        line width=0.7pt
+    ]
+        (\xx,\yy-0.15) -- (\xx,\yy+0.15);
+}
+
+\node[
+    font=\tiny,
+    text=stageBlue
+] at (4.30,2.42)
+    {Q estable};
+
+\node[
+    font=\tiny,
+    text=stageBlue
+] at (6.64,1.88)
+    {operando estable};
+
+\node[
+    font=\tiny,
+    text=stageBlue
+] at (10.14,1.34)
+    {resultado estable};
+
+\node[
+    font=\tiny,
+    text=stageBlue
+] at (11.33,0.80)
+    {dato estable};
+
+\node[
+    font=\tiny,
+    text=pathRed,
+    anchor=north
+] at (13.50,0.62)
+    {setup};
+
+% Propagation dependencies
+
+\draw[
+    -{Latex[length=1.6mm]},
+    draw=neutralGray!80,
+    line width=0.55pt
+]
+    (3.42,2.26) -- (5.65,2.04);
+
+\draw[
+    -{Latex[length=1.6mm]},
+    draw=neutralGray!80,
+    line width=0.55pt
+]
+    (5.65,1.72) -- (9.13,1.51);
+
+\draw[
+    -{Latex[length=1.6mm]},
+    draw=neutralGray!80,
+    line width=0.55pt
+]
+    (9.13,1.18) -- (10.25,0.97);
+
+\node[
+    font=\scriptsize,
+    text=black!75
+] at (8.20,0.27)
+    {$T_{\mathrm{clk}} \ge
+      t_{\mathrm{clk\to Q}} +
+      t_{\mathrm{comb,EX}} +
+      t_{\mathrm{setup}}$};
+
+\node[
+    font=\tiny,
+    text=neutralGray
+] at (8.20,-0.05)
+    {$t_{\mathrm{comb,EX}}$ incluye selección, ALU e
+    interconexiones; el periodo real también depende de
+    las restricciones de temporización.};
+
+\path[use as bounding box]
+    (0.02,-0.40) rectangle (14.56,11.03);
 
 \end{tikzpicture}
 \end{document}
