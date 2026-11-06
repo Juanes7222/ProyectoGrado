@@ -1,607 +1,1400 @@
+
 \chapter{Verificación funcional}
 \label{chap:verificacion}
 
-La verificación funcional se realizó de forma previa a cualquier medición de
-rendimiento, siguiendo el protocolo experimental definido en
-la~\cref{sec:protocolo_verificacion}. Cada microarquitectura debía superar el
-conjunto completo de pruebas definidas en su plan de verificación, antes de que
-sus resultados de frecuencia máxima, CPI y desempeño pudieran
-considerarse válidos para la comparación. El plan incluye pruebas de
-conformidad ISA mediante la suite oficial \texttt{riscv-tests}
-\parencite{RISCVFoundation2019}, pruebas a nivel
-de instrucción individual, y pruebas específicas de cada microarquitectura:
-análisis del invariante CPI~=~1 para el monociclo, y verificación de la
-unidad de derivación, los mecanismos de parada y el control de flujo
-para el pipeline. El detalle completo de la suite y los resultados por módulo
-se presentan en la~\cref{sec:organizacion_tests} y
-la~\cref{sec:resumen_verificacion}.
+La verificación funcional tuvo como propósito comprobar que las
+microarquitecturas monociclo y segmentada del procesador RISC-V
+ejecutaran correctamente las instrucciones implementadas, de
+acuerdo con el comportamiento definido por la arquitectura.
+Esta etapa se realizó antes de las mediciones de rendimiento,
+siguiendo el protocolo experimental establecido en
+la~\cref{sec:protocolo_verificacion}. Con ello, se buscó
+garantizar que las diferencias observadas posteriormente en
+frecuencia máxima, ciclos por instrucción (CPI) y tasa de
+procesamiento no estuvieran condicionadas por errores
+funcionales de los diseños.
 
-La estrategia de verificación combinó dos enfoques complementarios.
-El primero empleó la suite oficial \texttt{riscv-tests} para confirmar que
-cada instrucción del conjunto RV32IM produce el resultado arquitectural
-especificado, mediante la convención \texttt{tohost} de escritura de
-resultados. El segundo utilizó un modelo de referencia de la ISA implementado
-en Python (ADR-036), contra el cual se comparó el estado completo del diseño
-(banco de registros, contador de programa y memoria de datos) instrucción por
-instrucción. Este segundo enfoque permitió verificar la corrección de
-secuencias completas de instrucciones sin depender del mecanismo de
-\texttt{tohost}, y resultó particularmente útil para la depuración de riesgos
-en el pipeline. La~\cref{fig:flujo_verificacion} ilustra el flujo completo de
-verificación, desde la compilación del programa de prueba hasta el veredicto
-de aprobación o fallo.
+Para evaluar ambas implementaciones se estableció un plan de
+verificación que combinó pruebas comunes con otras orientadas
+a las características particulares de cada microarquitectura.
+El plan incluyó la ejecución de la suite
+\texttt{riscv-tests}~\parencite{RISCVFoundation2019}, pruebas
+dirigidas a instrucciones individuales y secuencias que
+permitieran examinar distintas condiciones de ejecución.
+En el procesador monociclo se comprobó la finalización de
+las instrucciones en un único ciclo, con excepción de las
+operaciones de división y resto, que utilizan una unidad
+iterativa de varios ciclos. En el procesador segmentado
+se evaluaron, además, los mecanismos de derivación de datos,
+las detenciones ocasionadas por dependencias y el tratamiento
+de los saltos. La organización de estas pruebas y sus
+resultados se presentan en las
+\cref{sec:organizacion_tests,sec:resumen_verificacion}.
+
+La verificación se desarrolló mediante dos métodos
+complementarios. El primero utilizó los programas de
+\texttt{riscv-tests}, que ejecutan operaciones específicas
+y comprueban sus resultados frente a los valores esperados.
+El segundo empleó un modelo de referencia desarrollado en
+Python, capaz de interpretar las instrucciones de acuerdo
+con su comportamiento arquitectónico. Este último permitió
+comparar los estados producidos por el procesador con los
+de una ejecución funcional independiente, sin reproducir
+los mecanismos internos de cada microarquitectura.
+
+La combinación de ambos métodos permitió examinar tanto
+la corrección de instrucciones concretas como el resultado
+de secuencias completas de ejecución. Esto resulta
+especialmente relevante para la arquitectura segmentada,
+donde las dependencias entre instrucciones y los cambios
+en el flujo de control pueden producir errores que no
+se manifiestan al comprobar operaciones aisladas.
 
 
-%% ─────────────────────────────────────────────────────────────
-%% 5.1 ENTORNO DE VERIFICACIÓN
-%% ─────────────────────────────────────────────────────────────
 \section{Entorno de verificación}
 \label{sec:entorno_verificacion}
 
-La verificación funcional de ambas microarquitecturas se automatizó mediante un
-entorno de verificación basado en cocotb~\cite{cocotbDocs}, organizado en una
-cadena de herramientas que convierte programas RISC-V en estímulos de simulación,
-ejecuta el diseño bajo prueba (DUT, \textit{Device Under Test}) y determina la
-corrección del resultado mediante dos estrategias complementarias. La primera
-consiste en la ejecución de la suite oficial \texttt{riscv-tests}, que valida la
-conformidad con la ISA instrucción por instrucción. La segunda emplea un modelo
-de referencia en Python que simula la ISA de forma independiente al RTL y
-permite la comparación diferencial del estado arquitectural completo (banco de
-registros, PC y memoria de datos) entre el modelo y el DUT. Ambos enfoques
-comparten la misma infraestructura de simulación y el mismo mecanismo de
-detección de finalización de programa, descritos a continuación.
+Para automatizar la ejecución de las pruebas se desarrolló
+un entorno de verificación basado en cocotb~\cite{cocotbDocs},
+una herramienta que permite controlar la simulación de
+circuitos digitales mediante programas escritos en Python.
+Este entorno se encargó de preparar los programas de prueba,
+inicializar el procesador, controlar su ejecución y evaluar
+los resultados obtenidos. La misma infraestructura se
+utilizó para ambas microarquitecturas, con las adaptaciones
+necesarias para sus respectivas interfaces, lo que permitió
+aplicar un procedimiento de verificación homogéneo.
 
-El flujo de verificación comienza con la compilación del programa de prueba,
-escrito en ensamblador RISC-V o en C, mediante la cadena de herramientas
-\texttt{riscv-none-elf-gcc}. El resultado es un archivo ELF que contiene las
-secciones \texttt{.text}, \texttt{.data} y los símbolos de depuración, entre
-ellos la dirección \texttt{tohost} que determina el punto de finalización del
-programa. Un par de scripts Python transforman este ELF en los archivos de
-inicialización de memoria que el simulador HDL carga en el DUT. El script
-\texttt{scripts/elf\_to\_mem\_split.py} recibe el archivo ELF y genera dos
-archivos \texttt{.mem} separados ---\texttt{imem.mem} para instrucciones y
-\texttt{dmem.mem} para datos---, cada uno con una palabra de~\SI{32}{\bit} por
-línea, rellenando las posiciones más allá del programa cargado con la
-instrucción \texttt{NOP} (\texttt{0x00002013}) en el caso de la instrucción y
-con ceros en el caso de los datos. El script
-\texttt{gen\_mem\_config.py} genera el archivo de configuración
-\texttt{mem\_config.vh} que define las macros \texttt{`IMEM\_FILE} y
-\texttt{`DMEM\_FILE} con las rutas a los archivos \texttt{.mem}, completando
-así la preparación del estímulo.
+El procedimiento comenzó con la compilación de los programas
+de prueba, escritos en ensamblador RISC-V o en C, mediante
+la cadena de herramientas \texttt{riscv-none-elf-gcc}.
+Como resultado se obtuvieron archivos ejecutables en
+formato ELF, que contienen las instrucciones, los datos
+iniciales y la información de los símbolos definidos
+durante la compilación y el enlace. Esta información
+permite identificar las direcciones de memoria utilizadas
+por el programa, incluyendo aquellas destinadas a comunicar
+el resultado de las pruebas.
 
-La simulación se ejecuta con Icarus Verilog como simulador HDL, mientras que
-cocotb actúa como orquestador de la prueba. El banco de pruebas escrito en Python
-realiza las siguientes operaciones: (i) aplica una secuencia de inicialización
-que incluye la generación de la señal de reloj y dos fases de reset con carga
-de las memorias mediante acceso VPI a la jerarquía del DUT; (ii) ejecuta el
-programa avanzando el reloj ciclo a ciclo; (iii) monitorea en cada ciclo el bus
-de escritura de la memoria de datos para detectar la escritura en la dirección
-\texttt{tohost} que señala la finalización del programa; y (iv) al detectar
-dicha escritura, detiene la simulación e interpreta el valor escrito para
-determinar si la prueba fue superada.
+Debido a que las memorias del procesador se inicializan
+mediante archivos de texto, los ejecutables se sometieron
+a un proceso de conversión que separa las instrucciones
+de los datos. De esta manera, se generaron dos archivos
+de inicialización con palabras de~\SI{32}{\bit}
+representadas en formato hexadecimal. Uno contiene
+el programa que se cargará en la memoria de instrucciones,
+mientras que el otro establece el contenido inicial
+de la memoria de datos. Esta separación corresponde
+a la organización de memorias utilizada por ambas
+microarquitecturas.
 
-La convención de finalización, establecida en el registro de decisión
-arquitectural ADR-028, sigue el mecanismo definido por la suite
-\texttt{riscv-tests}: el programa escribe el valor~\num{1} en la dirección
-\texttt{tohost} para indicar que la prueba se ha superado (\enquote{PASS}), o
-escribe un valor distinto de~\num{1} para indicar un fallo (\enquote{FAIL}),
-donde el número de prueba fallido se codifica como
-$(\text{TESTNUM} \ll 1) \mid 1$. La función \texttt{monitor\_tohost()},
-implementada en \texttt{tohost.py} y compartida por todas las pruebas,
-resuelve la dirección de \texttt{tohost} a partir de la tabla de símbolos del
-ELF mediante la biblioteca \texttt{pyelftools} y monitorea el bus de escritura
-en cada flanco de bajada del reloj. Para el pipeline, la función detecta
-automáticamente la presencia de las señales de la etapa MEM (\texttt{mem\_dm\_wr}
-y \texttt{mem\_alu\_result}) y ajusta la monitorización en consecuencia. Si
-transcurren más de~\num{200000} ciclos sin detectar una escritura en
-\texttt{tohost}, la prueba se declara como tiempo agotado (\enquote{TIMEOUT}).
-El mismo mecanismo activa la señal \texttt{program\_done} en el RTL, la cual
-congela los contadores de rendimiento embebidos para su posterior lectura.
+Las posiciones de memoria que no contienen información
+del programa se inicializan con valores conocidos.
+En la memoria de instrucciones se utiliza la codificación
+\texttt{0x00000013}, correspondiente a la instrucción
+nula \texttt{NOP} (\texttt{ADDI x0, x0, 0}), que
+no modifica el estado arquitectónico del procesador.
+Por su parte, las posiciones restantes de la memoria
+de datos se inicializan en cero. Esta preparación
+permite establecer condiciones de partida reproducibles
+y evita que el contenido inicial de las memorias
+dependa de valores no definidos.
 
-La~\cref{fig:flujo_verificacion} ilustra el flujo completo del entorno de
-verificación, desde el código fuente hasta la obtención del veredicto de la
-prueba. El diagrama muestra los dos caminos de verificación: el directo
-mediante \texttt{riscv-tests} (rama superior) y el diferencial contra el modelo
-de referencia (rama inferior), que se describe en la~\cref{sec:modelo_referencia}.
+Una vez preparados los programas, la simulación se
+realizó con Icarus Verilog, encargado de ejecutar
+el comportamiento del diseño descrito en SystemVerilog.
+Cocotb se utilizó para controlar el banco de pruebas
+y observar el procesador durante su funcionamiento.
+Antes de iniciar cada ejecución se generó la señal
+de reloj, se aplicó la secuencia de reinicio y se
+cargó el contenido de las memorias. Estas operaciones
+se realizaron mediante la interfaz de programación
+de Verilog (VPI), que permite acceder a los componentes
+del diseño desde el entorno de simulación.
 
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[
-      font=\small,
-      box/.style={draw, rounded corners=1pt, align=center,
-                  text width=52mm, inner sep=3pt},
-      arr/.style={-{Stealth[length=2.2mm]}, semithick}
-    ]
-    % Camino directo: fuentes -> herramientas -> cocotb -> DUT -> veredicto
-    \node[box] (src) at (0,0)     {Programas fuente \texttt{.S}\\(\texttt{rv32ui}, \texttt{rv32um}, \texttt{rv32mi})};
-    \node[box] (tool) at (0,-1.8) {Compilación a ELF y\\conversión a \texttt{.mem}};
-    \node[box] (tb)  at (0,-3.6)  {Banco de pruebas cocotb\\(Python)};
-    \node[box] (dut) at (0,-5.4)  {DUT en SystemVerilog\\(Icarus Verilog)};
-    \node[box] (out) at (0,-7.2)  {Escritura en \texttt{tohost}:\\\texttt{PASS} / \texttt{FAIL} / \texttt{TIMEOUT}};
+Durante la ejecución, el banco de pruebas supervisó
+las operaciones de escritura en la memoria de datos
+para identificar la finalización de los programas.
+En las pruebas de \texttt{riscv-tests}, esta condición
+se determina mediante la convención \texttt{tohost},
+adoptada en el procedimiento de verificación.
+Cada programa comunica su resultado escribiendo
+un valor en una dirección de memoria identificada
+por dicho símbolo, cuya ubicación se obtiene a
+partir de la información contenida en el archivo ELF.
 
-    % Camino diferencial: cocotb -> modelo de referencia -> comparación
-    \node[box] (ref) at (7.8,-3.6) {Modelo de referencia\\Python (RV32IM)};
-    \node[box] (cmp) at (7.8,-7.2) {Comparación de estado:\\\num{32} registros y \texttt{pc}};
+Según esta convención, el valor~\num{1} indica que
+el programa superó las comprobaciones realizadas,
+mientras que un valor diferente representa un fallo.
+En este último caso, el número de la comprobación
+fallida se codifica mediante la expresión
+$(\text{TESTNUM} \ll 1) \mid 1$. El entorno de
+verificación interpreta el valor escrito para
+determinar el resultado de la prueba, sin necesidad
+de inspeccionar manualmente las operaciones
+intermedias ejecutadas por el procesador.
 
-    \draw[arr] (src)  -- (tool);
-    \draw[arr] (tool) -- (tb);
-    \draw[arr] (tb)   -- (dut);
-    \draw[arr] (dut)  -- (out);
-    \draw[arr] (tb)   -- (ref);
-    \draw[arr] (ref)  -- (cmp);
-    \draw[arr] (dut.east) -| (cmp.north);
-  \end{tikzpicture}
-  \caption{Flujo del entorno de verificación. El programa fuente se compila a
-           ELF, se convierte a archivos \texttt{.mem} y se carga en el DUT
-           mediante cocotb. La simulación se ejecuta con Icarus Verilog y el
-           resultado se determina por el valor escrito en la dirección
-           \texttt{tohost}. En las pruebas diferenciales, el estado del DUT se
-           compara además con el modelo de referencia en Python.}
-  \label{fig:flujo_verificacion}
+Para detectar esta condición de finalización se
+supervisan las operaciones de escritura en memoria
+durante la simulación. La observación se realiza
+en cada flanco descendente del reloj, utilizando
+las señales correspondientes a la interfaz de
+memoria de cada microarquitectura. En el procesador
+segmentado, la información se obtiene de la etapa
+de acceso a memoria, donde se determina la dirección
+de escritura y se habilita la operación correspondiente.
+De esta manera, el mismo criterio de finalización
+puede aplicarse a ambas implementaciones, aunque
+su organización interna sea diferente.
+
+También se estableció un límite de~\num{200000}
+ciclos de reloj para evitar que una prueba permanezca
+ejecutándose indefinidamente. Si el programa no
+comunica su resultado dentro de este intervalo,
+la ejecución se clasifica como tiempo agotado
+(\texttt{TIMEOUT}). Esta condición permite distinguir
+entre un fallo identificado explícitamente por
+el programa y una ejecución que no consigue alcanzar
+su punto de finalización. Esta última situación
+puede presentarse, por ejemplo, cuando un error
+en el control de flujo provoca que el procesador
+permanezca ejecutando instrucciones sin terminar
+la prueba.
+
+La detección de la finalización también se utiliza
+para conservar los resultados de los contadores de
+rendimiento incorporados en el procesador. Una vez
+reconocida la condición de terminación, se detiene
+su actualización para mantener disponibles los
+valores correspondientes a los ciclos transcurridos
+y las instrucciones retiradas. Este mecanismo
+permite recuperar las mediciones asociadas al
+intervalo de ejecución definido para cada programa,
+sin incorporar ciclos posteriores a su finalización.
+
+Además de las pruebas que comunican su resultado
+mediante \texttt{tohost}, el entorno incorpora
+un procedimiento de comparación diferencial
+con un modelo de referencia en Python. En este
+caso, el programa se ejecuta tanto en el procesador
+como en el modelo, utilizando condiciones iniciales
+equivalentes. Posteriormente, se contrastan los
+estados arquitectónicos obtenidos para identificar
+posibles diferencias entre ambas ejecuciones.
+Este procedimiento no depende de que el programa
+comunique un resultado de aprobación o fallo,
+pues la comprobación se fundamenta en los valores
+producidos durante su ejecución.
+
+La~\cref{fig:flujo_verificacion} presenta el
+procedimiento general del entorno, desde la
+preparación de los programas hasta la evaluación
+de los resultados. Se distinguen los dos métodos
+empleados para comprobar la corrección funcional,
+mediante la convención \texttt{tohost} y la
+comparación con el modelo de referencia, cuyo
+funcionamiento se desarrolla en
+la~\cref{sec:modelo_referencia}.
+
+
+\begin{figure}[H]
+    \centering
+
+    \includegraphics[
+        width=0.9\textwidth
+    ]{figures/diagrams/verification.pdf}
+
+    \caption{Flujo del entorno de verificación funcional.
+    Los programas de prueba se compilan y se convierten
+    en archivos de inicialización para su ejecución
+    en el procesador. La corrección se evalúa mediante
+    los resultados comunicados a través de
+    \texttt{tohost} o mediante la comparación
+    del estado arquitectónico con el modelo de
+    referencia en Python.}
+
+    \label{fig:flujo_verificacion}
 \end{figure}
 
-El modelo de referencia en Python, descrito en la~\cref{sec:modelo_referencia},
-se integra en el entorno de verificación como un oráculo funcional independiente
-del RTL. En las pruebas diferenciales, el modelo y el DUT se inicializan con el
-mismo estado y se avanzan en paralelo: el DUT ciclo a ciclo y el modelo
-instrucción por instrucción. Al finalizar la ejecución, se comparan los~\num{32}
-registros y el contador de programa para confirmar que ambos
-produjeron el mismo resultado arquitectural. Este enfoque permite detectar
-errores que las pruebas de conformidad de \texttt{riscv-tests} podrían pasar
-por alto, en particular aquellos que afectan al estado interno del procesador
-sin alterar el resultado final de la prueba.
 
-
-%% ─────────────────────────────────────────────────────────────
-%% 5.2 MODELO DE REFERENCIA
-%% ─────────────────────────────────────────────────────────────
 \section{Modelo de referencia en Python}
 \label{sec:modelo_referencia}
 
-El modelo de referencia es un simulador funcional de la ISA RV32IM escrito
-íntegramente en Python, sin dependencias externas aparte de la biblioteca
-estándar. Su propósito es servir como oráculo de corrección durante la
-verificación diferencial: dado un mismo programa de prueba, el modelo y el
-diseño RTL deben producir el mismo estado arquitectural final (banco de
-registros, contador de programa y memoria de datos). Cualquier discrepancia
-entre ambos revela un error en la implementación del DUT, ya sea en la
-microarquitectura monociclo o en la segmentada. El modelo reside en el
-directorio \texttt{verification/reference\_model/} del repositorio y puede
-ejecutarse de forma independiente, sin necesidad de herramientas HDL ni de
-cocotb, lo que permite validar su propio comportamiento mediante pruebas
-unitarias.
+Como complemento a las pruebas de conformidad, se
+desarrolló un modelo de referencia en Python que
+reproduce el comportamiento funcional del procesador
+RISC-V. Su propósito es proporcionar una ejecución
+independiente con la cual comparar los resultados
+obtenidos por las microarquitecturas monociclo y
+segmentada. Para ello, el modelo interpreta las
+instrucciones de un programa y actualiza el estado
+arquitectónico según las operaciones ejecutadas.
+Esta comparación permite detectar discrepancias
+que podrían pasar inadvertidas al observar
+únicamente el resultado final comunicado por
+un programa de prueba.
 
-El modelo no tiene noción de ciclos de reloj, etapas de pipeline, ni
-temporización. Cada llamada al método \texttt{step()} ejecuta una instrucción
-completa en un solo paso: obtiene la palabra de~\SI{32}{\bit} desde la memoria
-de instrucciones en la dirección del contador de programa, la decodifica
-mediante la función \texttt{decode()} y despacha el manejador correspondiente
-desde una tabla de 47 funciones. Si el manejador no modifica explícitamente el
-PC (como ocurre en los saltos y las ramas), el modelo lo incrementa
-automáticamente en~\num{4} al final del paso, reflejando el flujo secuencial de
-la ISA. El estado que mantiene el modelo incluye:
+El modelo se implementó utilizando exclusivamente
+la biblioteca estándar de Python y puede ejecutarse
+sin depender de un simulador de hardware ni del
+entorno cocotb. Esto permite evaluar su funcionamiento
+mediante pruebas unitarias independientes y facilita
+su utilización como referencia para ambas
+microarquitecturas. Su diseño se fundamenta en
+el comportamiento definido por el conjunto de
+instrucciones y no en la organización interna
+de los procesadores que se desean verificar.
 
-\begin{itemize}
-  \item \textbf{Contador de programa (\texttt{pc})}: registro de~\SI{32}{\bit}
-    que se actualiza en cada instrucción.
-  \item \textbf{Banco de registros (\texttt{regs[32]})}:~\num{32} registros
-    de~\SI{32}{\bit}, donde \texttt{x0} está permanentemente en cero y las
-    escrituras sobre \texttt{x0} se descartan silenciosamente.
-  \item \textbf{Memoria de instrucciones (\texttt{imem})}: arreglo de bytes
-    de~\SI{64}{\kibi\byte} por defecto, direccionable por palabras.
-  \item \textbf{Memoria de datos (\texttt{dmem})}: arreglo de bytes
-    de~\SI{32}{\kibi\byte} por defecto, con direccionamiento \textit{little-endian}
-    y soporte para accesos de byte, media palabra y palabra completa.
-  \item \textbf{Archivo CSR (\texttt{csrs})}: implementación en Python de los
-    registros de control y estado de modo máquina: \texttt{mstatus},
-    \texttt{misa}, \texttt{mtvec}, \texttt{mscratch}, \texttt{mepc},
-    \texttt{mcause}, \texttt{mtval} y \texttt{mcounteren}. La semántica de
-    cada instrucción CSR (CSRRW, CSRRS, CSRRC y sus variantes inmediatas) se
-    implementa mediante operaciones de lectura, modificación y escritura sobre
-    este archivo, con la misma lógica de habilitación condicional que el DUT:
-    las operaciones CSRRS y CSRRC con \texttt{rs1 = x0} no modifican el
-    registro CSR.
-\end{itemize}
+A diferencia de las implementaciones en SystemVerilog,
+el modelo no reproduce ciclos de reloj ni divide
+la ejecución de las instrucciones en etapas.
+Su funcionamiento es secuencial, de manera que
+cada instrucción se ejecuta completamente antes
+de comenzar la siguiente. Para ello, se obtiene
+la instrucción almacenada en la dirección indicada
+por el contador de programa, se identifica
+la operación correspondiente y se actualizan
+los componentes del estado arquitectónico
+afectados por su ejecución.
 
-El modelo cubre la totalidad del conjunto de instrucciones RV32IM, incluyendo
-las~\num{40} instrucciones del conjunto base RV32I y las~\num{8} instrucciones
-de la extensión M. Las instrucciones no implementadas (como las de extensiones
-no incluidas en RV32IM) se tratan como operaciones nulas, al igual que en la
-unidad de control del DUT, que produce señales de escritura desactivadas en el
-caso \texttt{default} de su decodificación. Esta correspondencia no es casual:
-el modelo se calibró deliberadamente para replicar el comportamiento del DUT
-incluso en aquellos aspectos en los que el DUT se aparta de la especificación
-formal de la ISA. El caso más relevante es el manejo del registro \texttt{mepc}
-durante una excepción: tanto el modelo como el DUT almacenan \texttt{PC+4} de
-la instrucción que disparó la excepción, mientras que la especificación
-RISC-V~\cite{RISCVPriv2019Manual} indica que debe almacenarse la dirección de la
-propia instrucción. Esta decisión, documentada en el archivo \texttt{csr.py}
-del modelo, garantiza que las pruebas diferenciales no produzcan falsos
-positivos por diferencias de interpretación de la ISA.
+En condiciones normales, el contador de programa
+avanza cuatro bytes para señalar la siguiente
+instrucción. Sin embargo, cuando se ejecuta
+un salto o una bifurcación tomada, se actualiza
+con la dirección de destino correspondiente.
+De esta manera, el modelo reproduce tanto la
+ejecución secuencial como los cambios en el
+flujo de control, sin incorporar los mecanismos
+de búsqueda anticipada, detención o invalidación
+utilizados por una arquitectura segmentada.
 
-La comparación entre el modelo y el DUT se realiza instrucción por instrucción,
-no ciclo a ciclo. El patrón general de las pruebas diferenciales comienza
-cargando el mismo programa en las memorias de ambos, inicializando el estado
-arquitectural (banco de registros y PC) a valores idénticos. A continuación se
-avanza el DUT durante el número de ciclos necesario para que retire una o más
-instrucciones, mientras que el modelo se avanza una instrucción por cada
-llamada a \texttt{step()}. Al finalizar la ejecución del programa o al alcanzar
-un punto de comparación predefinido, se comparan los~\num{32} registros, el PC
-y el contenido de los CSR pertinentes. Este enfoque permite validar que los
-mecanismos microarquitecturales del pipeline (derivación, \textit{stall},
-\textit{flush}) producen el mismo resultado observable que la ejecución
-secuencial del modelo, sin necesidad de inspeccionar señales internas del DUT.
+El estado representado por el modelo comprende
+los registros de propósito general, el contador
+de programa, las memorias de instrucciones y
+datos, y los registros de control y estado
+admitidos por el procesador. El banco de registros
+contiene~\num{32} posiciones de~\SI{32}{\bit},
+conforme a la organización de RISC-V. Entre
+ellas, el registro \texttt{x0} permanece
+en cero, por lo que cualquier escritura
+dirigida a este registro se descarta.
 
-El modelo no modela ningún mecanismo microarquitectural: no hay registros
-interetapa, ni unidades de derivación, ni detección de riesgos, ni
-lógica de \textit{flush}. Estas abstracciones son propias de la implementación
-RTL y se validan precisamente mediante la comparación contra el modelo: si el
-pipeline retira la instrucción correcta con el valor correcto en el registro
-correcto, la implementación de los mecanismos internos es correcta, aunque no
-se verifique explícitamente cada señal de control. Esta propiedad hace del
-modelo una herramienta de verificación independiente de la microarquitectura:
-el mismo modelo sirve como referencia tanto para el monociclo como para el
-pipeline, sin requerir modificaciones. Los resultados de la verificación
-diferencial se presentan junto con los de la suite \texttt{riscv-tests} en
-la~\cref{sec:verificacion_isa}, y las pruebas específicas de riesgos
-del pipeline se detallan en la~\cref{sec:verificacion_hazards}.
+La memoria de instrucciones dispone de una
+capacidad predeterminada de~\SI{64}{\kibi\byte}
+y almacena las instrucciones que el modelo
+interpreta durante la ejecución. Por su parte,
+la memoria de datos cuenta con una capacidad
+predeterminada de~\SI{32}{\kibi\byte} y permite
+realizar operaciones de lectura y escritura
+de bytes, medias palabras y palabras completas.
+Estas operaciones siguen una organización
+de memoria por bytes y un orden de almacenamiento
+de menor a mayor significancia
+(\textit{little-endian}), de acuerdo con
+la configuración adoptada en el proyecto.
+
+Además del conjunto de registros de propósito
+general, el modelo incorpora los registros
+de control y estado (CSR) utilizados por
+la implementación, entre ellos
+\texttt{mstatus}, \texttt{misa}, \texttt{mtvec},
+\texttt{mscratch}, \texttt{mepc}, \texttt{mcause},
+\texttt{mtval} y \texttt{mcounteren}.
+Estos registros permiten representar las
+operaciones de control del modo máquina y
+conservar la información asociada al
+tratamiento de excepciones.
+
+El modelo contempla las instrucciones del
+conjunto base RV32I y las ocho operaciones
+de multiplicación, división y resto
+correspondientes a la extensión M. También
+incorpora las instrucciones de acceso a
+registros de control y estado de la extensión
+Zicsr, junto con las funcionalidades de
+modo máquina implementadas por el procesador.
+Las instrucciones \texttt{CSRRW}, \texttt{CSRRS}
+y \texttt{CSRRC}, así como sus variantes
+inmediatas, permiten consultar o modificar
+estos registros según las condiciones
+establecidas por la arquitectura. Por ejemplo,
+las operaciones \texttt{CSRRS} y \texttt{CSRRC}
+no modifican el registro de control y estado
+cuando utilizan \texttt{x0} como registro
+fuente.
+
+El modelo también reproduce el tratamiento
+de las excepciones admitidas por el procesador.
+Cuando una instrucción provoca una excepción
+síncrona, su dirección se conserva en el
+registro \texttt{mepc}, mientras que
+\texttt{mcause} identifica la causa del
+evento y \texttt{mtval} almacena información
+adicional cuando corresponde. Este
+comportamiento sigue el criterio establecido
+por la especificación privilegiada de
+RISC-V~\cite{RISCVPriv2019Manual} y permite
+comprobar que ambas microarquitecturas
+registren correctamente la información
+necesaria para el tratamiento de excepciones.
+
+El alcance funcional del modelo se corresponde
+con las instrucciones y mecanismos admitidos
+por las implementaciones desarrolladas.
+Las instrucciones no reconocidas se tratan
+como operaciones sin efectos sobre los registros
+de propósito general o la memoria, de acuerdo
+con el comportamiento de decodificación
+actualmente utilizado por el procesador.
+No obstante, esta respuesta debe distinguirse
+del tratamiento de instrucciones ilegales
+establecido por la arquitectura privilegiada
+RISC-V, por lo que la coincidencia en estos
+casos no constituye una comprobación de
+conformidad con la especificación.
+
+Para realizar las pruebas diferenciales,
+el modelo y el procesador se inicializan
+con el mismo programa y condiciones
+arquitectónicas equivalentes. A partir de
+ese punto, ambos ejecutan las instrucciones
+siguiendo mecanismos diferentes. El modelo
+avanza de manera secuencial, completando
+una instrucción en cada paso de ejecución,
+mientras que el procesador requiere una
+cantidad de ciclos determinada por su
+organización interna y por las operaciones
+realizadas.
+
+Esta diferencia resulta especialmente
+relevante en la arquitectura segmentada,
+donde varias instrucciones pueden avanzar
+simultáneamente por distintas etapas.
+En consecuencia, la comparación no puede
+basarse únicamente en la cantidad de ciclos
+transcurridos, sino que debe considerar
+el progreso arquitectónico de cada ejecución.
+Para ello, se establecen puntos de observación
+en los que los estados comparados corresponden
+a una misma cantidad de instrucciones
+completadas o a condiciones finales
+equivalentes.
+
+La comprobación se realiza contrastando
+los registros de propósito general,
+el contador de programa y los registros
+de control y estado pertinentes. Cuando
+la prueba incluye la evaluación de memoria,
+también se examinan las posiciones
+correspondientes para comprobar que las
+operaciones de almacenamiento hayan
+producido los resultados esperados.
+Una diferencia entre los valores observados
+indica una discrepancia que debe analizarse
+para determinar si proviene del procesador,
+del modelo de referencia o de las condiciones
+utilizadas durante la comparación.
+
+Este procedimiento resulta útil para evaluar
+el funcionamiento de los mecanismos de
+resolución de riesgos del procesador
+segmentado. Por ejemplo, cuando una
+instrucción depende del resultado de otra,
+la derivación de datos debe permitir que
+se utilice el valor correcto sin esperar
+innecesariamente a su escritura en el
+banco de registros. Cuando el dato todavía
+no está disponible, el procesador debe
+detener temporalmente el avance de las
+instrucciones afectadas para evitar
+resultados incorrectos.
+
+De manera similar, las instrucciones de
+salto pueden modificar la secuencia de
+ejecución y hacer que algunas instrucciones
+obtenidas previamente ya no pertenezcan
+a la trayectoria correcta. En estas
+situaciones, los mecanismos de invalidación
+deben impedir que dichas instrucciones
+modifiquen el estado arquitectónico.
+El modelo de referencia, al ejecutar
+directamente la secuencia definida por
+la arquitectura, permite detectar
+discrepancias en los resultados producidos
+por estos mecanismos cuando las pruebas
+ejercitan las situaciones correspondientes.
+
+La principal ventaja de este enfoque es
+que no requiere reproducir en Python los
+registros interetapa, las unidades de
+derivación ni la lógica de control de
+cada microarquitectura. Estos componentes
+determinan cómo se ejecutan las instrucciones,
+pero deben conservar los resultados
+establecidos por la arquitectura.
+Por esta razón, una misma referencia
+funcional puede utilizarse para evaluar
+ambos diseños, aunque presenten diferencias
+en su temporización y organización interna.
+
+Sin embargo, la coincidencia de los estados
+arquitectónicos no demuestra por sí sola
+la corrección de todos los mecanismos
+internos ni permite identificar errores
+que no se manifiesten en las secuencias
+evaluadas. Por ello, la comparación
+diferencial se complementó con pruebas
+dirigidas a dependencias de datos,
+detenciones y cambios en el flujo
+de control. Los resultados de la
+verificación de instrucciones se presentan
+en la~\cref{sec:verificacion_isa},
+mientras que las pruebas específicas
+de resolución de riesgos se desarrollan
+en la~\cref{sec:verificacion_hazards}.
+
+
 
 
 %% ─────────────────────────────────────────────────────────────
 %% 5.3 ORGANIZACIÓN DE LA SUITE DE TESTS
 %% ─────────────────────────────────────────────────────────────
-\section{Organización de la suite de tests}
+
+\section{Organización de la suite de pruebas}
 \label{sec:organizacion_tests}
 
-La suite de verificación se compone de~\num{240} pruebas automatizadas,
-organizadas en tres directorios dentro de \texttt{verification/cocotb/}: el
-directorio \texttt{common/} contiene~\num{113} pruebas que se ejecutan
-principalmente sobre la microarquitectura monociclo, pero cuyo código fuente es
-compartido; el directorio \texttt{pipeline/} contiene~\num{82} pruebas que se
-ejecutan sobre la microarquitectura segmentada; y el directorio
-\texttt{single\_cycle/} contiene~\num{45} pruebas específicas del invariante
-CPI~=~1. La~\cref{tab:suite_tests} presenta el mapa completo de la suite,
-indicando para cada módulo el número de pruebas, las arquitecturas sobre las
-que se ejecuta y el propósito que verifica.
+La verificación funcional de ambas microarquitecturas se organizó
+mediante un conjunto de pruebas automatizadas que abarca el
+comportamiento de las instrucciones, los mecanismos de control
+y las condiciones particulares de ejecución de cada procesador.
+Las pruebas se distribuyeron entre procedimientos comunes a
+ambas implementaciones y comprobaciones específicas de las
+arquitecturas monociclo y segmentada. Esta organización permitió
+utilizar criterios de evaluación equivalentes para las
+funcionalidades compartidas y, al mismo tiempo, examinar los
+mecanismos que distinguen a cada diseño.
+
+El conjunto desarrollado comprende pruebas de conformidad con
+la arquitectura de instrucciones, verificaciones individuales
+de operaciones, pruebas de resolución de riesgos y
+comprobaciones de los contadores de rendimiento. También se
+incluyeron pruebas de integración con programas compilados
+y procedimientos auxiliares de diagnóstico utilizados durante
+el desarrollo. La~\cref{tab:suite_tests} presenta la distribución
+de las pruebas según su propósito y la microarquitectura
+evaluada.
 
 \input{tables/tab_suite_tests.tex}
 
-Las pruebas se agrupan en cinco categorías funcionales. La primera categoría
-corresponde a las \textbf{pruebas de conformidad con la ISA}, que ejecutan la
-suite oficial \texttt{riscv-tests} sobre ambas microarquitecturas. Los
-conjuntos \texttt{rv32ui} (37~pruebas del conjunto base entero), \texttt{rv32um}
-(8~pruebas de la extensión M) y \texttt{rv32mi} (15~pruebas de modo máquina,
-que cubren instrucciones CSR, ECALL, EBREAK y MRET) se ejecutan tanto en el
-monociclo como en el pipeline, cada uno con su propio módulo de prueba
-(\texttt{test\_rv32i.py} y \texttt{test\_pipeline\_rv32i.py},
-respectivamente). La duplicación de módulos responde a que el mecanismo de
-carga de memorias y la monitorización de señales difieren entre ambas
-arquitecturas, aunque la lógica de verificación (cargar ELF, ejecutar,
-monitorear \texttt{tohost}) sea idéntica.
+Las pruebas de conformidad con la arquitectura se realizaron
+mediante la suite \texttt{riscv-tests}, utilizando los mismos
+programas para ambas microarquitecturas. Se ejecutaron
+\num{37} pruebas correspondientes al conjunto base entero
+RV32I, \num{8} asociadas a las operaciones de multiplicación
+y división de la extensión M, y \num{15} orientadas a
+funcionalidades de modo máquina. Estas últimas comprenden
+operaciones sobre registros de control y estado, tratamiento
+de excepciones y situaciones particulares de acceso a
+memoria. Aunque el procedimiento de ejecución se adaptó
+a las interfaces de cada procesador, las condiciones de
+evaluación y los resultados esperados fueron equivalentes.
 
-La segunda categoría son las \textbf{pruebas a nivel de instrucción
-individual}, que ejercitan cada instrucción del conjunto RV32IM con operandos
-representativos y casos límite, sin depender de la infraestructura de
-\texttt{riscv-tests}. El módulo \texttt{test\_alu\_rv32i.py} contiene
-27~pruebas que cubren las operaciones aritmético-lógicas del conjunto base
-(ADD, SUB, desplazamientos, comparaciones, operaciones lógicas y LUI/AUIPC),
-verificando no solo el resultado en el registro destino sino también que ningún
-otro registro se modifique accidentalmente. El módulo \texttt{test\_branch.py}
-contiene 20~pruebas que cubren las seis condiciones de salto (BEQ, BNE, BLT,
-BGE, BLTU, BGEU) con combinaciones de operandos que ejercitan tanto los casos
-tomados como los no tomados, incluyendo saltos hacia atrás. El módulo
-\texttt{test\_model\_vs\_dut.py} contiene 4~pruebas diferenciales que comparan
-el estado completo del modelo de referencia y del DUT tras la ejecución de
-secuencias cortas de instrucciones.
+Como complemento, se desarrollaron pruebas dirigidas a
+instrucciones individuales, sin depender del mecanismo de
+finalización utilizado por \texttt{riscv-tests}. Estas
+permitieron comprobar operaciones aritméticas y lógicas,
+desplazamientos, comparaciones y carga de valores inmediatos.
+Para cada operación se utilizaron distintas combinaciones
+de operandos, verificando tanto el resultado obtenido
+como la conservación de los registros que no debían
+modificarse. Este último criterio permite detectar
+escrituras incorrectas que podrían pasar inadvertidas
+si únicamente se examinara el registro de destino.
 
-La tercera categoría agrupa las \textbf{pruebas específicas del pipeline},
-diseñadas para verificar los mecanismos microarquitecturales que no existen en
-el monociclo. El módulo \texttt{test\_pipeline\_smoke.py} (4~pruebas) confirma
-que una instrucción recorre las cinco etapas en el número esperado de ciclos.
-El módulo \texttt{test\_pipeline\_hazards.py} (7~pruebas) verifica los caminos
-de derivación (EX/MEM~$\rightarrow$~EX, MEM/WB~$\rightarrow$~EX y
-WB~$\rightarrow$~ID), la parada por \textit{load-use} y la ausencia de
-derivación falsa hacia \texttt{x0}. El módulo
-\texttt{test\_pipeline\_control.py} (4~pruebas) verifica que las ramas tomadas,
-JAL y JALR descartan las instrucciones especulativas y redirigen el PC
-correctamente. El módulo \texttt{test\_pipeline\_cpi.py} (4~pruebas) verifica
-que los contadores de rendimiento embebidos se comportan según lo esperado
-ante distintas cargas de trabajo.
+Las instrucciones de control de flujo se evaluaron
+mediante secuencias que contemplan las seis condiciones
+de bifurcación de RV32I. Se utilizaron combinaciones de
+operandos que producen saltos tomados y no tomados,
+incluyendo desplazamientos hacia direcciones anteriores
+del programa. Estas pruebas permitieron comprobar tanto
+la evaluación de las condiciones como la selección de
+la siguiente dirección de ejecución. Adicionalmente,
+se incorporaron pruebas diferenciales que contrastan
+el estado arquitectónico del procesador con el
+producido por el modelo de referencia en Python.
 
-La cuarta categoría es la \textbf{prueba específica del monociclo}: el módulo
-\texttt{test\_cpi\_one.py} ejecuta las 45~pruebas de \texttt{riscv-tests}
-(37~rv32ui~+~8~rv32um) y verifica para cada una que el contador de ciclos
-coincida exactamente con el contador de instrucciones retiradas, confirmando el
-invariante CPI~=~1 de la microarquitectura. Para las instrucciones de división,
-la prueba registra el CPI efectivo pero no exige la igualdad estricta, ya que
-el divisor multiciclo introduce una latencia de~\num{34}~ciclos.
+Para la microarquitectura segmentada se desarrollaron
+pruebas específicas de los mecanismos necesarios
+para mantener la corrección cuando varias instrucciones
+se encuentran simultáneamente en ejecución. En primer
+lugar, se comprobó el avance de las instrucciones
+a través de las cinco etapas, verificando que su
+progresión correspondiera con la organización temporal
+del diseño.
 
-La quinta categoría incluye las \textbf{pruebas complementarias} de integración.
-El módulo \texttt{test\_coremark\_smoke.py} (1~prueba) ejecuta CoreMark durante
-los primeros~\num{2000}~ciclos y verifica que el contador de programa progresa
-sin estancamientos, confirmando que el procesador maneja correctamente
-secuencias de código compilado con llamadas a subrutinas y accesos a memoria.
-El módulo \texttt{test\_validation.py} (1~prueba) es una prueba de validación
-que ejecuta un único ELF y registra los contadores de rendimiento en un archivo
-CSV, utilizada durante el desarrollo como herramienta de depuración.
+Posteriormente, se evaluaron las dependencias de datos
+mediante secuencias de instrucciones consecutivas.
+Las pruebas contemplaron la derivación de resultados
+desde etapas posteriores hacia la etapa de ejecución,
+así como la disponibilidad de valores durante la
+decodificación. También se comprobaron las detenciones
+necesarias cuando una instrucción utiliza inmediatamente
+el resultado de una carga desde memoria. Se incluyeron
+casos destinados a verificar que el registro \texttt{x0}
+no genere dependencias falsas, dado que su contenido
+debe permanecer en cero.
 
-Los módulos de depuración (\texttt{test\_pipeline\_debug.py},
-\texttt{test\_pipeline\_add\_debug.py} y
-\texttt{test\_pipeline\_add\_deep\_debug.py}), con 3~pruebas en total, no
-forman parte del conjunto de verificación regresiva. Estos módulos se
-desarrollaron durante la fase de corrección de errores del pipeline
-(ADR-039~y~ADR-040) para inspeccionar señales internas y reproducir fallos
-específicos, y se conservan en el repositorio como herramientas de diagnosis
-pero no se ejecutan en el flujo de verificación estándar. Excluyendo estos
-módulos de depuración, la suite de verificación regresiva consta de~\num{236}
-pruebas, de las cuales~\num{156} corresponden al monociclo y~\num{80} al
-pipeline, en coherencia con los totales reportados en la~\cref{tab:suite_tests}.
-Las dos~pruebas complementarias (\textit{smoke test} de CoreMark y validación
-con volcado CSV) elevan el total a~\num{238} pruebas disponibles en el
-repositorio.
+El control de flujo se examinó mediante bifurcaciones
+tomadas y saltos incondicionales, incluyendo las
+instrucciones \texttt{JAL} y \texttt{JALR}. En estas
+situaciones se verificó que el procesador seleccionara
+la dirección de destino correcta e invalidara las
+instrucciones que ya no pertenecieran a la secuencia
+de ejecución. Asimismo, se incorporaron pruebas
+sobre los contadores de rendimiento para comprobar
+su comportamiento ante distintas condiciones de
+avance, detención e invalidación de instrucciones.
+
+En el procesador monociclo, las pruebas específicas
+se orientaron a comprobar la relación entre los
+ciclos transcurridos y las instrucciones completadas.
+Para las instrucciones que finalizan en un único
+ciclo, se espera una correspondencia de un ciclo
+por instrucción. Sin embargo, las operaciones de
+división y resto requieren varios ciclos debido
+al funcionamiento iterativo de la unidad aritmética.
+Por esta razón, las pruebas que incluyen estas
+operaciones deben considerar su latencia adicional
+y no exigir un CPI efectivo igual a uno durante
+toda la ejecución.
+
+Finalmente, se incorporaron pruebas complementarias
+para examinar el funcionamiento del procesador
+con programas de mayor complejidad. Entre ellas
+se incluyó una ejecución parcial de CoreMark,
+limitada a los primeros~\num{2000} ciclos, con
+el propósito de observar el avance del programa
+y detectar posibles estancamientos durante la
+ejecución de código compilado. Esta comprobación
+se utilizó como prueba de integración y no como
+una medición válida del rendimiento de CoreMark.
+También se emplearon procedimientos auxiliares
+para registrar los contadores de ejecución y
+facilitar el diagnóstico durante el desarrollo.
+
+Las pruebas destinadas exclusivamente a reproducir
+errores específicos e inspeccionar señales internas
+se mantuvieron separadas de la verificación regresiva.
+Esta distinción permite diferenciar los casos que
+forman parte de la evaluación funcional sistemática
+de aquellos utilizados como apoyo durante la
+depuración. Los resultados de las pruebas de
+conformidad y las limitaciones identificadas se
+desarrollan en las siguientes secciones.
 
 
 \section{Verificación del conjunto de instrucciones}
 \label{sec:verificacion_isa}
 
-La verificación de conformidad con la ISA se realizó mediante la suite oficial
-\texttt{riscv-tests}, que proporciona programas cortos en ensamblador para cada
-instrucción o grupo de instrucciones del conjunto RISC-V. Cada programa se
-compila con la cadena \texttt{riscv-none-elf-gcc} y el entorno de arranque
-\texttt{env/p/}, que inicializa el procesador en modo máquina, configura los
-registros CSR necesarios (\texttt{mstatus}, \texttt{mtvec}, \texttt{mepc}),
-transiciona a modo usuario mediante una instrucción \texttt{MRET} y, al finalizar
-la prueba, invoca \texttt{ECALL} para activar el mecanismo de notificación de
-resultados. El manejador de excepciones escribe en la dirección \texttt{tohost}
-el valor~\texttt{1} si la prueba pasa, cualquier otro valor si falla, y entra
-en un bucle infinito (ADR-030). El entorno cocotb monitorea la señal
-\texttt{program\_done} (derivada de la detección de una escritura
-\texttt{sw value, tohost}) y declara la prueba como aprobada si el valor
-escrito es~\texttt{1}, o fallida si transcurren~\num{200000}~ciclos sin detectar
-dicha escritura.
+La verificación del conjunto de instrucciones se
+realizó mediante la suite \texttt{riscv-tests},
+compuesta por programas en ensamblador que
+comprueban el comportamiento de distintas
+operaciones de RISC-V. Cada programa ejecuta
+una serie de instrucciones con valores definidos
+y compara los resultados obtenidos con los
+esperados. Su finalidad es identificar
+discrepancias entre el comportamiento del
+procesador y las condiciones evaluadas
+por la suite.
 
-Ambas microarquitecturas ejecutan los mismos archivos ELF de \texttt{riscv-tests},
-cada una con su propio módulo de prueba cocotb que instancia el DUT
-correspondiente (\texttt{top\_single\_cycle} o \texttt{top\_pipeline}) y aplica
-el mismo procedimiento de carga, ejecución y verificación.
+Para ejecutar estas pruebas, los programas
+se compilaron mediante la cadena de herramientas
+RISC-V y se prepararon para su ejecución en
+el entorno de simulación. La infraestructura
+de arranque utilizada permite inicializar
+los registros de control necesarios y
+establecer el modo de ejecución correspondiente.
+Cuando una prueba finaliza, el programa
+comunica su resultado mediante una escritura
+en la dirección asociada al símbolo
+\texttt{tohost}, de acuerdo con el
+procedimiento descrito en
+la~\cref{sec:entorno_verificacion}.
 
-\subsection{RV32I -- conjunto base entero}
+Ambas microarquitecturas ejecutaron los
+mismos programas y se sometieron a los
+mismos criterios de evaluación. Esto
+permitió comparar sus resultados funcionales
+sin introducir diferencias en las instrucciones
+utilizadas para cada prueba. Los resultados
+se presentan por separado para el conjunto
+base RV32I, la extensión M y las
+funcionalidades de modo máquina.
+
+
+\subsection{RV32I: conjunto base entero}
 \label{subsec:verif_rv32i}
 
-El subconjunto \texttt{rv32ui} de \texttt{riscv-tests} contiene~\num{37}~pruebas
-que cubren todas las instrucciones del conjunto base de 32~bits: operaciones
-aritmético-lógicas (ADD, SUB, desplazamientos, comparaciones, XOR, OR, AND),
-cargas y almacenamientos de todos los tamaños (LB, LH, LW, LBU, LHU, SB, SH,
-SW), saltos incondicionales (JAL, JALR), saltos condicionales (BEQ, BNE, BLT,
-BGE, BLTU, BGEU), instrucciones de carga de inmediatos (LUI, AUIPC) y la
-instrucción de sincronización FENCE. Cada prueba ejecuta la instrucción bajo
-verificación con operandos representativos (incluyendo valores límite como
-cero, el mínimo y máximo entero signado, y potencias de dos) y compara el
-resultado contra valores esperados mediante la macro \texttt{TEST\_CASE}. La
-ejecución completa de las~\num{37}~pruebas sobre ambas microarquitecturas
-reporta~\num{37}/\num{37}~aprobadas, confirmando que el conjunto base RV32I se
-implementa correctamente tanto en el diseño monociclo como en el segmentado.
+La verificación del conjunto base RV32I se
+realizó mediante las~\num{37} pruebas del
+grupo \texttt{rv32ui}. Estas abarcan las
+operaciones aritméticas y lógicas, los
+desplazamientos, las comparaciones, las
+instrucciones de carga y almacenamiento,
+y los mecanismos de control de flujo.
+También se incluyen instrucciones para
+la construcción de valores inmediatos y
+la sincronización de operaciones de memoria.
 
-\subsection{RV32M -- extensión de multiplicación y división}
+Las pruebas de operaciones aritméticas y
+lógicas comprobaron que las instrucciones
+produjeran los resultados esperados para
+distintas combinaciones de operandos.
+Se contemplaron valores como cero,
+potencias de dos y límites de la
+representación entera de~\SI{32}{\bit}.
+Estas condiciones permiten detectar
+errores asociados al manejo de signos,
+los desplazamientos y las comparaciones
+entre valores con y sin signo.
+
+Las operaciones de acceso a memoria se
+evaluaron mediante instrucciones de carga
+y almacenamiento de bytes, medias palabras
+y palabras completas. Además del valor
+recuperado, estas pruebas permiten comprobar
+la extensión de signo en las cargas y la
+selección de los bytes correspondientes
+durante las escrituras. Por su parte,
+las instrucciones de salto se verificaron
+con condiciones que modifican o conservan
+el flujo secuencial del programa.
+
+Como resultado, tanto la microarquitectura
+monociclo como la segmentada superaron
+las~\num{37} pruebas ejecutadas del
+grupo \texttt{rv32ui}. Esto proporciona
+evidencia de que ambas implementaciones
+producen los resultados esperados para
+las instrucciones y condiciones incluidas
+en este conjunto. No obstante, la aprobación
+de estas pruebas no implica por sí sola
+una demostración exhaustiva de conformidad
+para todas las secuencias posibles
+de ejecución.
+
+
+\subsection{RV32M: extensión de multiplicación y división}
 \label{subsec:verif_rv32m}
 
-El subconjunto \texttt{rv32um} contiene~\num{8}~pruebas que ejercitan las ocho
-instrucciones de la extensión M: las cuatro variantes de multiplicación (MUL,
-MULH, MULHU, MULHSU) y las cuatro de división y resto (DIV, DIVU, REM, REMU).
-Cada prueba verifica la operación con combinaciones de operandos que incluyen
-cero, uno, valores negativos y casos límite como la división por cero y el
-desbordamiento signado de DIV (\texttt{0x80000000 / 0xFFFFFFFF = 0x80000000}).
-Dado que el divisor se implementa como una máquina de estados multiciclo con
-algoritmo de restauración \textit{radix-2} (ADR-008, ADR-031), la latencia de
-las instrucciones de división difiere entre arquitecturas:~\num{33}~ciclos en
-el monociclo y~\num{34}~ciclos en el pipeline. La corrección del resultado es
-independiente de la latencia, y ambas microarquitecturas obtienen pruebas
-aprobadas.
+La verificación de la extensión M se realizó
+mediante las~\num{8} pruebas del grupo
+\texttt{rv32um}, correspondientes a las
+cuatro instrucciones de multiplicación
+(\texttt{MUL}, \texttt{MULH}, \texttt{MULHU}
+y \texttt{MULHSU}) y las cuatro operaciones
+de división y resto (\texttt{DIV},
+\texttt{DIVU}, \texttt{REM} y \texttt{REMU}).
 
-\subsection{RV32MI -- modo máquina, CSR y excepciones}
+En las operaciones de multiplicación se
+comprobaron tanto los bits menos significativos
+del producto como los más significativos,
+considerando las diferentes combinaciones
+de operandos con y sin signo. Estas pruebas
+permiten verificar que el resultado se
+interprete correctamente según la variante
+de multiplicación ejecutada.
+
+Para las operaciones de división y resto
+se utilizaron operandos positivos, negativos
+y casos límite definidos por la arquitectura.
+Entre ellos se incluyeron la división por
+cero y el desbordamiento producido al dividir
+el menor entero representable con signo
+entre menos uno. Estas situaciones requieren
+resultados específicos según la ISA y
+permiten comprobar que el procesador
+no dependa únicamente del comportamiento
+habitual de la división aritmética.
+
+Ambas microarquitecturas utilizan la misma
+unidad de división iterativa, basada en
+un algoritmo de restauración de base dos.
+Por tanto, el procedimiento aritmético
+empleado para obtener el cociente y el
+resto es compartido. Sin embargo, los
+ciclos observados durante la ejecución
+de estas instrucciones pueden diferir
+debido a la forma en que cada
+microarquitectura inicia la operación,
+espera su finalización e incorpora
+el resultado al estado arquitectónico.
+
+En las pruebas documentadas se reportaron
+\num{33} ciclos para el procesador
+monociclo y~\num{34} para el segmentado.
+Esta diferencia debe interpretarse
+considerando el intervalo medido en
+cada diseño y no como una modificación
+del algoritmo de división. En ambos
+casos, los resultados aritméticos
+obtenidos permitieron superar
+las~\num{8} pruebas de la extensión M.
+
+
+
+\subsection{RV32MI: modo máquina, registros de control y excepciones}
 \label{subsec:verif_rv32mi}
 
-El subconjunto \texttt{rv32mi} contiene~\num{15}~pruebas que verifican el
-manejo de registros CSR, el mecanismo de excepciones (
-\texttt{ECALL}/\texttt{EBREAK}) y el retorno de excepciones (\texttt{MRET}),
-así como la respuesta del procesador ante accesos desalineados a memoria. De
-estas~\num{15}~pruebas,~\num{8}~son aprobadas por el diseño y~\num{7}~están
-catalogadas como fallos esperados (\textit{expected failures}, XFAIL) debido a
-limitaciones documentadas del proyecto. La separación se implementa en el módulo
-\texttt{test\_rv32mi.py} mediante dos listas: \texttt{EXPECTED\_PASS}
-y~\texttt{EXPECTED\_FAIL} (ADR-033).
+La verificación de las funcionalidades de modo máquina se realizó
+mediante las~\num{15} pruebas del grupo \texttt{rv32mi}. Estas
+evalúan las operaciones sobre los registros de control y estado,
+el tratamiento de excepciones, el retorno a la ejecución normal
+y determinadas condiciones de acceso a memoria. A diferencia
+de los conjuntos RV32I y RV32M, algunas de estas pruebas
+identificaron funcionalidades que todavía no se encuentran
+completamente implementadas en el procesador.
 
-Las~\num{8}~pruebas aprobadas son: \texttt{breakpoint}, \texttt{csr},
-\texttt{instret\_overflow}, \texttt{mcsr}, \texttt{scall},
-\texttt{sh-misaligned}, \texttt{sw-misaligned} y~\texttt{zicntr}. Estas pruebas
-confirman que los~\num{12}~registros CSR implementados (mstatus, mtvec, mscratch,
-mepc, mcause, mtval, mcounteren, misa, mvendorid, marchid, mimpid, mhartid)
-soportan correctamente las operaciones CSRRW, CSRRS, CSRRC y sus variantes con
-inmediato, incluyendo la regla de que CSRRS/CSRRC con \texttt{rs1 = x0} no
-escriben el CSR (ADR-030, ADR-033). También verifican que el mecanismo de
-excepción captura \texttt{mepc = PC+4} y \texttt{mcause = 8} ante una
-\texttt{ECALL}, y que \texttt{MRET} restaura el flujo de ejecución desde
-\texttt{mepc}. Las pruebas de accesos desalineados a memoria \texttt{sh} y
-\texttt{sw} aprueban porque la memoria de datos del diseño, aunque no genera
-una excepción de desalineación, procesa correctamente la escritura y lectura
-posterior mediante máscaras de \textit{byte-enable} en los niveles de palabra,
-de modo que el valor almacenado y recuperado coincide (ADR-033).
+En la microarquitectura monociclo, \num{8} pruebas cumplieron
+los criterios de verificación establecidos, mientras que
+las~\num{7} restantes se clasificaron como fallos esperados
+debido a limitaciones previamente identificadas. Esta
+clasificación permite distinguir las funcionalidades
+verificadas correctamente de aquellas cuyo comportamiento
+todavía presenta discrepancias respecto a las condiciones
+evaluadas. Por tanto, la confirmación de un fallo esperado
+no constituye una prueba de conformidad, sino evidencia de
+que la limitación es conocida y se reproduce durante
+la ejecución.
 
-Las~\num{7}~pruebas con fallo esperado son: \texttt{illegal},
-\texttt{lh-misaligned}, \texttt{lw-misaligned}, \texttt{ma\_addr},
-\texttt{ma\_fetch}, \texttt{sbreak} y~\texttt{shamt}. Estas pruebas esperan
-que el procesador genere una excepción explícita ante una instrucción ilegal,
-un acceso desalineado a memoria (\textit{misaligned access trap}) o una
-instrucción \texttt{EBREAK} con \texttt{mcause = 3}. El diseño no implementa
-estos mecanismos de excepción por decisión arquitectural (ADR-030): las
-instrucciones ilegales no detectadas se comportan como NOP, los accesos
-desalineados a memoria de media palabra y palabra completa devuelven un
-valor parcial en lugar de disparar una excepción, y \texttt{EBREAK} se trata
-como \texttt{ECALL} (mcause = 8 en lugar de 3). El módulo de prueba registra
-estos fallos esperados con una línea explícita en el registro de simulación
-(\texttt{expected-fail confirmed}), de modo que un lector o un mantenedor
-futuro pueda distinguir una limitación conocida de un error real. Si en una
-iteración futura se implementa alguno de estos mecanismos, la prueba
-correspondiente debe moverse de \texttt{EXPECTED\_FAIL} a~\texttt{EXPECTED\_PASS}
-y actualizar la documentación asociada.
+Las pruebas aprobadas incluyeron operaciones sobre registros
+de control y estado, comprobaciones de los contadores
+arquitectónicos y el tratamiento de determinadas excepciones.
+Se verificaron las instrucciones \texttt{CSRRW},
+\texttt{CSRRS} y \texttt{CSRRC}, junto con sus variantes
+inmediatas. También se comprobó que las operaciones
+\texttt{CSRRS} y \texttt{CSRRC} conservaran el contenido
+del registro de control y estado cuando utilizan
+\texttt{x0} como registro fuente, según lo establecido
+por la arquitectura.
 
-El resultado combinado de los tres subconjuntos sobre el monociclo es
-de~\num{53}~pruebas aprobadas de~\num{60} (\num{37}~rv32ui + \num{8}~rv32um +
-\num{8}~rv32mi de \texttt{EXPECTED\_PASS}), y los~\num{7}~fallos esperados de
-rv32mi se reportan como limitaciones conocidas. Sobre el pipeline el balance es
-de~\num{52}~aprobadas y~\num{8}~fallos esperados: la prueba \texttt{mcsr} se
-suma a las limitaciones de rv32mi porque la escritura de CSR ocurre en WB y la
-lectura de comparación observa todavía el valor anterior de \texttt{mtvec}.
+El tratamiento de excepciones se evaluó mediante
+instrucciones que provocan una transferencia de control
+hacia el manejador correspondiente. En particular,
+una llamada al entorno desde el modo usuario debe
+registrar el valor~\num{8} en \texttt{mcause} e
+identificar mediante \texttt{mepc} la dirección de
+la instrucción que originó la excepción, conforme
+a la especificación privilegiada de
+RISC-V~\cite{RISCVPriv2019Manual}. También se
+comprobó el retorno mediante \texttt{MRET}, que
+permite recuperar la ejecución a partir del estado
+establecido por el manejador de excepciones.
+
+Entre las limitaciones identificadas se encuentra
+el tratamiento de determinados accesos desalineados
+a memoria. La arquitectura RISC-V permite que las
+cargas y los almacenamientos desalineados se completen
+directamente o provoquen una excepción, dependiendo
+de las características del entorno de ejecución.
+Sin embargo, cuando una operación se completa sin
+excepción, debe conservar el comportamiento definido
+para la instrucción correspondiente.
+
+En las pruebas de almacenamiento desalineado de
+medias palabras y palabras completas, la implementación
+produjo resultados aceptados por los programas de
+verificación. Estas operaciones utilizan los mecanismos
+de selección de bytes de la memoria y permiten recuperar
+los valores almacenados en las condiciones evaluadas.
+En cambio, determinadas pruebas de carga desalineada
+identificaron discrepancias porque el procesador
+devolvió valores parciales en lugar del resultado
+o la excepción esperados. Estas situaciones se
+documentaron como limitaciones funcionales, sin
+considerar que la ausencia de una excepción
+demostrara por sí sola la corrección de la operación.
+
+También se identificaron limitaciones en el
+tratamiento de instrucciones ilegales y determinadas
+excepciones. En la implementación evaluada, algunas
+instrucciones no reconocidas se ejecutan sin modificar
+el estado arquitectónico, en lugar de generar una
+excepción por instrucción ilegal. Asimismo, la
+instrucción \texttt{EBREAK} utiliza el mecanismo
+asociado a \texttt{ECALL}, registrando el valor
+\num{8} en \texttt{mcause}, cuando la causa
+correspondiente a una excepción por punto de
+interrupción debe identificarse mediante el
+valor~\num{3}. Estas diferencias impiden considerar
+superadas las pruebas que comprueban dichos
+comportamientos.
+
+En la microarquitectura segmentada se identificó
+una discrepancia adicional relacionada con el
+acceso a los registros de control y estado. Esta
+se presenta cuando una instrucción necesita leer
+un registro cuyo valor está siendo modificado por
+una instrucción anterior que todavía no ha
+completado su escritura. En estas condiciones,
+la lectura puede obtener el valor anterior, lo
+que evidencia una dependencia de datos que no
+se resuelve correctamente en la secuencia evaluada.
+Esta situación constituye una limitación específica
+del diseño segmentado y requiere un tratamiento
+que garantice la disponibilidad del valor actualizado.
+
+Como resultado, el procesador monociclo superó
+\num{8} de las~\num{15} pruebas del grupo
+\texttt{rv32mi}, mientras que las~\num{7}
+restantes reprodujeron fallos esperados.
+En el procesador segmentado se registraron
+\num{7} pruebas aprobadas y~\num{8}
+fallos esperados, incluyendo la discrepancia
+adicional asociada a los registros de control
+y estado.
+
+Considerando los tres grupos de verificación,
+el procesador monociclo superó~\num{53}
+de las~\num{60} pruebas ejecutadas,
+mientras que el segmentado superó~\num{52}.
+Las pruebas restantes se documentaron como
+limitaciones conocidas y no se contabilizaron
+como verificaciones funcionales aprobadas.
+Estos resultados permiten identificar el
+alcance de las funcionalidades comprobadas
+y distinguir los comportamientos que cumplen
+los criterios evaluados de aquellos que
+requieren correcciones o soporte adicional.
+
 
 
 \section{Verificación de riesgos y control de flujo}
 \label{sec:verificacion_hazards}
 
-La microarquitectura monociclo, por construcción, no presenta riesgos de
-datos ni de control: cada instrucción completa su ejecución en un único ciclo
-de reloj, de modo que el resultado está disponible en el banco de registros
-antes de que la siguiente instrucción lo lea, y el flujo de programa se
-resuelve en el mismo ciclo en que se evalúa la rama. La microarquitectura
-segmentada, en cambio, introduce estos riesgos debido al solapamiento temporal
-de instrucciones, y requiere mecanismos explícitos de detección y resolución.
-La verificación descrita en esta sección es, por tanto, específica del
-pipeline. Los~\num{12}~módulos de prueba de las categorías de riesgos y
-control (\texttt{test\_pipeline\_hazards.py} con~\num{8}~pruebas y
-\texttt{test\_pipeline\_control.py} con~\num{4}~pruebas) ejercitan cada
-mecanismo mediante programas escritos a mano que activan la señal de control
-correspondiente y verifican el estado final del banco de registros.
+La ejecución simultánea de instrucciones en una arquitectura
+segmentada introduce dependencias que deben resolverse para
+mantener la corrección funcional del procesador. Una
+instrucción puede necesitar un resultado que todavía no
+se encuentra disponible, o un salto puede modificar la
+secuencia de instrucciones que se había comenzado a
+procesar. Estas situaciones se conocen como riesgos
+de datos y de control, respectivamente, y requieren
+mecanismos que regulen el avance de las instrucciones
+sin alterar los resultados establecidos por la
+arquitectura.
+
+En el procesador monociclo no se presentan estos
+riesgos entre instrucciones simultáneamente activas,
+puesto que no existe superposición temporal de su
+ejecución. Cada instrucción completa su operación
+antes de comenzar la siguiente, aunque las divisiones
+y los cálculos de resto requieren varios ciclos.
+En cambio, el procesador segmentado debe coordinar
+las instrucciones que se encuentran en distintas
+etapas, utilizando mecanismos de derivación de
+datos, detención e invalidación.
+
+Para comprobar su funcionamiento se desarrollaron
+\num{12} pruebas dirigidas, de las cuales
+\num{8} se orientaron a las dependencias de datos
+y~\num{4} al control de flujo. Estas pruebas
+utilizaron secuencias de instrucciones diseñadas
+para provocar situaciones específicas y comprobar
+que el procesador conservara los resultados
+arquitectónicos esperados. Además de verificar
+los valores finales de los registros, se examinó
+el comportamiento temporal de los mecanismos
+correspondientes cuando la prueba lo requería.
+
+
 
 \subsection{Riesgo de carga-uso}
 \label{subsec:hazard_load_use}
 
-El riesgo de carga-uso (\textit{load-use hazard}) ocurre cuando una
-instrucción de carga (\texttt{LW}, \texttt{LH}, etc.) es seguida
-inmediatamente por una instrucción que consume el registro destino de la
-carga. En el pipeline de cinco etapas, la carga requiere tres ciclos desde
-IF hasta MEM, y el dato leído de la memoria de datos no está disponible hasta
-el final del ciclo MEM. Si la instrucción consumidora ingresa a EX en el
-ciclo siguiente, leería el valor obsoleto del banco de registros.
+Una dependencia de carga-uso aparece cuando una instrucción
+necesita utilizar el dato que una instrucción anterior
+está cargando desde memoria. En una arquitectura segmentada,
+ambas instrucciones pueden encontrarse simultáneamente
+en distintas etapas, de modo que la instrucción consumidora
+podría intentar utilizar el operando antes de que la
+lectura haya finalizado.
 
-La prueba \texttt{test\_load\_use\_then\_forward\_mem\_wb} verifica este
-escenario con el patrón \texttt{LW x1, 0(x2)} seguido de \texttt{ADD x3, x1,
-x4}. La unidad de detección de riesgos (HDU) compara el registro destino de
-la instrucción en EX (\texttt{ex\_rd\_addr}) con los registros fuente de la
-instrucción en ID (\texttt{id\_rs1\_addr}, \texttt{id\_rs2\_addr}). Cuando
-la carga está en EX y su registro destino coincide con el registro fuente del
-consumidor en ID, la HDU activa la señal \texttt{load\_use\_hazard}, que
-produce tres efectos simultáneos: (i)~el contador de programa y el registro
-IF/ID se congelan mediante la señal \texttt{stall}, (ii)~el registro ID/EX se
-inunda con una instrucción nula (NOP) a través de la señal \texttt{flush}, y (iii)~la
-carga avanza de EX a MEM. En el ciclo siguiente, la carga está en MEM y el
-consumidor permanece en ID; se produce una segunda detención por
-\texttt{mem\_raw\_hazard}. Al tercer ciclo, la carga está en WB (el dato está
-disponible) y el consumidor ingresa a EX, donde la unidad de derivación
-reenvía el dato desde la etapa MEM/WB. La prueba confirma que el resultado en
-\texttt{x3} es la suma del valor cargado y \texttt{x4}, verificando tanto la
-señal de parada como el reenvío posterior.
+Esta situación se presenta, por ejemplo, cuando una
+instrucción \texttt{LW} carga un valor en un registro
+y la siguiente instrucción \texttt{ADD} utiliza ese
+mismo registro como operando. Aunque las instrucciones
+estén ordenadas correctamente en el programa, el dato
+solicitado por la carga todavía no se encuentra disponible
+cuando la suma necesita ejecutarse. Si no se resuelve
+esta dependencia, la operación aritmética puede utilizar
+un valor anterior y producir un resultado incorrecto.
 
-\subsection{Riesgo MEM-RAW y derivación desde WB}
+En la microarquitectura implementada, la memoria de
+datos utiliza lectura síncrona, por lo que el resultado
+de una carga no está disponible durante la etapa de
+ejecución. Para garantizar que la instrucción
+consumidora reciba el valor correcto, el procesador
+introduce dos ciclos de detención consecutivos,
+durante los cuales conserva la instrucción dependiente
+en la etapa de decodificación y permite que la carga
+continúe avanzando por las etapas posteriores.
+
+La primera detención ocurre cuando la carga se encuentra
+en la etapa de ejecución (EX) y la instrucción consumidora
+está en decodificación (ID). En esta condición, se
+detiene temporalmente la actualización del contador
+de programa y se conserva la instrucción presente en
+decodificación. Al mismo tiempo, se introduce una
+operación nula en la etapa de ejecución, lo que permite
+que la carga avance hacia el acceso a memoria sin que
+la instrucción dependiente utilice un operando incorrecto.
+
+La segunda detención se produce cuando la carga se
+encuentra en la etapa de acceso a memoria (MEM).
+Debido a la naturaleza síncrona de la lectura, el
+dato todavía no puede ser utilizado por la instrucción
+que permanece en decodificación. Por esta razón,
+se conserva nuevamente su posición mientras la
+carga continúa hacia la etapa de escritura de
+resultados (WB).
+
+Cuando la carga alcanza la etapa de escritura,
+el dato ya se encuentra disponible y puede
+transferirse directamente hacia la decodificación
+mediante el mecanismo de derivación correspondiente.
+De esta manera, la instrucción consumidora recibe
+el valor actualizado y puede continuar su ejecución
+sin introducir nuevas detenciones.
+
+La verificación se realizó mediante secuencias
+de instrucciones de carga seguidas inmediatamente
+por operaciones aritméticas dependientes. Las
+pruebas comprobaron que se produjeran las dos
+detenciones necesarias y que, después de ellas,
+la instrucción consumidora utilizara el dato
+cargado desde memoria. Los resultados obtenidos
+coincidieron con los esperados, proporcionando
+evidencia de la correcta coordinación entre
+la detección de dependencias, las detenciones
+y la derivación de datos.
+
+Este comportamiento también tiene consecuencias
+sobre el rendimiento de la arquitectura segmentada,
+puesto que cada dependencia de carga-uso resuelta
+mediante este mecanismo introduce dos ciclos
+de espera. Su efecto sobre el CPI efectivo
+depende de la frecuencia con que estas dependencias
+aparezcan durante la ejecución de cada programa.
+
+
+
+\subsection{Dependencias de datos y derivación desde etapas posteriores}
 \label{subsec:hazard_mem_wb}
 
-Además del riesgo de carga-uso, existe una situación adicional en la que la
-unidad de derivación no puede resolver la dependencia y es necesario insertar
-una detención: aquella en la que el productor es una carga que se encuentra en
-la etapa de acceso a memoria (MEM) y el consumidor está en decodificación (ID)
-(ADR-040).
+Las dependencias de lectura después de escritura
+aparecen cuando una instrucción necesita utilizar
+un registro cuyo valor está siendo calculado o
+actualizado por una instrucción anterior. En
+una arquitectura segmentada, el tratamiento de
+estas dependencias depende de la etapa en que
+se encuentra la instrucción productora y del
+momento en que su resultado está disponible.
 
-El riesgo \textbf{MEM-RAW} se produce cuando el productor en MEM es una carga.
-La memoria de datos tiene lectura síncrona, de modo que el dato solo queda
-disponible al final de la etapa; en el flanco de subida del reloj el productor
-transiciona a MEM/WB mientras el consumidor en ID captura el valor antiguo del
-banco de registros. La unidad de detección compara el registro destino en MEM
-(\texttt{mem\_rd\_addr}) con los registros fuente en ID y, si hay coincidencia,
-la instrucción en MEM es una carga (\texttt{mem\_ru\_data\_wr\_src = WB\_MEM})
-y escribe el banco (\texttt{mem\_ru\_wr}), activa la parada. La condición se
-restringe a cargas porque las instrucciones de la ALU en MEM sí pueden
-resolverse por derivación; extenderla a ellas produciría un interbloqueo en
-secuencias como AUIPC seguida de ADDI sobre el mismo registro (ADR-041). La
-señal \texttt{stall} congela el PC y el registro IF/ID, pero \textit{no}
-congela los registros posteriores (EX/MEM y MEM/WB), de modo que el productor
-puede avanzar hacia WB. Tras un ciclo de parada, la escritura en el banco de
-registros se ha completado y el consumidor captura el valor correcto.
+Para resolver estas situaciones, el procesador
+incorpora mecanismos de derivación que permiten
+transferir directamente los resultados entre
+etapas, sin esperar necesariamente a que se
+completen su escritura y posterior lectura
+desde el banco de registros. La implementación
+contempla diferentes rutas de derivación,
+seleccionadas según la ubicación de las
+instrucciones involucradas.
 
-El caso en que el productor está en la etapa de escritura (WB) no requiere
-detención. La escritura ocurre al final del ciclo, de modo que el consumidor en
-ID leería el valor antiguo, pero la dependencia se resuelve con un multiplexor
-combinacional situado antes del registro ID/EX: cuando el registro leído
-coincide con el que se escribe en WB, se selecciona directamente
-\texttt{wb\_rd\_data}. Así, dos instrucciones consecutivas que escriben y leen
-el mismo registro no introducen ciclos de parada.
+La primera permite transferir resultados desde
+la etapa de acceso a memoria hacia la etapa
+de ejecución. Este mecanismo resuelve, por
+ejemplo, una dependencia entre dos instrucciones
+aritméticas consecutivas. Cuando la segunda
+instrucción alcanza la etapa de ejecución,
+la primera ya ha calculado su resultado y
+se encuentra en la etapa siguiente. Por
+tanto, el valor puede transferirse directamente
+hacia los operandos de la instrucción consumidora,
+sin introducir ciclos de detención.
 
-La prueba \texttt{test\_mem\_raw\_stall\_then\_forward} verifica el
-comportamiento de una instrucción de la ALU en MEM mediante una secuencia de
-tres instrucciones: una \texttt{ADD} que produce un resultado en \texttt{x1},
-seguida de un NOP como separador y una segunda \texttt{ADD} que consume
-\texttt{x1}. Como la condición MEM-RAW está restringida a cargas, la secuencia
-no activa la parada: el valor llega al consumidor por la derivación de WB a ID,
-y la prueba confirma que el resultado en el banco de registros es correcto sin
-ciclos de espera adicionales. La prueba \texttt{test\_forward\_wb\_to\_id}
-cubre el mismo camino de forma directa, con dos \texttt{ADD} consecutivas sin
-separador.
+Una segunda ruta permite obtener resultados
+desde la etapa de escritura hacia la etapa
+de ejecución. Esta se utiliza cuando la
+instrucción productora ha avanzado hasta
+la última etapa y una instrucción posterior
+necesita utilizar su resultado. En ambos
+casos, la selección del dato considera
+la instrucción más reciente que produce
+el registro requerido, evitando utilizar
+valores desactualizados cuando existen
+varias escrituras pendientes sobre
+un mismo registro.
+
+El diseño incorpora, además, una ruta de
+derivación desde la etapa de escritura
+hacia la decodificación. Esta permite
+resolver situaciones en las que una
+instrucción necesita leer un registro
+en el mismo intervalo en que una
+instrucción anterior completa su escritura.
+En lugar de depender del instante en
+que el banco de registros actualiza
+su salida, el valor se transfiere
+directamente hacia la instrucción
+que lo necesita.
+
+Esta última ruta resulta especialmente
+importante cuando una instrucción
+consumidora ha permanecido detenida
+por una dependencia anterior. Al
+reanudar su ejecución, puede coincidir
+con la instrucción productora en la
+etapa de escritura. La derivación
+hacia decodificación garantiza que
+utilice el resultado actualizado
+sin introducir una nueva detención.
+
+No todas las dependencias pueden
+resolverse inmediatamente mediante
+estos mecanismos. Cuando la
+instrucción productora es una
+carga que todavía se encuentra
+en la etapa de memoria, el
+resultado de la lectura síncrona
+aún no está disponible para
+ser transferido. En este caso,
+el procesador conserva
+temporalmente la instrucción
+consumidora hasta que la
+carga avance hacia la etapa
+de escritura.
+
+Esta distinción evita aplicar
+detenciones innecesarias a
+instrucciones aritméticas y
+lógicas cuyos resultados ya
+pueden derivarse. En particular,
+la condición de detención
+asociada a una dependencia
+en la etapa de memoria
+se restringe a las cargas,
+mientras que las operaciones
+con resultados disponibles
+continúan mediante las rutas
+de derivación.
+
+La verificación se realizó
+mediante secuencias de
+instrucciones con dependencias
+entre registros, utilizando
+tanto operaciones consecutivas
+como instrucciones separadas
+por otras operaciones. Estas
+secuencias permitieron evaluar
+las distintas rutas de
+derivación y comprobar que
+el procesador seleccionara
+el dato correcto según
+la posición de las
+instrucciones involucradas.
+
+Los resultados confirmaron
+que las dependencias entre
+operaciones aritméticas
+se resolvieran sin
+detenciones adicionales
+cuando sus resultados
+ya estaban disponibles.
+También se comprobó
+el comportamiento de
+la derivación hacia
+decodificación y la
+conservación del valor
+cero del registro
+\texttt{x0}, evitando
+dependencias falsas
+sobre este registro.
+
+
 
 \subsection{Ramas condicionales y saltos}
 \label{subsec:hazard_control}
 
-Los riesgos de control surgen porque el pipeline predice que las ramas no se
-tomarán (\textit{predict-not-taken}): las instrucciones siguientes a la rama
-se cargan especulativamente en el pipeline. Si la rama se toma, estas
-instrucciones deben descartarse mediante un vaciado (\textit{flush}) de las
-etapas IF/ID y una redirección del contador de programa hacia la dirección
-destino. La penalización es de un ciclo, ya que la rama se resuelve en la
-etapa EX (ADR-038). Si la rama no se toma, no hay penalización: las
-instrucciones especulativas ya cargadas corresponden al flujo correcto y
-continúan su ejecución.
+Los riesgos de control aparecen
+cuando una instrucción modifica
+la dirección de ejecución del
+programa mientras otras
+instrucciones ya se encuentran
+en distintas etapas del
+procesador. En estas condiciones,
+es posible que algunas
+instrucciones obtenidas
+previamente no pertenezcan
+a la trayectoria que finalmente
+debe ejecutarse.
 
-La prueba \texttt{test\_beq\_taken\_flushes\_pipeline} verifica este
-comportamiento con el patrón \texttt{BEQ x0, x0, +8} (siempre tomada),
-seguido de un \texttt{ADDI x5, x0, 0xDEAD} en la dirección inmediatamente
-posterior. Tras la ejecución, el registro \texttt{x5} debe permanecer en
-cero (la instrucción fue descartada), mientras que la instrucción en la
-dirección destino (\texttt{ADDI x6, x0, 0xBEEF}) debe haberse ejecutado
-sin descarte. La prueba \texttt{test\_beq\_not\_taken\_no\_flush} confirma
-que, cuando la rama no se toma (\texttt{BEQ x1, x2, +8} con \texttt{x1 = 1}
-y \texttt{x2 = 2}), la instrucción posterior se ejecuta sin interrupción y el
-valor de \texttt{x5} es el esperado.
+La microarquitectura segmentada
+utiliza una estrategia de
+predicción estática en la
+que se supone que las
+bifurcaciones condicionales
+no serán tomadas. Bajo
+esta estrategia, el procesador
+continúa obteniendo
+instrucciones desde las
+direcciones secuenciales
+mientras se determina
+el resultado de la condición
+de salto.
 
-Las instrucciones \texttt{JAL} y \texttt{JALR} siempre toman el salto y, por
-tanto, siempre descartan las instrucciones especulativas en IF/ID. La prueba
-\texttt{test\_jal\_flush} carga un \texttt{JAL x1, +0x14} seguido de dos
-instrucciones \texttt{ADDI} que deben ser descartadas, y verifica que el
-registro de enlace (\texttt{x1}) contenga la dirección de retorno (\texttt{0x04})
-y que la instrucción en la dirección destino se ejecute. La prueba
-\texttt{test\_jalr\_flush} es análoga, pero utiliza \texttt{JALR x1, x2, 0}
-con \texttt{x2 = 0x14}, verificando adicionalmente que el bit menos
-significativo de la dirección se fuerza a cero según la especificación RISC-V
-(ADR-006).
+Cuando la bifurcación
+no se toma, las instrucciones
+obtenidas corresponden
+al flujo correcto y
+pueden continuar su
+ejecución sin necesidad
+de invalidarlas. En
+cambio, cuando la
+bifurcación se toma,
+el procesador debe
+descartar las instrucciones
+que pertenecen a la
+trayectoria secuencial
+incorrecta y continuar
+desde la dirección
+de destino calculada.
 
-\subsection{Corrección de la limitación del riesgo RAW entre etapas lejanas}
+Este procedimiento se
+realiza mediante el
+mecanismo de invalidación,
+que impide que las
+instrucciones descartadas
+modifiquen el estado
+arquitectónico. La
+redirección del contador
+de programa permite
+reanudar la búsqueda
+desde la dirección
+correcta. Aunque
+estas operaciones
+introducen una
+penalización temporal
+en los saltos tomados,
+son necesarias para
+mantener el orden
+de ejecución definido
+por el programa.
+
+La verificación de las
+bifurcaciones condicionales
+se realizó mediante
+secuencias que producen
+tanto saltos tomados
+como no tomados.
+En el primer caso,
+se colocaron operaciones
+de escritura en las
+direcciones que debían
+descartarse después
+del salto. Al finalizar
+la ejecución, se
+comprobó que dichas
+operaciones no hubieran
+modificado sus registros
+de destino y que
+las instrucciones
+situadas en la
+dirección correcta
+se hubieran ejecutado.
+
+En las pruebas de
+bifurcaciones no
+tomadas se comprobó
+el comportamiento
+opuesto. Las
+instrucciones
+secuenciales debían
+continuar su ejecución,
+sin ser invalidadas
+ni provocar cambios
+incorrectos en
+el flujo del programa.
+Los resultados
+permitieron comprobar
+la selección de
+la trayectoria
+correspondiente a
+cada condición.
+
+También se evaluaron
+las instrucciones
+de salto incondicional
+\texttt{JAL} y
+\texttt{JALR}. A
+diferencia de las
+bifurcaciones
+condicionales, estas
+instrucciones siempre
+modifican el flujo
+secuencial y requieren
+que el procesador
+continúe desde
+la dirección de
+destino correspondiente.
+
+Las pruebas verificaron
+que las instrucciones
+situadas en las
+posiciones descartadas
+no alteraran el estado
+arquitectónico y que
+el registro de enlace
+conservara la dirección
+de retorno, correspondiente
+a la instrucción siguiente
+al salto. Para
+\texttt{JALR} se
+comprobó, además,
+que el bit menos
+significativo de
+la dirección de
+destino se estableciera
+en cero, conforme
+a la especificación
+RISC-V.
+
+En conjunto, estas
+comprobaciones permitieron
+verificar que el
+procesador seleccionara
+correctamente las
+trayectorias de
+ejecución evaluadas
+y evitara que las
+instrucciones
+descartadas produjeran
+modificaciones
+indebidas en los
+registros arquitectónicos.
+
+
+
+\subsection{Corrección de dependencias de datos entre etapas}
 \label{subsec:correccion_adr041}
 
-Durante el desarrollo se identificó una condición de riesgo RAW que el diseño
-inicial del pipeline no resolvía. Cuando una secuencia de instrucciones de salto
-condicional (\texttt{BEQ}) leía repetidamente un registro cuyo productor estaba
-varias etapas atrás, las paradas MEM-RAW y WB-RAW acumuladas retrasaban el
-avance del productor hasta el punto de que la unidad de derivación no podía
-entregar el valor correcto. Esta situación se manifestaba en el
-\textit{trap\_vector} de \texttt{riscv-tests} y producía fallos en todas las
-pruebas de rv32ui sobre el pipeline (ADR-041).
+Durante el desarrollo de la microarquitectura
+segmentada se identificó un problema relacionado
+con la interacción entre la lógica de detención
+y los mecanismos de derivación de datos.
+El error se manifestó durante la ejecución
+del entorno de pruebas de RISC-V, particularmente
+en secuencias de saltos condicionales que
+consultaban repetidamente información almacenada
+en registros después del tratamiento de
+una excepción.
 
-La causa raíz era que la lógica de detención era demasiado conservadora: detenía
-ante cualquier dependencia RAW cuyo productor estuviera en MEM o WB, incluso
-cuando la derivación podía resolverla. La corrección consistió en sustituir la
-parada WB-RAW por un multiplexor de derivación directa hacia el registro ID/EX y
-en restringir la parada MEM-RAW a las cargas, cuyo dato no está disponible hasta
-el final de la etapa. Con ello el productor avanza con normalidad y el consumidor
-recibe el valor correcto sin ciclos de espera adicionales. Tras la corrección, el
-pipeline aprueba las~\num{37}~pruebas de rv32ui y las~\num{8}~de rv32um, y en
-rv32mi obtiene~\num{7}~aprobadas con~\num{8}~fallos esperados por las
-limitaciones de la unidad de control descritas en el ADR-030, confirmando que el
-mecanismo de resolución de riesgos cubre todos los patrones de dependencia RAW
-que la suite oficial ejercita.
+El problema consistía en que el procesador
+detenía el avance de las instrucciones ante
+determinadas dependencias de lectura después
+de escritura, incluso cuando el resultado
+requerido ya se encontraba disponible.
+La lógica inicial aplicaba estas detenciones
+a instrucciones productoras situadas tanto
+en la etapa de memoria como en la de
+escritura, sin distinguir adecuadamente
+si era posible resolver la dependencia
+mediante derivación.
+
+En determinadas secuencias, esta condición
+impedía que las instrucciones progresaran
+hasta los puntos necesarios para resolver
+la dependencia, produciendo una situación
+de interbloqueo. Como consecuencia,
+el procesador segmentado no conseguía
+completar correctamente las pruebas
+que ejercitaban estas secuencias
+de ejecución.
+
+El análisis permitió establecer que
+la solución no consistía en introducir
+más ciclos de espera, sino en distinguir
+las dependencias que realmente requerían
+una detención de aquellas que podían
+resolverse mediante transferencia
+directa de resultados. Para ello,
+se modificó la lógica de control
+y se incorporó una ruta de derivación
+desde la etapa de escritura hacia
+la etapa de decodificación.
+
+Con este mecanismo, una instrucción
+que necesita un resultado disponible
+en la etapa de escritura puede recibirlo
+directamente, sin mantener detenida
+su ejecución. Al mismo tiempo, la
+condición de detención asociada
+a la etapa de memoria se restringió
+a las instrucciones de carga,
+cuyos resultados todavía no se
+encuentran disponibles debido
+a la lectura síncrona.
+
+Estas modificaciones permitieron
+eliminar las detenciones innecesarias
+y conservar el avance de las
+instrucciones productoras y
+consumidoras. De esta manera,
+las dependencias sobre resultados
+ya calculados se resuelven mediante
+derivación, mientras que las
+esperas se mantienen únicamente
+cuando el dato todavía no puede
+utilizarse.
+
+Después de aplicar la corrección,
+se ejecutó nuevamente el conjunto
+de pruebas de la arquitectura
+segmentada. El procesador superó
+las~\num{37} pruebas del conjunto
+base RV32I y las~\num{8} de
+la extensión M. En el grupo
+de modo máquina se registraron
+\num{7} pruebas funcionalmente
+aprobadas y~\num{8} fallos
+esperados, asociados a las
+limitaciones descritas en
+la~\cref{subsec:verif_rv32mi}.
+
+La corrección también permitió
+completar las pruebas dirigidas
+a dependencias de datos, control
+de flujo y funcionamiento general
+del procesador. Estos resultados
+confirmaron que el interbloqueo
+identificado durante el desarrollo
+había sido resuelto y que las
+secuencias evaluadas podían
+ejecutarse sin las detenciones
+indebidas presentes en la
+implementación anterior.
+
+Aunque la verificación proporciona
+evidencia de la corrección
+del problema identificado,
+sus resultados deben interpretarse
+dentro de la cobertura de las
+pruebas ejecutadas. En particular,
+no constituyen una demostración
+exhaustiva de todos los patrones
+posibles de dependencia entre
+instrucciones.
 
 
 \section{Verificación de contadores de rendimiento}
