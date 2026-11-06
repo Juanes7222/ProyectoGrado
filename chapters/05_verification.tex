@@ -1397,93 +1397,518 @@ posibles de dependencia entre
 instrucciones.
 
 
+
 \section{Verificación de contadores de rendimiento}
 \label{sec:verificacion_cpi}
 
-Ambas microarquitecturas incorporan un módulo de contadores de rendimiento
-(\texttt{perf\_counters.sv}, ADR-024) que expone dos registros de 64~bits:
-\texttt{cycle\_count}, que se incrementa en cada flanco de subida del reloj,
-y \texttt{instr\_retired}, que cuenta las instrucciones retiradas
-válidamente. En el monociclo, \texttt{instr\_retired} se incrementa cada
-ciclo (salvo durante la división multiciclo), mientras que en el pipeline la
-señal \texttt{valid\_wb} determina el incremento: una instrucción se considera
-retirada cuando la etapa~WB contiene una instrucción que no es un NOP
-(\texttt{0x00000013}) y el pipeline no está retenido por el divisor. Esta
-definición cuenta también las ramas y los almacenamientos, lo que hace el
-ciclo por instrucción del pipeline directamente comparable con el del
-monociclo, y excluye únicamente las instrucciones nulas insertadas por las
-detenciones y por los vaciados del pipeline.
+Ambas microarquitecturas incorporan contadores de rendimiento
+de~\SI{64}{\bit} que registran los ciclos de reloj
+transcurridos y la cantidad de instrucciones contabilizadas
+durante la ejecución de un programa. A partir de estos
+valores se calcula el número de ciclos por instrucción
+(CPI), utilizado para comparar el comportamiento temporal
+de los procesadores. La verificación de estos contadores
+resulta necesaria para establecer la confiabilidad de
+las mediciones presentadas posteriormente en
+el~\cref{chap:resultados}.
 
-La verificación de los contadores se realiza mediante cuatro pruebas en el
-módulo \texttt{test\_pipeline\_cpi.py}. La prueba
-\texttt{test\_counters\_reset\_to\_zero} confirma que ambos contadores
-comienzan en cero tras el reinicio del sistema. La prueba
-\texttt{test\_counter\_monotonicity} ejecuta una secuencia de dos
-instrucciones \texttt{ADDI} y verifica que \texttt{cycle\_count} se
-incremente exactamente en~1 por ciclo de reloj y que \texttt{instr\_retired}
-nunca disminuya. La prueba \texttt{test\_load\_use\_increases\_cycles}
-compara los ciclos de una secuencia sin detenciones (dos \texttt{ADDI}) contra
-una secuencia con una carga seguida de un consumo inmediato (\texttt{LW} +
-\texttt{ADD}), y verifica que la segunda requiera más ciclos. La prueba
-\texttt{test\_div\_increases\_cycles} hace lo propio con una instrucción
-\texttt{DIV}, confirmando que los~\num{34}~ciclos del divisor multiciclo se
-reflejan en los contadores.
+El contador de ciclos aumenta en cada ciclo de reloj
+durante el intervalo de medición, incluyendo aquellos
+en los que el procesador permanece detenido por
+dependencias de datos o por operaciones de varios
+ciclos. Por su parte, el contador de instrucciones
+registra las operaciones que cumplen las condiciones
+de retiro establecidas para cada microarquitectura.
+Esta diferencia permite observar cómo las detenciones
+y las latencias adicionales incrementan el tiempo
+de ejecución sin producir necesariamente un aumento
+equivalente en el número de instrucciones completadas.
 
-Además de estas pruebas unitarias, se desarrollaron cuatro programas de
-esfuerzo sintéticos (\textit{stress programs}) para medir el CPI efectivo
-bajo distintos patrones de riesgo. El programa \texttt{raw\_stress} encadena
-seis instrucciones \texttt{ADD} con dependencias RAW en un bucle de
-143~iteraciones y~\num{142}~ramas tomadas, produciendo un CPI de~\num{1.251}
-en el pipeline (la penalización de~\num{0.251} corresponde enteramente a los
-vaciados por rama, ya que la derivación resuelve todas las
-dependencias). El programa \texttt{load\_use\_stress} combina cuatro pares de
-carga-uso por iteración durante 111~iteraciones, alcanzando un CPI
-de~\num{1.989}. El programa \texttt{branch\_stress} ejecuta 1000~iteraciones
-con dos ramas tomadas por iteración, resultando en un CPI
-de~\num{2.000} donde la penalización por rama tomada domina el recuento de
-ciclos. El programa \texttt{m\_ext\_stress} ejecuta una división por
-iteración durante 30~iteraciones, arrojando un CPI de~\num{8.026} debido a la
-latencia de~\num{34}~ciclos del divisor. Estos valores se verificaron
-mediante la lectura directa de los contadores al finalizar cada programa y
-concuerdan con el análisis ciclo a ciclo que se retoma en el~\cref{chap:resultados}.
+En el procesador monociclo, el conteo de instrucciones
+avanza durante los ciclos de ejecución ordinaria y
+se suspende mientras la unidad de división iterativa
+permanece ocupada. Por esta razón, las instrucciones
+que se completan en un ciclo mantienen una relación
+de un ciclo por instrucción, mientras que las operaciones
+de división y resto incrementan el CPI efectivo al
+requerir varios ciclos para finalizar.
 
-La verificación de los contadores de rendimiento confirma que las métricas
-empleadas en el capítulo de resultados (\cref{chap:resultados}) reflejan
-fielmente el comportamiento del diseño y no introducen artefactos de medición.
+En la microarquitectura segmentada, el conteo se
+realiza cuando una instrucción alcanza la etapa
+de escritura de resultados y no se encuentra
+activa una operación de división que retenga
+el avance del procesador. Este criterio permite
+contabilizar operaciones que no escriben en el
+banco de registros, como los saltos y los
+almacenamientos, siempre que su codificación
+sea reconocida como una instrucción válida
+para el conteo.
+
+Sin embargo, la implementación utiliza la
+codificación \texttt{0x00000013} para identificar
+las operaciones nulas que se introducen durante
+las detenciones y las invalidaciones. Como
+esta codificación también corresponde a la
+instrucción \texttt{NOP} convencional
+(\texttt{ADDI x0, x0, 0}), el contador
+no distingue entre una burbuja de control
+y una instrucción nula ejecutada válidamente
+como parte del programa. En consecuencia,
+ambas se excluyen del conteo, lo que puede
+reducir el número de instrucciones registradas
+y elevar el CPI calculado cuando una carga
+de trabajo contiene instrucciones
+\texttt{NOP} legítimas.
+
+Para comprobar el funcionamiento de los
+contadores de la arquitectura segmentada
+se desarrollaron cuatro pruebas dirigidas.
+La primera verificó que ambos registros
+se inicializaran en cero después del
+reinicio del sistema. La segunda comprobó
+que el contador de ciclos aumentara una
+unidad por cada ciclo de reloj y que
+el número de instrucciones contabilizadas
+no disminuyera durante la ejecución
+de una secuencia aritmética.
+
+Las dos pruebas restantes se orientaron
+a condiciones que introducen ciclos
+adicionales. Una comparó una secuencia
+de operaciones aritméticas independientes
+con otra que contenía una carga seguida
+de una instrucción dependiente. Se
+comprobó que la segunda secuencia
+requiriera más ciclos debido a las
+dos detenciones introducidas para
+resolver la dependencia de carga-uso,
+descrita en la~\cref{subsec:hazard_load_use}.
+
+La última prueba examinó el comportamiento
+de los contadores durante una operación
+de división. Debido al funcionamiento
+iterativo de la unidad aritmética,
+la ejecución requiere varios ciclos
+antes de disponer del resultado.
+La prueba permitió comprobar que
+este intervalo adicional se reflejara
+en el conteo de ciclos, sin contabilizar
+la operación como una instrucción
+retirada en cada ciclo de espera.
+
+Como complemento a estas verificaciones,
+se ejecutaron cuatro programas sintéticos
+diseñados para evaluar el comportamiento
+de los contadores ante diferentes
+patrones de instrucciones. Se
+consideraron dependencias entre
+operaciones aritméticas, dependencias
+inmediatas de carga-uso, bifurcaciones
+frecuentes y operaciones de la
+extensión M. Los resultados
+registrados se presentan en
+la~\cref{tab:cpi_sinteticos}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Resultados de los contadores de rendimiento
+    para los programas sintéticos evaluados.}
+    \label{tab:cpi_sinteticos}
+
+    \small
+    \begin{tabular}{llrrr}
+        \hline
+        Programa & Arquitectura & Ciclos & Instrucciones & CPI \\
+        \hline
+        Dependencias RAW & Monociclo
+            & \num{1148} & \num{1148} & \num{1.0000} \\
+        Dependencias RAW & Segmentado
+            & \num{1293} & \num{1147} & \num{1.1273} \\
+        \hline
+        Carga-uso & Monociclo
+            & \num{1125} & \num{1125} & \num{1.0000} \\
+        Carga-uso & Segmentado
+            & \num{2126} & \num{1124} & \num{1.8915} \\
+        \hline
+        Bifurcaciones & Monociclo
+            & \num{4004} & \num{4004} & \num{1.0000} \\
+        Bifurcaciones & Segmentado
+            & \num{6006} & \num{4003} & \num{1.5004} \\
+        \hline
+        Extensión M & Monociclo
+            & \num{1175} & \num{155} & \num{7.5806} \\
+        Extensión M & Segmentado
+            & \num{1207} & \num{154} & \num{7.8377} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+En el programa de dependencias aritméticas,
+el procesador monociclo registró un
+CPI de~\num{1.0000}, mientras que el
+segmentado obtuvo~\num{1.1273}.
+Este último resultado refleja el
+comportamiento conjunto de las
+instrucciones ejecutadas, incluyendo
+las bifurcaciones del programa.
+Dado que la derivación permite
+resolver las dependencias entre
+operaciones aritméticas, estas
+no requieren detenciones adicionales
+cuando el resultado ya está disponible.
+
+En el programa de carga-uso, el
+procesador segmentado registró
+\num{2126} ciclos y~\num{1124}
+instrucciones contabilizadas,
+con un CPI de~\num{1.8915}.
+El incremento respecto al
+monociclo es coherente con
+las detenciones introducidas
+cuando una instrucción utiliza
+inmediatamente un dato leído
+desde memoria. No obstante,
+el CPI obtenido también
+incorpora los demás ciclos
+del programa, por lo que
+no representa exclusivamente
+el costo de las dependencias
+de carga.
+
+El programa de bifurcaciones
+produjo un CPI de~\num{1.0000}
+en el monociclo y de~\num{1.5004}
+en el segmentado. Este
+comportamiento muestra
+el efecto de los cambios
+frecuentes en el flujo
+de control sobre la
+ejecución segmentada,
+donde las bifurcaciones
+tomadas requieren
+invalidar instrucciones
+obtenidas previamente.
+El resultado agregado
+no permite establecer
+por sí solo una
+penalización exacta
+por bifurcación,
+pero evidencia su
+contribución al
+incremento del CPI.
+
+Finalmente, el programa
+de la extensión M
+registró un CPI de
+\num{7.5806} en
+el procesador monociclo
+y de~\num{7.8377}
+en el segmentado.
+A diferencia de los
+programas anteriores,
+ambas arquitecturas
+presentaron un CPI
+superior a uno debido
+a las operaciones de
+división iterativa.
+Esto confirma que
+la relación de un
+ciclo por instrucción
+del monociclo no
+se mantiene cuando
+el programa contiene
+instrucciones que
+requieren varios
+ciclos para completarse.
+
+Los resultados permitieron
+comprobar la respuesta
+de los contadores ante
+las condiciones
+evaluadas y obtener
+mediciones coherentes
+con las diferencias
+temporales entre
+ambas microarquitecturas.
+Sin embargo, la
+exclusión de las
+instrucciones con
+codificación
+\texttt{0x00000013}
+en el procesador
+segmentado constituye
+una limitación que
+debe considerarse
+al interpretar el
+CPI efectivo.
+Por esta razón,
+las mediciones
+se presentan junto
+con los ciclos y
+las instrucciones
+contabilizadas,
+permitiendo identificar
+el alcance del
+criterio utilizado.
+
+El análisis comparativo
+de estas mediciones,
+junto con la frecuencia
+de operación y las
+características de
+implementación en
+la FPGA, se desarrolla
+en el~\cref{chap:resultados}.
 
 
 \section{Resumen de resultados de verificación}
 \label{sec:resumen_verificacion}
 
-La~\cref{tab:resumen_verificacion} presenta el resumen de resultados para todos
-los módulos de prueba organizados por arquitectura. La microarquitectura
-monociclo completa las~\num{156}~pruebas de su plan de verificación con una
-tasa de aprobación del~\SI{100}{\percent}, incluyendo las~\num{60}~pruebas de
-conformidad ISA (\texttt{riscv-tests}), las~\num{51}~pruebas a nivel de
-instrucción y las~\num{45}~pruebas de verificación del invariante CPI~=~1.
-La microarquitectura segmentada completa las~\num{80}~pruebas de su plan
-específico, también con una tasa de aprobación del~\SI{100}{\percent},
-incluyendo las~\num{60}~pruebas de conformidad ISA, las~\num{20}~pruebas
-de integración, riesgos, control de flujo y contadores de rendimiento.
-Las pruebas complementarias (\textit{smoke test} de CoreMark y validación con
-volcado CSV) se ejecutan sobre ambas arquitecturas y también se aprueban.
+La verificación funcional de ambas
+microarquitecturas comprendió pruebas
+de conformidad con el conjunto de
+instrucciones, comprobaciones dirigidas
+a operaciones individuales y pruebas
+específicas de los mecanismos de cada
+procesador. También se evaluaron
+los procedimientos de carga de
+programas, los mecanismos de
+control y los contadores de
+rendimiento. Esta combinación
+permitió examinar tanto el
+comportamiento arquitectónico
+como determinadas condiciones
+internas de ejecución.
+
+El registro de verificación
+comprende~\num{249} ejecuciones
+de prueba, distribuidas en
+\num{162} para la arquitectura
+monociclo y~\num{87} para
+la segmentada. Estas cantidades
+incluyen los distintos grupos
+contemplados en el plan
+registrado, por lo que
+representan un conjunto
+más amplio que los
+subconjuntos utilizados
+durante las primeras
+etapas de evaluación.
+La~\cref{tab:resumen_verificacion}
+presenta su distribución
+y los resultados
+correspondientes.
 
 \input{tables/tab_verification_summary.tex}
 
-El subconjunto \texttt{rv32mi} incluye~\num{7}~pruebas con fallo esperado
-(XFAIL) en el monociclo y~\num{8} en el pipeline. Estas pruebas verifican
-condiciones que el diseño no implementa por decisión arquitectural (excepción
-por instrucción ilegal, excepción por acceso desalineado y distinción
-EBREAK/ECALL); en el pipeline se suma la prueba \texttt{mcsr}, porque la
-escritura de CSR ocurre en la etapa WB y la lectura de comparación observa
-todavía el valor anterior de \texttt{mtvec}. La infraestructura cocotb
-registra estas pruebas como aprobadas porque confirman el fallo
-esperado, de modo que el reporte global muestra~\num{15}/\num{15}~para rv32mi
-en ambas arquitecturas. Si en una iteración futura se implementa alguno de
-estos mecanismos, la prueba correspondiente debe reclasificarse (ADR-033).
+La interpretación de los
+resultados requiere distinguir
+entre la aprobación de
+un banco de pruebas
+automatizado y la
+conformidad funcional
+del procesador.
+En particular, algunas
+pruebas se configuraron
+para reconocer fallos
+previamente identificados.
+Cuando estas reproducen
+la discrepancia esperada,
+el entorno registra
+un resultado satisfactorio,
+aunque el procesador
+no haya cumplido
+el comportamiento
+evaluado por la prueba.
 
-Con la verificación funcional completada y aprobada para ambas
-microarquitecturas, el siguiente capítulo presenta la medición experimental
-del rendimiento, incluyendo la frecuencia máxima de operación, el CPI
-efectivo ante distintas cargas de trabajo y la utilización de recursos de la
-FPGA.
+Esta distinción se
+presenta especialmente
+en el grupo
+\texttt{rv32mi},
+correspondiente a
+las funcionalidades
+de modo máquina,
+registros de control
+y tratamiento de
+excepciones. En
+la arquitectura
+monociclo se registraron
+\num{8} pruebas
+funcionalmente aprobadas
+y~\num{7} fallos
+esperados. En el
+procesador segmentado
+se obtuvieron~\num{7}
+pruebas aprobadas
+y~\num{8} fallos
+esperados.
+
+Las discrepancias
+identificadas se
+relacionan con
+el tratamiento de
+instrucciones ilegales,
+determinados accesos
+desalineados y
+algunas condiciones
+de excepción. En
+el procesador
+segmentado se
+identificó,
+además, una
+dependencia no
+resuelta correctamente
+entre operaciones
+sobre registros
+de control y estado.
+Estas limitaciones
+se analizaron en
+la~\cref{subsec:verif_rv32mi}
+y se mantuvieron
+separadas de los
+resultados funcionalmente
+aprobados.
+
+En las pruebas
+de conformidad
+del conjunto
+base RV32I,
+ambas arquitecturas
+superaron las
+\num{37} pruebas
+ejecutadas.
+Asimismo,
+las~\num{8}
+pruebas de
+la extensión M
+produjeron los
+resultados esperados
+en ambos diseños.
+Por tanto,
+considerando los
+tres grupos
+de \texttt{riscv-tests},
+el procesador
+monociclo superó
+funcionalmente
+\num{53} de
+las~\num{60}
+pruebas, mientras
+que el segmentado
+superó~\num{52}.
+Las restantes
+se conservaron
+como fallos
+esperados
+asociados a
+limitaciones
+conocidas.
+
+Las pruebas
+específicas
+del monociclo
+permitieron
+comprobar
+las operaciones
+aritméticas
+y lógicas,
+el control
+de flujo y
+el comportamiento
+de los contadores
+durante la
+ejecución
+ordinaria y
+las operaciones
+multiciclo.
+En el procesador
+segmentado,
+las comprobaciones
+se concentraron
+en la resolución
+de dependencias,
+las detenciones
+de instrucciones,
+el control de
+saltos y el
+funcionamiento
+de los contadores
+de rendimiento.
+
+También se
+incluyeron
+pruebas de
+integración
+destinadas
+a comprobar
+el avance
+del procesador
+con programas
+compilados
+y las
+operaciones
+necesarias
+para cargar
+instrucciones
+y datos.
+Estas pruebas
+complementaron
+las comprobaciones
+individuales
+y permitieron
+examinar el
+funcionamiento
+conjunto de
+los componentes
+del sistema.
+
+En conjunto,
+la verificación
+proporcionó
+evidencia de
+que ambas
+microarquitecturas
+ejecutan
+correctamente
+las instrucciones
+y secuencias
+cubiertas
+por las pruebas
+aprobadas.
+Al mismo tiempo,
+se identificaron
+limitaciones
+funcionales
+y restricciones
+de instrumentación
+que deben
+considerarse
+al interpretar
+los resultados
+experimentales.
+
+Con este
+alcance definido,
+el siguiente
+capítulo presenta
+la comparación
+de rendimiento
+entre las
+microarquitecturas.
+Se analizan
+el CPI efectivo,
+la frecuencia
+máxima de
+operación,
+la tasa de
+procesamiento
+y la utilización
+de recursos
+de la FPGA,
+distinguiendo
+las características
+arquitectónicas
+de aquellas
+dependientes
+de la plataforma
+de implementación.
