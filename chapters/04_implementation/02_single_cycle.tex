@@ -85,7 +85,7 @@ Durante esta fase, la memoria de datos recibe la dirección efectiva calculada p
 
 En las instrucciones de almacenamiento (\texttt{SB}, \texttt{SH} y \texttt{SW}), se habilita la escritura del contenido del segundo registro fuente en la dirección calculada. La lógica de escritura por byte determina qué posiciones de memoria deben modificarse según el ancho del acceso solicitado.
 
-En el caso de \texttt{LW}, no se realiza ninguna escritura en memoria. En su lugar, la memoria entrega la palabra almacenada en la dirección efectiva. Debido a que la lectura es combinacional, el dato queda disponible durante el mismo ciclo y puede continuar hacia la etapa de escritura en el banco de registros.
+En el caso de \texttt{LW}, no se realiza ninguna escritura en memoria. La dirección efectiva se captura en el flanco de bajada del reloj y el dato queda disponible durante la segunda mitad del ciclo, según el mecanismo descrito en la~\cref{subsec:memorias}. El resultado puede escribirse en el banco de registros en el siguiente flanco de subida, completando la carga dentro de un período de reloj.
 
 \paragraph{Escritura (Write-back).}
 
@@ -138,7 +138,7 @@ esa escritura queda incluida en los contadores finales.
 
 La~\cref{tab:control_signals} resume las principales señales de control generadas para cada clase de instrucción. Esta tabla permite identificar cómo la unidad de control configura el camino de datos según la operación que debe ejecutarse.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Señales de control principales por clase de instrucción
     en la microarquitectura monociclo.}
@@ -152,9 +152,9 @@ La~\cref{tab:control_signals} resume las principales señales de control generad
     I-type ALU                 & 00                   & 1                  & 1               & 00 (ALU)  & 00 \\
     LUI                        & 10                   & 1                  & 1               & 00 (ALU)  & 00 \\
     AUIPC                      & 01                   & 1                  & 1               & 00 (ALU)  & 00 \\
-    JAL                        & 01                   & 1                  & 0               & 10 (PC+4) & 10 \\
-    JALR                       & 00                   & 1                  & 0               & 10 (PC+4) & 11 \\
-    Branch                     & 01                   & 0                  & 0               & 00        & 01 \\
+    JAL                        & 01                   & 1                  & 1               & 10 (PC+4) & 10 \\
+    JALR                       & 00                   & 1                  & 1               & 10 (PC+4) & 11 \\
+    Branch                     & 01                   & 1                  & 0               & 00        & 01 \\
     Load                       & 00                   & 1                  & 1               & 01 (MEM)  & 00 \\
     Store                      & 00                   & 1                  & 0               & 00        & 00 \\
     M-extension                & 00                   & 0                  & 1               & 00 (ALU)  & 00 \\
@@ -165,6 +165,8 @@ La~\cref{tab:control_signals} resume las principales señales de control generad
 Se omite la señal \texttt{dm\_wr} de la tabla para facilitar su lectura, ya que únicamente se activa en las
 instrucciones de almacenamiento (\texttt{Store}). Por su parte, la columna \texttt{ru\_data\_wr\_src} identifica el
 origen del valor que se escribe en el banco de registros: el resultado de la ALU, el dato leído de memoria, \texttt{PC+4} o el contenido de los registros CSR.
+
+Las instrucciones \texttt{JAL} y \texttt{JALR} habilitan la escritura de \texttt{PC+4} en el registro de enlace; si el destino es \texttt{x0}, el banco de registros descarta esa escritura. En las bifurcaciones condicionales, la selección del inmediato como segundo operando permite calcular el destino relativo al contador de programa, mientras la unidad de saltos compara los registros fuente.
 
 
 \subsection{Camino crítico y límite de frecuencia}

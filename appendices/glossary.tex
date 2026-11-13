@@ -66,10 +66,10 @@ XFAIL & Fallo esperado (\textit{expected failure}). Resultado de una prueba que 
 \bottomrule
 \endlastfoot
 
-Burbuja (\textit{bubble}) & Instrucción nula que se inserta en una etapa para retrasar el avance de las instrucciones posteriores sin producir efectos sobre el estado arquitectónico. En la implementación se codifica con una instrucción canónica, de modo que pueda reconocerse como tal. \\
+Burbuja (\textit{bubble}) & Posición invalidada del pipeline que no produce efectos sobre el estado arquitectónico ni se cuenta como instrucción retirada. Su contenido puede usar la codificación canónica \texttt{NOP}, pero se distingue de una instrucción nula legítima mediante el indicador de validez. \\
 Camino crítico & Ruta combinacional de mayor retardo entre dos elementos secuenciales del diseño. Su duración fija el período mínimo de reloj y, con ello, la frecuencia máxima alcanzable. \\
 CPI efectivo & Cociente entre el número total de ciclos y el número de instrucciones retiradas. Se distingue del CPI nominal porque incluye las detenciones, las burbujas y la latencia de las operaciones de varios ciclos. \\
-Derivación (\textit{forwarding}) & Entrega del resultado de una instrucción a otra instrucción anterior en el programa, sin esperar a que ese resultado se escriba en el banco de registros. El capítulo de implementación también la denomina reenvío de datos. \\
+Derivación (\textit{forwarding}) & Entrega directa del resultado de una instrucción productora a otra posterior en el programa que lo necesita, sin esperar a completar su escritura y posterior lectura en el banco de registros. El capítulo de implementación también la denomina reenvío de datos. \\
 Detención (\textit{stall}) & Suspensión del avance del contador de programa y de una o más etapas, mientras se resuelve una dependencia o se completa una operación. \\
 Instrucción retirada & Instrucción válida que ha completado su ejecución, aunque no modifique un registro. Incluye las instrucciones nulas legítimas. Las burbujas y las instrucciones descartadas no se contabilizan. \\
 Latencia & Número de ciclos transcurridos entre el inicio de una operación y la disponibilidad de su resultado. Es independiente del retardo combinacional, que determina el período de reloj: una división puede tener una latencia de decenas de ciclos sin alargar el camino crítico. \\
