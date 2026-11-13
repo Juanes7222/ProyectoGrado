@@ -5,16 +5,18 @@ La microarquitectura monociclo implementa el conjunto de instrucciones RV32IM de
 completa su ejecución en un único ciclo de reloj, con excepción de las operaciones de división. Por tanto, el
 CPI nominal es~\num{1} para las instrucciones del conjunto base RV32I y para las cuatro variantes de
 multiplicación de la extensión M (MUL, MULH, MULHU y MULHSU). En cambio, las instrucciones DIV, DIVU, REM y
-REMU requieren un CPI efectivo de~\num{34} debido al uso del divisor secuencial descrito en la~\cref{subsec:alu}. Los saltos condicionales e incondicionales también se resuelven dentro de un único ciclo. La
+REMU retienen la ejecución mientras opera el divisor secuencial descrito en la~\cref{subsec:alu}.
+En las divisiones ordinarias del programa sintético se observan 34 ciclos adicionales respecto al
+ciclo base de una instrucción, equivalentes a 35 ciclos por división en ese balance.
+Los saltos condicionales e incondicionales también se resuelven dentro de un único ciclo. La
 dirección de destino y, cuando corresponde, la condición del salto se calculan antes del siguiente flanco de
 reloj, lo que permite actualizar el contador de programa sin introducir ciclos adicionales.
 
 El módulo superior, \texttt{top\_single\_cycle.sv}, integra los componentes del procesador y las conexiones
 necesarias para formar el camino de datos. Los multiplexores se describen directamente como lógica
 combinacional mediante bloques \texttt{always\_comb}, sin utilizar módulos independientes para cada uno. La
-unidad de control también tiene un comportamiento combinacional y se implementa dentro del módulo superior,
-
-siguiendo la lógica definida en \texttt{control\_unit.sv}. El vector de reinicio corresponde a \texttt{0x00000000} (ADR-012). La organización general del procesador se presenta en la~\cref{fig:bloques_monociclo}, mientras que las subsecciones siguientes describen su funcionamiento y las
+unidad de control tiene un comportamiento combinacional y se instancia desde
+\texttt{control\_unit.sv}. El vector de reinicio corresponde a \texttt{0x00000000} (ADR-012). La organización general del procesador se presenta en la~\cref{fig:bloques_monociclo}, mientras que las subsecciones siguientes describen su funcionamiento y las
 principales decisiones de implementación.
 
 \subsection{Camino de datos}
@@ -35,7 +37,7 @@ no se produzca un cambio en el flujo de ejecución.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/single_cycle/pc_unit.pdf}
+  \blockdiagram{figures/diagrams/modules/single_cycle/pc_unit.pdf}
   \caption{Diagrama de bloques del contador de programa monociclo. La selección del siguiente valor respeta el orden de prioridad excepción, retorno de excepción, salto y dirección secuencial.}
   \label{fig:bloque_pc_sc}
 \end{figure}
@@ -100,7 +102,7 @@ La unidad de control monociclo tiene un comportamiento completamente combinacion
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/single_cycle/control_unit.pdf}
+  \blockdiagram{figures/diagrams/modules/single_cycle/control_unit.pdf}
   \caption{Diagrama de bloques de la unidad de control. A partir de la clase de instrucción, el módulo decodifica el camino de datos, la extensión M y las instrucciones de sistema, y produce todas las señales de control de forma combinacional. La misma lógica se utiliza en las dos microarquitecturas.}
   \label{fig:bloque_control}
 \end{figure}
@@ -127,7 +129,10 @@ Una vez identificada la instrucción, la unidad de control determina la operaci�
 
 Las instrucciones que no cuentan con una implementación funcional en esta microarquitectura se procesan mediante el caso predeterminado de la lógica de decodificación. En esta situación, se deshabilitan las operaciones de escritura en el banco de registros y en la memoria de datos, y la unidad de saltos recibe una condición que indica que no debe modificar el flujo de ejecución. Por tanto, estas instrucciones no generan escrituras ni cambios de flujo de control, y el contador de programa continúa con la dirección secuencial, correspondiente a la dirección actual más cuatro bytes.
 
-La finalización de los programas de prueba no depende de la ejecución de \texttt{ECALL}. En su lugar, se utiliza la convención \texttt{tohost} definida en el ADR-028, mediante la cual el programa escribe el valor \num{1} en una dirección de memoria previamente acordada. El entorno de verificación utiliza esta escritura como indicador de finalización.
+La finalización no depende de ejecutar \texttt{ECALL}. El programa escribe un valor no nulo en
+la dirección acordada de \texttt{tohost}. El valor uno comunica éxito y los códigos de fallo también
+terminan la medición, pero se distinguen al evaluar la corrección. La instrucción que realiza
+esa escritura queda incluida en los contadores finales.
 
 \paragraph{Tabla resumida de señales de control.}
 
@@ -204,12 +209,14 @@ realiza mediante el análisis estático de temporización del sintetizador, que 
 recursos físicos y de sus interconexiones después de la implementación.
 
 Por otra parte, el divisor secuencial no representa necesariamente una limitación para la frecuencia máxima, a
-pesar de que su operación requiere \num{34} ciclos de reloj. Esta diferencia se debe a que su funcionamiento está
+pesar de que su operación ocupa varios ciclos de reloj. Esta diferencia se debe a que su funcionamiento está
 distribuido a lo largo de varios ciclos mediante una máquina de estados y registros internos que almacenan los
 resultados intermedios. Una vez finalizada la operación, el resultado se presenta en el bus \texttt{alu\_res}
 cuando la señal \texttt{div\_busy} se desactiva. Por tanto, el retardo que debe considerarse para la frecuencia de
 operación corresponde al recorrido combinacional entre los registros que almacenan el resultado y su destino, y no
-a los \num{34} ciclos que requiere completar la división.
+al intervalo completo de ejecución de la división.
+
+
 
 Esta distinción permite separar dos características diferentes de una operación. La latencia representa el número
 de ciclos necesarios para obtener el resultado, mientras que el retardo combinacional determina cuánto tiempo
@@ -220,4 +227,9 @@ Finalmente, la frecuencia máxima obtenida para esta microarquitectura correspon
 Intel Cyclone V de la tarjeta DE1-SoC. Los valores reportados por el análisis de temporización, junto con la
 identificación de las rutas limitantes, se presentan y analizan en el~\cref{chap:resultados}.
 
-
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/diagrams/dsp.pdf}
+  \caption{Diagrama de la ruta candidata al camino crítico que atraviesa los bloques DSP.}
+  \label{fig:monociclo_camino_dsp}
+\end{figure}

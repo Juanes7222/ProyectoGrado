@@ -1,111 +1,32 @@
-\begin{longtable}{p{3cm} p{2.5cm} p{7cm}}
-\caption{Clasificación de variables del diseño experimental}
+\begin{longtable}{p{3cm}p{2.5cm}p{7cm}}
+\caption{Variables y condiciones de la comparación experimental.}
 \label{tab:variables} \\
-
 \toprule
-\textbf{Variable} & \textbf{Categoría} &
-\textbf{Descripción / instrumento de medición} \\
+Variable & Categoría & Definición y procedimiento \\
 \midrule
 \endfirsthead
-
 \toprule
-\textbf{Variable} & \textbf{Categoría} &
-\textbf{Descripción / instrumento de medición} \\
+Variable & Categoría & Definición y procedimiento \\
 \midrule
 \endhead
-
 \midrule
 \multicolumn{3}{r}{Continúa en la siguiente página} \\
 \endfoot
-
 \bottomrule
 \endlastfoot
-
-\multicolumn{3}{l}{\textbf{Variables de respuesta}} \\
-\midrule
-
-Frecuencia máxima ($F_{\text{max}}$) & Respuesta &
-Frecuencia máxima de operación estimada mediante el análisis de
-temporización estática de Quartus Prime, bajo la condición de análisis
-Slow a \SI{85}{\celsius}. \\
-
-CPI efectivo & Respuesta &
-Relación entre el número total de ciclos y las instrucciones retiradas:
-$\text{CPI} = \texttt{cycle\_count} /
-\texttt{instr\_retired}$. Se obtiene mediante los contadores integrados
-en el RTL. \\
-
-IPC & Respuesta &
-Relación entre las instrucciones retiradas y el número total de ciclos:
-$\text{IPC} = \texttt{instr\_retired} /
-\texttt{cycle\_count}$. Se calcula a partir de los contadores integrados
-en el RTL. \\
-
-Desempeño & Respuesta &
-Tasa estimada de instrucciones por segundo, calculada a partir del IPC
-y la frecuencia máxima:
-$\text{Desempeño} = \text{IPC} \times F_{\text{max}}$. \\
-
-Latencia total & Respuesta &
-Número total de ciclos requeridos para completar la ejecución de un
-programa de prueba, obtenido mediante los contadores del RTL. \\
-
-ALMs utilizados & Respuesta &
-Cantidad de elementos lógicos adaptativos utilizados por el diseño,
-según los reportes del Fitter de Quartus Prime. \\
-
-Registros (FFs) & Respuesta &
-Cantidad de elementos de almacenamiento tipo flip-flop utilizados por
-el diseño, según los reportes del Fitter. \\
-
-Bloques DSP & Respuesta &
-Cantidad de bloques DSP utilizados por el diseño, según los reportes
-del Fitter de Quartus Prime. \\
-
-Bloques de memoria (M10K) & Respuesta &
-Cantidad de bloques M10K utilizados para implementar las memorias del
-diseño, según los reportes del Fitter. \\
-
-\midrule
-\multicolumn{3}{l}{\textbf{Variable independiente}} \\
-\midrule
-
-Tipo de microarquitectura & Independiente &
-Dos niveles de comparación: monociclo (tratamiento 1) y segmentada
-en cinco etapas (tratamiento 2). \\
-
-\midrule
-\multicolumn{3}{l}{\textbf{Factor secundario}} \\
-\midrule
-
-Programa de prueba & Secundario &
-Cargas de trabajo utilizadas para evaluar el procesador, que incluyen
-la suite \texttt{riscv-tests} y programas sintéticos diseñados para
-evaluar situaciones de riesgo en la ejecución de instrucciones. \\
-
-\midrule
-\multicolumn{3}{l}{\textbf{Variables de control}} \\
-\midrule
-
-ISA implementada & Control &
-RV32IM, correspondiente al conjunto base RV32I con la extensión M. \\
-
-Dispositivo FPGA & Control &
-Intel Cyclone V 5CSEMA5F31C6, integrado en la placa DE1-SoC. \\
-
-Herramienta de síntesis e implementación & Control &
-Intel Quartus Prime, utilizando la misma versión para ambos
-tratamientos. \\
-
-Restricciones de temporización & Control &
-Archivo SDC con las mismas restricciones de temporización para ambas
-microarquitecturas. \\
-
-Frecuencia de reloj objetivo & Control &
-\SI{100}{\mega\hertz}, correspondiente a un período de reloj de
-\SI{10}{\nano\second}. \\
-
-Entorno de verificación & Control &
-cocotb versión 2.0.1 e Icarus Verilog como simulador. \\
-
+Frecuencia máxima & Respuesta & Estimación del dominio del procesador en el modelo lento a \SI{85}{\celsius}, obtenida del informe temporal de cada réplica. Dependiente de la plataforma. \\
+CPI e IPC & Respuesta & Cocientes $C/N$ y $N/C$ entre ciclos e instrucciones retiradas, con la misma frontera de finalización y conteo de instrucciones válidas. \\
+Tasa de procesamiento & Respuesta & $R=Nf/C$. Proyectada cuando se utiliza la frecuencia máxima y derivada de la ejecución física cuando se utiliza el reloj configurado. \\
+Ciclos y tiempo total & Respuesta & $C$ es el conteo de ciclos y $T=C/f$ el tiempo derivado. Se presentan sus unidades por separado. \\
+ALM y registros & Respuesta & Ocupación del sistema completo según el informe de ajuste de cada réplica. \\
+Bloques DSP y M10K & Respuesta & Recursos dedicados de procesamiento aritmético y memoria utilizados en la FPGA Cyclone V. \\
+Tipo de diseño & Independiente & Microarquitecturas monociclo y segmentada en cinco etapas. \\
+Programa & Factor secundario & Cuatro sintéticos y CoreMark de una y diez iteraciones en simulación. CoreMark de 2000 iteraciones y cuatro sintéticos en FPGA. \\
+Semilla & Factor de implementación & Cinco valores de ubicación y enrutamiento por arquitectura. No modifica la versión del diseño. \\
+Fuentes y programa & Control & Las mismas entradas congeladas dentro de cada tratamiento y el mismo ejecutable para la comparación de una carga entre arquitecturas. \\
+Dispositivo & Control & Cyclone V 5CSEMA5F31C6 de la FPGA DE1-SoC. \\
+Herramientas & Control & La misma versión de Quartus y el mismo entorno de simulación para ambos tratamientos. \\
+Restricción de entrada & Control & Período de \SI{10}{\nano\second} para caracterización. Los archivos SDC de ambos proyectos tienen el mismo contenido. \\
+Relojes físicos & Condición de comparación & \SI{40}{\mega\hertz} en monociclo y \SI{50}{\mega\hertz} en segmentada. Se incluyen explícitamente al calcular tasas y tiempos. \\
+Capacidad de memoria & Configuración por entorno & En FPGA, \SI{16}{\kibi\byte} de instrucciones y \SI{4}{\kibi\byte} de datos. En las simulaciones de medición, \SI{64}{\kibi\byte} y \SI{32}{\kibi\byte}. Equivalente entre arquitecturas dentro de cada entorno. \\
 \end{longtable}

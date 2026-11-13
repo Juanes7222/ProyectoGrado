@@ -19,7 +19,12 @@ foreach ($tex in Get-ChildItem $diagramsDir -Recurse -Filter '*.tex') {
     if ($tex.Name -like 'module_style*') { continue }
 
     $pdf = [IO.Path]::ChangeExtension($tex.FullName, 'pdf')
-    if ((Test-Path $pdf) -and (Get-Item $pdf).LastWriteTime -gt $tex.LastWriteTime) {
+    $sourceTime = $tex.LastWriteTime
+    if ($tex.FullName.StartsWith((Join-Path $diagramsDir 'modules'))) {
+        $styleTime = (Get-Item (Join-Path $diagramsDir 'modules\module_style.tex')).LastWriteTime
+        if ($styleTime -gt $sourceTime) { $sourceTime = $styleTime }
+    }
+    if ((Test-Path $pdf) -and (Get-Item $pdf).LastWriteTime -gt $sourceTime) {
         continue
     }
 

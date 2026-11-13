@@ -1,28 +1,26 @@
 \documentclass[tikz,border=6pt]{standalone}
-\usepackage{pgfplots}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{pgfplots,siunitx}
 \pgfplotsset{compat=1.18}
+\pgfplotsset{/pgf/number format/use comma,/pgf/number format/1000 sep={.}}
 \begin{document}
 \begin{tikzpicture}
 \begin{axis}[
-  width=10cm,
-  height=8cm,
-  ybar,
-  bar width=28pt,
-  ylabel={Cantidad de recursos},
-  xtick={1,2},
-  xticklabels={{Elementos lógicos adaptativos},{Registros}},
-  x tick label style={font=\small},
-  ymin=0,
-  ymax=22000,
-  legend style={at={(0.5,-0.18)},anchor=north,legend columns=2},
-  nodes near coords,
-  every node near coord/.append style={font=\scriptsize},
+width=13cm,height=7.5cm,
+ybar,
+bar width=10pt,
+ylabel={Cantidad de recursos},
+xtick={1,2},
+xticklabels={{ALM},{Registros}},
+x tick label style={rotate=25,anchor=east,font=\small},
+ymin=0,ymajorgrids,enlarge y limits={upper,value=0.15},
+legend style={at={(0.5,-0.27)},anchor=north,legend columns=2,font=\small},
+% No additional axis options.
 ]
-\addplot coordinates {(1,11400) (2,18897)};
-\addplot coordinates {(1,3634) (2,3910)};
-\legend{Monociclo,Pipeline}
+\addplot+[error bars/.cd,y dir=both,y explicit] coordinates {(1,3833.40000000) +- (0,11.58878768) (2,4140.40000000) +- (0,33.72387878)};
+\addplot+[error bars/.cd,y dir=both,y explicit] coordinates {(1,4511.40000000) +- (0,16.81665841) (2,5144.60000000) +- (0,49.29807298)};
+\legend{Monociclo,Segmentada}
 \end{axis}
 \end{tikzpicture}
 \end{document}

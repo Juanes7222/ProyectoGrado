@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (3.9,3.55) {Controlador de displays de siete segmentos};
-\node[nombre] at (3.9,0.15) {rtl/shared/seven\_segment.sv};
 
 % ============ entradas y salidas ============
 \node[pin] (i_val) at (-0.2,2.10) {val[3:0]};
@@ -15,9 +14,9 @@
   {\textbf{Decodificador hexadecimal}\\
    \tiny 0 a F $\rightarrow$ siete segmentos};
 
-\draw[senal] (0,2.10) -- (dec.west);
-\draw[senal] (dec.east) -- (8.00,2.10);
+\draw[bus] (i_val.east) -- node[ancho, above] {4} (dec.west);
+\draw[bus] (dec.east) -- node[ancho, above] {7} (o_dis.west);
 
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,bloque,ancho}
 \end{tikzpicture}
 \end{document}

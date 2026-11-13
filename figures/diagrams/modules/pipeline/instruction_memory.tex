@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.20,7.00) {Memoria de instrucciones (segmentado)};
-\node[nombre] at (5.20,0.10) {rtl/pipeline/instruction\_memory\_pipe.sv};
 
 % ============ entradas y salidas ============
 \node[pin] (i_clk) at (-0.2,6.30) {clk};
@@ -53,6 +52,6 @@
 % la lectura es combinacional; el registro interno sólo fuerza la inferencia M10K
 \node[nota, anchor=west] at (0.60,5.00) {salida combinacional; el registro\\interno fuerza la inferencia M10K};
 
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,bloque,memoria,control,union,ancho}
 \end{tikzpicture}
 \end{document}

@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ frame ============
 \node[titulo] at (6.50,7.60) {Memoria de video (texto de 160 $\times$ 45 celdas)};
-\node[nombre] at (6.50,-0.10) {rtl/shared/video\_memory.sv};
 
 % ============ inputs ============
 \node[pin] (i_clk) at (-0.2,6.80) {clk};
@@ -43,6 +42,6 @@
 \draw[bus] (rd.east) -- node[ancho, pos=0.5, above] {16} (o_rd.west);
 
 % ============ bounding box ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,registro,memoria,union,ancho}
 \end{tikzpicture}
 \end{document}

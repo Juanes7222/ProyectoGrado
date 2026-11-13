@@ -19,6 +19,12 @@
 \onehalfspacing               
 
 \usepackage{graphicx}
+\usepackage[export]{adjustbox}
+% Conserva el tamaño natural de los diagramas pequeños y reduce los grandes
+% dentro de los márgenes, sin deformar sus bloques ni sus etiquetas.
+\newcommand{\blockdiagram}[1]{%
+  \includegraphics[max width=\linewidth,max totalheight=0.72\textheight]{#1}%
+}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{subcaption}       
@@ -43,10 +49,12 @@
 \usepackage{longtable}          
 \usepackage{multirow}           
 \usepackage{siunitx}             
+% babel-spanish reemplaza el separador de miles por una coma, lo que haría
+% ambiguo cualquier número (1293 se leería 1,293). Se desactiva la agrupación
+% y se conserva la coma decimal.
 \sisetup{
     output-decimal-marker = {,},
-    group-separator = {.},
-    group-minimum-digits = 4
+    group-digits = false
 }
 % Unidad de rendimiento del procesador: millones de instrucciones por segundo.
 \DeclareSIUnit{\MIPS}{MIPS}

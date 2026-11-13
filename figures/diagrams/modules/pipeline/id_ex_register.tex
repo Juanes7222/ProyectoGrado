@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ frame ============
 \node[titulo] at (5.0,7.30) {Registro interetapa ID/EX};
-\node[nombre] at (5.0,-0.20) {rtl/pipeline/id\_ex\_register.sv};
 
 % ============ inputs ============
 \node[pin] (i_clk)   at (-0.2,6.60) {clk};
@@ -17,7 +16,7 @@
 \node[pin] (i_dir)   at (-0.2,2.70) {id\_rs1\_addr,\\
                                      \phantom{id\_}id\_rs2\_addr,\\
                                      \phantom{id\_}id\_rd\_addr};
-\node[pin] (i_ctl)   at (-0.2,1.50) {señales de control\\\tiny alu, memoria, escritura};
+\node[pin] (i_ctl)   at (-0.2,1.50) {control y validez\\\tiny alu, memoria, escritura};
 \node[pin] (i_csr)   at (-0.2,0.60) {señales de CSR\\y excepción};
 
 % ============ outputs ============
@@ -27,14 +26,14 @@
 \node[pinout] (o_dir)   at (10.2,2.70) {ex\_rs1\_addr,\\
                                          \phantom{ex\_}ex\_rs2\_addr,\\
                                          \phantom{ex\_}ex\_rd\_addr};
-\node[pinout] (o_ctl)   at (10.2,1.50) {mismas señales\\para la etapa EX};
+\node[pinout] (o_ctl)   at (10.2,1.50) {control y validez\\para la etapa EX};
 \node[pinout] (o_csr)   at (10.2,0.60) {mismas señales\\para la etapa EX};
 
 % ============ main register block ============
 \node[registro, minimum height=4.4cm, text width=3.2cm, align=center] (reg) at (5.0,2.60)
-  {\textbf{216 bits}\\
+  {\textbf{Datos y control}\\
    contador de programa\\
-   instrucción\\
+   instrucción y validez\\
    operandos leídos\\
    inmediato\\
    direcciones de\\registro\\
@@ -61,6 +60,6 @@
 \node[nota, anchor=west] at (1.8,6.85) {reloj, reinicio, detención y vaciado};
 
 % ============ bounding box frame ============
-\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\modulelegend{bus,senal,reloj,registro}
 \end{tikzpicture}
 \end{document}

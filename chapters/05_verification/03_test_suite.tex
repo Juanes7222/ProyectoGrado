@@ -24,7 +24,7 @@ evaluada.
 
 \input{tables/tab_suite_tests.tex}
 
-Las pruebas de conformidad con la arquitectura se realizaron
+Las pruebas del conjunto de instrucciones se realizaron
 mediante la suite \texttt{riscv-tests}, utilizando los mismos
 programas para ambas microarquitecturas. Se ejecutaron
 \num{37} pruebas correspondientes al conjunto base entero
@@ -35,7 +35,10 @@ operaciones sobre registros de control y estado, tratamiento
 de excepciones y situaciones particulares de acceso a
 memoria. Aunque el procedimiento de ejecución se adaptó
 a las interfaces de cada procesador, las condiciones de
-evaluación y los resultados esperados fueron equivalentes.
+evaluación fueron equivalentes para el conjunto base y la extensión M.
+En modo máquina se reconocen siete fallos esperados en monociclo y ocho
+en segmentada, incluida una dependencia de registros de control y estado
+específica de esta última.
 
 Como complemento, se desarrollaron pruebas dirigidas a
 instrucciones individuales, sin depender del mecanismo de

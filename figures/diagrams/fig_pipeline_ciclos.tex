@@ -1,0 +1,29 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{pgfplots,siunitx}
+\pgfplotsset{compat=1.18}
+\pgfplotsset{/pgf/number format/use comma,/pgf/number format/1000 sep={.}}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+width=13cm,height=7.5cm,
+ybar stacked,
+bar width=25pt,
+ylabel={Ciclos de ejecución},
+xtick={1,2,3,4},
+xticklabels={{Dependencias},{Carga y uso},{Saltos},{Extensión M}},
+x tick label style={rotate=25,anchor=east,font=\small},
+ymin=0,ymajorgrids,enlarge y limits={upper,value=0.15},
+legend style={at={(0.5,-0.27)},anchor=north,legend columns=2,font=\small},
+% No additional axis options.
+]
+\addplot coordinates {(1,1149.00000000) (2,1126.00000000) (3,4005.00000000) (4,156.00000000)};
+\addplot coordinates {(1,142.00000000) (2,110.00000000) (3,1999.00000000) (4,29.00000000)};
+\addplot coordinates {(1,0.00000000) (2,888.00000000) (3,0.00000000) (4,0.00000000)};
+\addplot coordinates {(1,0.00000000) (2,0.00000000) (3,0.00000000) (4,1020.00000000)};
+\addplot coordinates {(1,4.00000000) (2,4.00000000) (3,4.00000000) (4,4.00000000)};
+\legend{Instrucciones,Saltos,Carga y uso,División,Llenado}
+\end{axis}
+\end{tikzpicture}
+\end{document}

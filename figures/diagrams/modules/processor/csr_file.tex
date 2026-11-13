@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ frame ============
 \node[titulo] at (6.40,7.80) {Archivo de registros de control y estado (CSR)};
-\node[nombre] at (6.40,-0.10) {rtl/shared/csr\_file.sv};
 
 % ============ inputs ============
 \node[pin] (i_clk)   at (-0.2,7.00) {clk};
@@ -28,7 +27,7 @@
 \node[control, minimum height=1.4cm, minimum width=2.4cm, align=center] (excep) at (2.20,2.00)
   {Entrada de\\excepción\\\tiny mepc y mcause};
 
-\node[memoria, minimum height=3.8cm, text width=3.6cm, align=center] (regs) at (6.40,4.00)
+\node[registro, minimum height=3.8cm, text width=3.6cm, align=center] (regs) at (6.40,4.00)
   {\textbf{Registros CSR}\\\tiny mstatus, mtvec\\\tiny mepc, mcause\\\tiny mtval, mscratch\\\tiny misa, mcounteren\\\tiny mvendorid, marchid\\\tiny mimpid, mhartid (RO)};
 
 \node[bloque, minimum height=1.3cm, minimum width=2.4cm, align=center] (lect) at (10.40,5.60)
@@ -40,8 +39,7 @@
 
 % ============ clock and reset ============
 \draw[reloj] (i_clk.east) -- (6.80,7.00) -- (regs.north -| 6.80,0);
-\draw[reloj] (i_rst.east) -- (6.00,6.50) -- (6.00,7.00) -- (regs.north -| 6.00,0);
-\fill (6.00,7.00) circle (1.5pt);
+\draw[reloj] (i_rst.east) -- (6.00,6.50) -- (regs.north -| 6.00,0);
 \node[nota, anchor=west] at (2.20,7.18) {reloj y reinicio};
 
 % ============ write path ============
@@ -72,6 +70,6 @@
 \draw[bus]   (ret.east) -- node[ancho, pos=0.5, above] {32} (o_mepc.west);
 
 % ============ bounding box ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,bloque,registro,control,ancho}
 \end{tikzpicture}
 \end{document}

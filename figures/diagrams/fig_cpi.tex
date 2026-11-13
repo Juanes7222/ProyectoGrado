@@ -1,28 +1,26 @@
 \documentclass[tikz,border=6pt]{standalone}
-\usepackage{pgfplots}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{pgfplots,siunitx}
 \pgfplotsset{compat=1.18}
+\pgfplotsset{/pgf/number format/use comma,/pgf/number format/1000 sep={.}}
 \begin{document}
 \begin{tikzpicture}
 \begin{axis}[
-  width=13cm,
-  height=8cm,
-  ybar,
-  bar width=9pt,
-  ylabel={Ciclos por instrucción},
-  xtick={1,2,3,4,5,6},
-  xticklabels={{raw\_stress},{load\_use\_stress},{branch\_stress},{m\_ext\_stress},{coremark\_iter1},{coremark\_iter10}},
-  x tick label style={rotate=30,anchor=east,font=\small},
-  ymin=0,
-  ymax=9,
-  legend style={at={(0.5,-0.32)},anchor=north,legend columns=2},
-  nodes near coords,
-  every node near coord/.append style={font=\scriptsize},
+width=13cm,height=7.5cm,
+ybar,
+bar width=10pt,
+ylabel={Ciclos por instrucción},
+xtick={1,2,3,4,5,6},
+xticklabels={{Dependencias},{Carga y uso},{Saltos},{Extensión M},{CoreMark (1)},{CoreMark (10)}},
+x tick label style={rotate=25,anchor=east,font=\small},
+ymin=0,ymajorgrids,enlarge y limits={upper,value=0.15},
+legend style={at={(0.5,-0.27)},anchor=north,legend columns=2,font=\small},
+% No additional axis options.
 ]
-\addplot coordinates {(1,1.0000) (2,1.0000) (3,1.0000) (4,7.5806) (5,1.0001) (6,1.0000)};
-\addplot coordinates {(1,1.2511) (2,1.9893) (3,1.9998) (4,8.0260) (5,1.3984) (6,1.4016)};
-\legend{Monociclo,Pipeline}
+\addplot coordinates {(1,1.00000000) (2,1.00000000) (3,1.00000000) (4,7.53846154) (5,1.00010320) (6,1.00001078)};
+\addplot coordinates {(1,1.12706701) (2,1.88987567) (3,1.50012484) (4,7.75000000) (5,1.27438458) (6,1.27795200)};
+\legend{Monociclo,Segmentada}
 \end{axis}
 \end{tikzpicture}
 \end{document}

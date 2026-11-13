@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (6.00,7.85) {Escritor de la consola de texto};
-\node[nombre] at (5.20,0.45) {rtl/single\_cycle/screen\_writer\_sc.sv \quad y \quad rtl/pipeline/screen\_writer\_pipeline.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk) at (-0.2,7.40) {clk};
@@ -36,7 +35,7 @@
 
 % ============ reloj y reinicio ============
 \draw[reloj]    (0,7.40) -- (2.60,7.40) -- (cap.north);
-\draw[reloj, -] (0,7.00) -- (1.60,7.00) -- (1.60,7.40);
+\draw[reloj] (i_rst.east) -- (2.00,7.00) -- (cap.north -| 2.00,0);
 \node[nota, anchor=west] at (3.00,7.56) {reloj y reinicio};
 
 % ============ entradas del capturador ============
@@ -47,14 +46,14 @@
 \draw[senal] (0,3.70) -- (cap.west |- 0,3.70);
 
 % ============ reparto a los tres bloques ============
-\draw[senal] (cap.east |- 0,6.20) -- (dec.west |- 0,6.20);
-\draw[senal] (cap.east |- 0,4.30) -- (pan.west |- 0,4.30);
-\draw[senal] (cap.east |- 0,3.80) -- (4.40,3.80) -- (4.40,2.30) -- (res.west |- 0,2.30);
+\draw[bus] (cap.east |- 0,6.20) -- (dec.west |- 0,6.20);
+\draw[bus] (cap.east |- 0,4.30) -- (pan.west |- 0,4.30);
+\draw[bus] (cap.east |- 0,3.80) -- (4.40,3.80) -- (4.40,2.30) -- (res.west |- 0,2.30);
 
 % ============ hacia el formato de la celda ============
-\draw[senal] (dec.east) -- (8.20,6.20) -- (8.20,5.00) -- (for.west |- 0,5.00);
-\draw[senal] (pan.east) -- (for.west |- 0,4.30);
-\draw[senal] (res.east) -- (8.30,2.30) -- (8.30,3.60) -- (for.west |- 0,3.60);
+\draw[bus] (dec.east) -- (8.20,6.20) -- (8.20,5.00) -- (for.west |- 0,5.00);
+\draw[bus] (pan.east) -- (for.west |- 0,4.30);
+\draw[bus] (res.east) -- (8.30,2.30) -- (8.30,3.60) -- (for.west |- 0,3.60);
 \draw[senal] (tur.north) -- (for.south);
 
 % ============ salidas ============
@@ -62,6 +61,6 @@
 \draw[bus]   (for.east |- 0,4.30) -- (11.80,4.30);
 \draw[bus]   (for.east |- 0,3.50) -- (11.80,3.50);
 
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,bloque,registro,control}
 \end{tikzpicture}
 \end{document}

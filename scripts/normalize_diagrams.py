@@ -1,42 +1,63 @@
-"""Normaliza la geometría de los diagramas de módulos.
+"""Adapta cada leyenda a su diagrama y limita las figuras al área de texto.
 
-1. Elimina el marco de tamaño fijo de cada diagrama y lo sustituye por un
-   marco que se ajusta al contenido, de modo que la figura no tenga zonas
-   vacías.
-2. Incluye las figuras del capítulo a tamaño natural, para que el texto de
-   todos los diagramas quede al mismo cuerpo.
+Es idempotente: conserva coordenadas y conexiones y no reescribe archivos
+que ya están normalizados. Ejecutar desde cualquier directorio.
 """
 import re
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
-MODULOS = RAIZ / "figures" / "diagrams" / "modules"
-CAPITULO = RAIZ / "chapters" / "04_implementation.tex"
+ROOT = Path(__file__).resolve().parents[1]
+MODULES = ROOT / "figures/diagrams/modules"
 
-FIT = r"\node[marco, fit={(current bounding box)}, inner sep=9pt] {};"
 
-cambiados = 0
-for tex in sorted(MODULOS.rglob("*.tex")):
-    if tex.name == "module_style.tex":
-        continue
-    lineas = tex.read_text(encoding="utf-8").splitlines()
-    salida = []
-    for linea in lineas:
-        if r"\draw[marco] (0,0) rectangle" in linea:
-            continue
-        if linea.strip() == r"\end{tikzpicture}" and FIT not in salida:
-            salida.append(FIT)
-        salida.append(linea)
-    tex.write_text("\n".join(salida) + "\n", encoding="utf-8")
-    cambiados += 1
+def update(path, transform):
+    original = path.read_text(encoding="utf-8")
+    revised = transform(original)
+    if revised != original:
+        path.write_text(revised, encoding="utf-8")
+        print(path.relative_to(ROOT))
 
-texto = CAPITULO.read_text(encoding="utf-8")
-lineas = []
-for linea in texto.splitlines():
-    if "figures/diagrams/modules" in linea:
-        linea = re.sub(r"\[width=[0-9.]*\\textwidth\]", "", linea)
-    lineas.append(linea)
-CAPITULO.write_text("\n".join(lineas) + "\n", encoding="utf-8")
 
-print(f"diagramas normalizados: {cambiados}")
-print("incluidas sin escala:", CAPITULO.read_text(encoding='utf-8').count("figures/diagrams/modules"))
+def normalize_module(text):
+    text = re.sub(r"^\\node\[nombre\].*?;\n", "", text, flags=re.M)
+    text = re.sub(r"^\\node\[marco, fit=.*?;\n", "", text, flags=re.M)
+    # No se cuentan comentarios ni las muestras de la propia leyenda.
+    circuit = re.sub(r"(?<!\\)%.*", "", text)
+    entries = [style for style in (
+        "bus", "senal", "reloj", "bloque", "registro", "memoria", "control"
+    ) if re.search(r"\b(?:draw|node)\[\s*" + style + r"(?:,|\])", circuit)]
+    if re.search(r"\\fill\b[^;]*\bcircle\b", circuit):
+        entries.append("union")
+    if re.search(r"\bnode\[ancho(?:,[^]]*)?\][^;]*?\{\s*\d+\s*\}", circuit):
+        entries.append("ancho")
+    legend = "\\modulelegend{" + ",".join(entries) + "}"
+    if r"\modulelegend" in text:
+        text = re.sub(r"\\modulelegend(?:\{[^}]*\})?", lambda _: legend, text)
+    else:
+        text = text.replace(r"\end{tikzpicture}", legend + "\n\\end{tikzpicture}")
+    return text
+
+
+def normalize_includes(text):
+    text = re.sub(
+        r"\\makebox\[\\textwidth\]\[c\]\{"
+        r"(\\includegraphics(?:\[[^]]*\])?\{figures/diagrams/[^}]+\})\}",
+        r"\1", text)
+    return re.sub(
+        r"\\includegraphics(?:\[[^]]*\])?"
+        r"\{(figures/diagrams/(?:modules/[^}]+|(?:single_cycle|pipeline)_blocks\.pdf))\}",
+        r"\\blockdiagram{\1}", text)
+
+
+def main():
+    for path in sorted(MODULES.rglob("*.tex")):
+        if path.name != "module_style.tex":
+            update(path, normalize_module)
+    paths = [ROOT / "chapters/04_implementation.tex"]
+    paths.extend(sorted((ROOT / "chapters/04_implementation").glob("*.tex")))
+    for path in paths:
+        update(path, normalize_includes)
+
+
+if __name__ == "__main__":
+    main()

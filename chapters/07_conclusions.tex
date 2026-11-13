@@ -1,0 +1,104 @@
+\chapter{Conclusiones y trabajo futuro}
+\label{chap:conclusiones}
+
+Se implementaron y compararon dos microarquitecturas RISC-V RV32IM sobre la
+FPGA Intel Cyclone V de la DE1-SoC. Ambas utilizan una base común de unidades
+funcionales, incluido el divisor iterativo, y difieren en la organización
+temporal del procesamiento, las memorias y la lógica de control. La
+arquitectura segmentada incorpora cinco etapas y mecanismos de derivación,
+detención y redirección. La comparación permite identificar los beneficios
+y costos de esos diseños completos en la plataforma evaluada.
+
+La campaña final obtuvo una frecuencia máxima media de
+\SI{48.244}{\mega\hertz} en monociclo y \SI{63.886}{\mega\hertz} en
+segmentada, un incremento del \SI{32.42}{\percent}. La ventaja aparece
+en las cinco semillas. A cambio, la ocupación media aumenta de
+\num{3833.4} a \num{4511.4} elementos lógicos adaptativos, equivalentes
+al \SI{17.69}{\percent}, y de \num{4140.4} a \num{5144.6} registros,
+equivalentes al \SI{24.25}{\percent}. Los bloques de memoria y de
+procesamiento aritmético dedicado utilizados son iguales. Estos valores
+describen el sistema sintetizado en Cyclone V y no se generalizan a otras
+tecnologías.
+
+La mayor frecuencia no garantiza menor tiempo para todas las cargas.
+En las proyecciones pareadas a frecuencia máxima, el programa de
+dependencias aritméticas y el de la extensión M presentan aceleraciones
+medias de \num{1.1760} y \num{1.2893}. Los programas de saltos y de carga
+y uso presentan \num{0.8836} y \num{0.7013}. La diferencia depende de
+si el incremento de frecuencia compensa los ciclos adicionales. La
+derivación evita esperas entre las sumas dependientes, mientras que los
+saltos tomados y la disponibilidad tardía de los datos cargados reducen el
+aprovechamiento de la ejecución superpuesta.
+
+CoreMark confirma la importancia de fijar la condición de reloj. Su
+ejecución física de 2000 iteraciones retira \num{627612849} instrucciones
+en ambos diseños. A \SI{40}{\mega\hertz} en monociclo y
+\SI{50}{\mega\hertz} en segmentada, los tiempos derivados son
+\SI{15.690322}{\second} y \SI{16.046395}{\second}. La aceleración es
+de \num{0.9778}, por lo que la tasa de la arquitectura segmentada es un
+\SI{2.22}{\percent} menor. Proyectar esa misma carga a las frecuencias
+máximas medias produce una aceleración de \num{1.0359}. Son condiciones
+distintas y ninguna constituye una ventaja universal de la segmentación.
+
+Las variantes de CoreMark de una y diez iteraciones presentan aceleraciones
+medias proyectadas de \num{1.0402} y \num{1.0372}. Aunque son mayores que
+uno, no cumplen la regla descriptiva de media menos desviación muestral
+superior a uno. La conclusión sobre la hipótesis de trabajo es, por tanto,
+condicionada al programa y al escenario. Esa regla no constituye una prueba
+de significancia ni permite afirmar equivalencia estadística entre diseños.
+
+La verificación conserva 250 ejecuciones sin fallos inesperados, 162 en
+monociclo y 88 en segmentada. Los seis programas medidos en simulación
+superaron la comparación de registros, memoria y conteo de instrucciones
+frente al modelo de referencia. Las instrucciones nulas legítimas se cuentan
+mediante validez explícita y la ventana incluye el retiro de la escritura
+de finalización. Permanecen siete fallos esperados de modo máquina en
+monociclo y ocho en segmentada, de modo que no se declara conformidad
+exhaustiva con la arquitectura del conjunto de instrucciones.
+
+Las observaciones físicas de los cuatro sintéticos coinciden en ciclos e
+instrucciones con sus simulaciones. En CoreMark, el estado de salida leído
+en la consola acredita el resultado satisfactorio de las comprobaciones
+mediante códigos de redundancia cíclica. No se capturaron físicamente sus
+palabras individuales y el temporizador interno del puerto no es válido
+para obtener una puntuación oficial. Las tasas comunicadas se derivan de
+los contadores y del reloj configurado.
+
+El módulo de visualización proporciona una interfaz para inspeccionar el
+estado del procesador, controlar el avance por ciclos y recuperar los
+contadores de las ejecuciones. Su integración y su uso durante las
+mediciones respaldan esa función de inspección. El aporte docente se
+limita a la herramienta desarrollada, sin atribuirle una mejora del
+aprendizaje que no fue evaluada con estudiantes.
+
+\section{Trabajo futuro}
+\label{sec:trabajo_futuro}
+
+El cierre temporal integral requiere analizar las implementaciones con el
+reloj físico de entrada, clasificar las interfaces sin restricciones
+completas y justificar las transferencias entre el procesador y el vídeo.
+Las frecuencias máximas comparativas y las ejecuciones satisfactorias no
+sustituyen esa comprobación. También conviene exportar las rutas críticas
+detalladas de las réplicas nuevas para vincular sus retardos con mecanismos
+concretos de cada diseño.
+
+La repetibilidad física puede estudiarse mediante nuevas lecturas del mismo
+programa y archivo de configuración, con capturas que documenten los
+contadores y el estado funcional. La campaña actual aporta observaciones
+identificadas, pero no cinco ejecuciones físicas por carga ni una muestra
+de repeticiones suficiente para estimar su dispersión. La automatización
+debe contrastar la coherencia entre los conteos de ambas arquitecturas,
+además de la integridad de los archivos y el éxito funcional.
+
+En la arquitectura segmentada pueden estudiarse alternativas para reducir
+las esperas después de cargas y el costo de los saltos. Su efecto debe
+evaluarse junto con el cambio de frecuencia y recursos, porque una
+reducción de ciclos puede alargar la ruta combinacional. La ampliación del
+tratamiento de excepciones y de las dependencias entre operaciones de
+control y estado permitiría resolver las limitaciones de modo máquina.
+
+Finalmente, ampliar las cargas y evaluar el módulo de visualización en
+actividades de arquitectura de computadores permitiría estudiar la
+transferencia de los resultados a otros programas y su utilidad docente.
+La caracterización energética constituiría un experimento adicional, con
+instrumentación propia, y no puede deducirse de la ocupación lógica.

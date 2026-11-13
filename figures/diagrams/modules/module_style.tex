@@ -5,7 +5,7 @@
 %   - línea discontinua       : señal de control
 %   - línea punteada          : reloj o reinicio
 %   - número junto al canal   : ancho del bus en bits
-%   - el nombre del módulo aparece arriba y el archivo .sv abajo
+%   - el título identifica el módulo; la leyenda explica la notación gráfica
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -42,4 +42,51 @@
   % franja de explicación, siempre fuera del marco del módulo
   banda/.style={font=\tiny, align=left, draw=black!20, fill=black!3,
                 rounded corners=2pt, inner sep=4pt, text=black!75},
+}
+
+% Muestras de la leyenda; cada módulo solicita únicamente las que utiliza.
+\newcommand{\legendbus}{%
+  \draw[bus] (-1.9,0) -- (-1.15,0);
+  \node[anchor=west] at (-1,0) {datos};}
+\newcommand{\legendsenal}{%
+  \draw[senal] (-1.9,0) -- (-1.15,0);
+  \node[anchor=west] at (-1,0) {control};}
+\newcommand{\legendreloj}{%
+  \draw[reloj] (-1.9,0) -- (-1.15,0);
+  \node[anchor=west] at (-1,0) {reloj / reinicio};}
+\newcommand{\legendbloque}{%
+  \node[bloque, minimum width=0.45cm, minimum height=0.28cm] at (-1.65,0) {};
+  \node[anchor=west] at (-1.25,0) {lógica};}
+\newcommand{\legendregistro}{%
+  \node[registro, minimum width=0.45cm, minimum height=0.28cm] at (-1.65,0) {};
+  \node[anchor=west] at (-1.25,0) {registros};}
+\newcommand{\legendmemoria}{%
+  \node[memoria, minimum width=0.45cm, minimum height=0.28cm] at (-1.65,0) {};
+  \node[anchor=west] at (-1.25,0) {memorias};}
+\newcommand{\legendcontrol}{%
+  \node[control, minimum width=0.45cm, minimum height=0.28cm] at (-1.65,0) {};
+  \node[anchor=west] at (-1.25,0) {lógica de control};}
+\newcommand{\legendunion}{%
+  \fill (-1.65,0) circle (1.5pt);
+  \node[anchor=west] at (-1.25,0) {unión};}
+\newcommand{\legendancho}{%
+  \node[anchor=west] at (-1.9,0) {cifras: ancho en bits};}
+
+% El argumento enumera las muestras presentes en el circuito. El normalizador
+% obtiene esta lista de los estilos y símbolos de cada fuente, sin incluir la
+% propia leyenda. Las filas se compactan y centran, con hasta tres entradas.
+\newcommand{\modulelegend}[1]{%
+  \node[marco, fit={(current bounding box)}, inner sep=8pt] (moduleframe) {};
+  \foreach \entry [count=\n] in {#1} {\xdef\legendcount{\n}}%
+  \begin{scope}[shift={([yshift=-0.55cm]moduleframe.south)},
+                every node/.style={font=\scriptsize, inner sep=1pt}]
+    \foreach \entry [count=\i from 0] in {#1} {%
+      \pgfmathtruncatemacro{\legendrow}{floor(\i/3)}%
+      \pgfmathtruncatemacro{\legendcolumns}{min(3,\legendcount-3*\legendrow)}%
+      \pgfmathsetmacro{\legendx}{(mod(\i,3)-(\legendcolumns-1)/2)*4.4}%
+      \begin{scope}[shift={(\legendx,{-0.55*\legendrow})}]
+        \csname legend\entry\endcsname
+      \end{scope}%
+    }%
+  \end{scope}%
 }

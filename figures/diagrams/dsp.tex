@@ -1,0 +1,172 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{dataBlue}{RGB}{46,89,168}
+\definecolor{dspPurple}{RGB}{82,67,210}
+\definecolor{ctrlGray}{RGB}{110,120,140}
+\definecolor{boxFill}{RGB}{244,246,250}
+\definecolor{noteFill}{RGB}{252,246,238}
+\definecolor{noteBorder}{RGB}{210,170,120}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    >=Latex,
+    block/.style={
+        draw=dataBlue,
+        fill=boxFill,
+        rounded corners=3pt,
+        minimum height=2.0cm,
+        minimum width=2.1cm,
+        align=center,
+        line width=1pt
+    },
+    blockwide/.style={
+        draw=dataBlue,
+        fill=boxFill,
+        rounded corners=3pt,
+        minimum height=2.0cm,
+        minimum width=2.6cm,
+        align=center,
+        line width=1pt
+    },
+    dspblock/.style={
+        draw=dspPurple,
+        fill=boxFill,
+        rounded corners=3pt,
+        minimum height=2.0cm,
+        minimum width=2.5cm,
+        align=center,
+        line width=1.6pt
+    },
+    ctrlblock/.style={
+        draw=ctrlGray,
+        fill=black!3,
+        rounded corners=3pt,
+        minimum height=2.2cm,
+        minimum width=3.2cm,
+        align=center,
+        line width=1pt
+    },
+    dataarrow/.style={
+        -{Latex[length=3mm]},
+        draw=dataBlue,
+        line width=1.3pt
+    },
+    dsparrow/.style={
+        -{Latex[length=3mm]},
+        draw=dspPurple,
+        line width=1.5pt
+    },
+    ctrlarrow/.style={
+        -{Latex[length=2.5mm]},
+        draw=ctrlGray,
+        dashed,
+        line width=1pt
+    },
+    legendtext/.style={font=\normalsize, text=black!70},
+    smallnote/.style={font=\small, text=black!65, align=center}
+]
+
+%------------------------------------------------
+% Titulo y subtitulo (centrados en x=11.4 y elevados para despejar canales)
+%------------------------------------------------
+\node[font=\bfseries\fontsize{23}{25}\selectfont, align=center] at (11.4,5.8)
+{Ruta candidata al camino crítico: multiplicación mediante DSP};
+
+\node[font=\fontsize{16}{18}\selectfont, text=black!60, align=center] at (11.4,4.9)
+{Recorrido combinacional de una instrucción \texttt{MUL} en la microarquitectura monociclo};
+
+%------------------------------------------------
+% Bloques principales
+%------------------------------------------------
+\node[block]     (pc)   at (0.8,0)  {\LARGE\bfseries PC\\[2pt]\Large\mdseries Dirección};
+\node[blockwide] (imem) at (4.0,0)  {\LARGE\bfseries Memoria\\de\\instrucciones\\[2pt]\Large\mdseries Lectura};
+\node[blockwide] (regs) at (7.4,0)  {\LARGE\bfseries Banco de\\registros\\[2pt]\Large\mdseries rs1 y rs2};
+\node[blockwide] (mux)  at (11.0,0) {\LARGE\bfseries MUX de\\entrada\\[2pt]\Large\mdseries Selección de\\operandos};
+\node[dspblock]  (dsp)  at (14.8,0) {\LARGE\bfseries Bloques\\DSP\\[2pt]\Large\mdseries Multiplicación};
+\node[blockwide] (wb)   at (18.4,0) {\LARGE\bfseries MUX\\WB\\[2pt]\Large\mdseries Selección\\del\\resultado};
+\node[blockwide] (rfw)  at (22.0,0) {\LARGE\bfseries Banco de\\registros\\[2pt]\Large\mdseries Escritura\\en rd};
+
+%------------------------------------------------
+% Unidad de control
+%------------------------------------------------
+\node[ctrlblock] (ctrl) at (13.0,2.6)
+{\LARGE\bfseries Unidad\\de control\\[4pt]
+\Large\mdseries Decodificación\\de \texttt{MUL}};
+
+%------------------------------------------------
+% Flechas principales
+%------------------------------------------------
+\draw[dataarrow] (pc.east) -- (imem.west);
+\draw[dataarrow] (imem.east) -- (regs.west);
+\draw[dataarrow] (regs.east) -- (mux.west);
+\draw[dsparrow]  (mux.east) -- (dsp.west);
+\draw[dsparrow]  (dsp.east) -- (wb.west);
+\draw[dataarrow] (wb.east) -- (rfw.west);
+
+%------------------------------------------------
+% Señales de control (rutas ortogonales sin diagonales ni cruces de texto)
+%------------------------------------------------
+\draw[ctrlarrow]
+    ($(imem.north)+(0,0.15)$) |- ($(ctrl.west)+(0,0.35)$);
+
+\draw[ctrlarrow]
+    ($(ctrl.west)+(0,-0.35)$) -| (mux.north);
+
+\draw[ctrlarrow]
+    (ctrl.east) -| (wb.north);
+
+%------------------------------------------------
+% Etiqueta de la ruta DSP
+%------------------------------------------------
+\node[
+    draw=dspPurple!45,
+    fill=dspPurple!8,
+    rounded corners=4pt,
+    inner sep=10pt,
+    text=dspPurple,
+    font=\fontsize{18}{20}\selectfont
+] at (14.8,-1.7) {Ruta de multiplicación};
+
+%------------------------------------------------
+% Recuadro explicativo
+%------------------------------------------------
+\node[
+    draw=noteBorder,
+    fill=noteFill,
+    rounded corners=5pt,
+    minimum width=20.6cm,
+    minimum height=1.15cm,
+    align=center,
+    font=\fontsize{17}{20}\selectfont
+] at (11.4,-3.2)
+{\textbf{Diferencia frente a \texttt{LW}:} el resultado de \texttt{MUL} no requiere acceder a la memoria de datos.};
+
+%------------------------------------------------
+% Ecuacion y nota
+%------------------------------------------------
+\node[font=\fontsize{24}{26}\selectfont] at (11.4,-4.75)
+{$T_{\mathrm{clk}} \geq t_{\mathrm{clk}\rightarrow Q} + t_{\mathrm{ruta,DSP}} + t_{\mathrm{setup}}$};
+
+\node[smallnote, font=\fontsize{17}{20}\selectfont, text width=16cm] at (11.4,-5.8)
+{Esquema conceptual: no representa retardos medidos. La ruta limitante se determina con el análisis estático de temporización.};
+
+%------------------------------------------------
+% Leyenda
+%------------------------------------------------
+\draw[dataarrow] (4.9,-7.0) -- (6.3,-7.0);
+\node[legendtext, anchor=west] at (6.6,-7.0) {Flujo de datos};
+
+\draw[dsparrow] (10.7,-7.0) -- (12.1,-7.0);
+\node[legendtext, anchor=west] at (12.4,-7.0) {Ruta DSP};
+
+\draw[ctrlarrow] (15.8,-7.0) -- (17.2,-7.0);
+\node[legendtext, anchor=west] at (17.5,-7.0) {Señales de control};
+
+\end{tikzpicture}
+\end{document}

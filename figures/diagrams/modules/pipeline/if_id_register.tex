@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.2,5.75) {Registro interetapa IF/ID};
-\node[nombre] at (5.2,0.20) {rtl/pipeline/if\_id\_register.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk)   at (-0.2,5.10) {clk};
@@ -44,6 +43,6 @@
 \node[nota, anchor=west] at (2.1,5.30) {reloj y reinicio};
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,registro,ancho}
 \end{tikzpicture}
 \end{document}

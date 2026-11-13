@@ -144,6 +144,10 @@ def main():
         baseline = {k: v for k, v in common_inputs.items() if not k.endswith("screen.mif")}
         candidate = {k: v for k, v in row["meta"]["inputs"].items() if not k.endswith("screen.mif")}
         assert candidate == baseline, "Replica sources or images differ"
+    for arch in ARCHES:
+        frozen = source / f"results/{arch}/replica_5/inputs.tar.gz"
+        shutil.copy2(frozen, snapshot / f"inputs_{arch}.tar.gz")
+        inputs[f"results/{arch}/replica_5/inputs.tar.gz"] = sha(frozen)
 
     benchmarks = {}
     for arch in ARCHES:
@@ -202,6 +206,36 @@ def main():
         verification[group] = len(cases)
     assert verification == {"common": 111, "single_cycle": 51, "pipeline": 88}
 
+    suites = read_csv(snapshot / "summary/results_verification.csv")
+    suite_counts = {(r["arch"], r["suite"]): int(r["total"]) for r in suites}
+    groups = [
+        ("Conjunto base entero", ("test_rv32i",), ("test_pipeline_rv32i",)),
+        ("Extensión M", ("test_rv32m",), ("test_pipeline_rv32m",)),
+        ("Modo máquina", ("test_rv32mi",), ("test_pipeline_rv32mi",)),
+        ("Unidad aritmético-lógica", ("test_alu_rv32i",), ()),
+        ("Unidad de saltos", ("test_branch",), ()),
+        ("Comparación dirigida con el modelo", ("test_model_vs_dut",), ()),
+        ("Contadores monociclo y casos de división", ("test_cpi_one",), ()),
+        ("Riesgos y derivación", (), ("test_pipeline_hazards",)),
+        ("Control de flujo segmentado", (), ("test_pipeline_control",)),
+        ("Contadores segmentados", (), ("test_pipeline_cpi",)),
+        ("Integración, depuración y salto final", (), ("test_pipeline_smoke", "test_pipeline_debug", "test_pipeline_tail_jump")),
+        ("Modo de paso", ("test_step_mode",), ("test_pipeline_step_mode",)),
+        ("Carga de programas", ("test_program_loader",), ("test_program_loader",)),
+        ("Ejecución después de la carga", (), ("test_loader_executes",)),
+    ]
+    summary_rows, totals = [], [0, 0]
+    for label, mono, pipe in groups:
+        counts = [sum(suite_counts[a, name] for name in names) for a, names in zip(ARCHES, (mono, pipe))]
+        totals = [a + b for a, b in zip(totals, counts)]
+        summary_rows.append([label] + [str(count) if count else "--" for count in counts])
+    assert totals == [162, 88]
+    summary_rows.append(["Total", "162", "88"])
+    table("tab_verification_summary.tex", "Casos registrados por grupo y arquitectura, sin fallos inesperados. "
+          "Los 15 casos de modo máquina incluyen siete fallos esperados en monociclo y ocho en segmentada. "
+          "El guion indica que el grupo no se ejecuta como suite independiente en ese diseño.",
+          "tab:resumen_verificacion", "lrr", ["Grupo", *NAMES], summary_rows)
+
     stats = {arch: {key: dict(mean=st.mean(r[key] for r in replicas[arch]),
                              std=st.stdev(r[key] for r in replicas[arch]))
                     for key in ("fmax", *pattern)} for arch in ARCHES}
@@ -255,6 +289,25 @@ def main():
           "\\SI{12.5}{\\nano\\second} en monociclo y \\SI{10}{\\nano\\second} en segmentada.",
           "tab:camino_critico", "crrrr", ["Semilla", "Estab. monociclo", "Ret. monociclo",
                                            "Estab. segmentada", "Ret. segmentada"], rows)
+    cold = {}
+    for arch in ARCHES:
+        report = (source / f"results/{arch}/replica_5/timing.rpt").read_text()
+        panel = report.split("; Slow 1100mV 0C Model Fmax Summary", 1)[1]
+        for line in panel.splitlines():
+            cells = [cell.strip() for cell in line.split(";")]
+            if len(cells) >= 6 and ((arch == "pipeline" and cells[3] == "clk") or
+                                   (arch == "single_cycle" and "u_cpu_pll" in cells[3])):
+                cold[arch] = float(cells[1].split()[0])
+                break
+    table("tab_summary.tex", "Temporización de la réplica cinco de la campaña final. "
+          "Se conserva esta tabla de referencia separada de las estadísticas de cinco semillas. "
+          "Las holguras corresponden al modelo lento a \\SI{85}{\\celsius} con las restricciones de caracterización.",
+          "tab:temporal_resumen", "lrr", ["Métrica", *NAMES], [
+          ["Fmax a 85 grados Celsius (MHz)"] + [num(replicas[a][-1]["fmax"], 2) for a in ARCHES],
+          ["Fmax a 0 grados Celsius (MHz)"] + [num(cold[a], 2) for a in ARCHES],
+          ["Período de restricción del procesador (ns)", num(12.5, 2), num(10, 2)],
+          ["Holgura de establecimiento (ns)"] + [num(next(r for r in timing if r["architecture"] == a and r["seed"] == 5)["setup"], 3) for a in ARCHES],
+          ["Holgura de retención (ns)"] + [num(next(r for r in timing if r["architecture"] == a and r["seed"] == 5)["hold"], 3) for a in ARCHES]])
     rows = []
     for program, label in zip(PROGRAMS, LABELS):
         for arch, name in zip(ARCHES, NAMES):
@@ -265,6 +318,10 @@ def main():
           "Los mismos programas retiran igual número de instrucciones en ambas microarquitecturas. "
           "Las variantes de CoreMark utilizan una y diez iteraciones.", "tab:benchmarks", "llrrrr",
           ["Programa", "Diseño", "Ciclos", "Instrucciones", "CPI", "IPC"], rows)
+    table("tab_counter_validation.tex", "Validación de los contadores con los cuatro programas sintéticos "
+          "de la campaña final. El conteo de instrucciones coincide entre arquitecturas y con el modelo de referencia.",
+          "tab:cpi_sinteticos", "llrrr", ["Programa", "Diseño", "Ciclos", "Instrucciones", "CPI"],
+          [row[:5] for row in rows[:8]])
     decomposition = [(1149, 142, 0, 0, 4), (1126, 110, 888, 0, 4),
                      (4005, 1999, 0, 0, 4), (156, 29, 0, 1020, 4)]
     for program, values in zip(PROGRAMS, decomposition):

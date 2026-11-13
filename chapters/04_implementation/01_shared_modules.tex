@@ -12,7 +12,7 @@ El módulo \texttt{alu\_rv32im} reúne las operaciones aritméticas y lógicas u
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/processor/alu.pdf}
+  \blockdiagram{figures/diagrams/modules/processor/alu.pdf}
   \caption{Diagrama de bloques de la unidad aritmético-lógica. Las operaciones del conjunto base y las cuatro variantes de multiplicación se resuelven de forma combinacional, mientras que las operaciones de división y resto se ejecutan en el divisor secuencial. Las señales \texttt{div\_busy} y \texttt{div\_done} informan al resto del procesador del estado de esa operación.}
   \label{fig:bloque_alu}
 \end{figure}
@@ -28,14 +28,25 @@ La instrucción MULHSU requiere un tratamiento particular porque multiplica un o
 Las instrucciones DIV, DIVU, REM y REMU se implementan mediante una máquina de estados finitos de tres estados que ejecuta un algoritmo de división radix-2 restaurador~\cite{Harris2021Digital}. La~\cref{fig:alu_fsm} presenta el diagrama de estados de esta unidad.
 
 \begin{description}
-  \item[DIV\_IDLE] Es el estado de reposo. Cuando la ALU recibe un código de operación correspondiente a una división (\texttt{alu\_op} entre \texttt{5'b01110} y \texttt{5'b10001}), primero se evalúan los casos especiales. Si el divisor es cero, la máquina pasa directamente a DIV\_DONE y genera \texttt{0xFFFFFFFF} para DIV y DIVU, o el valor de \texttt{a} para REM y REMU. Si se produce un desbordamiento con signo, correspondiente a la operación $-2^{31} / -1$, el resultado es \texttt{0x80000000} para DIV y \texttt{0} para REM. En ambos casos especiales, la operación se completa en~\num{2}~ciclos.
+  \item[DIV\_IDLE] Es el estado de reposo. Al recibir una división se comprueban los casos especiales.
+  Con divisor cero se obtiene \texttt{0xFFFFFFFF} en DIV y DIVU, o el dividendo en REM y REMU.
+  En el desbordamiento con signo $-2^{31}/-1$, el resultado es \texttt{0x80000000} en DIV
+  y cero en REM. Estos casos pasan directamente al estado final y evitan las 32 iteraciones
+  del cálculo ordinario, manteniendo la coordinación necesaria para escribir el resultado.
 
   \item[DIV\_RUNNING] Ejecuta las~\num{32}~iteraciones del algoritmo radix-2 restaurador. La máquina permanece en este estado durante~\num{32}~ciclos de reloj.
 
   \item[DIV\_DONE] Es un estado de un ciclo en el que se activa la señal \texttt{div\_done}. Al finalizar, la máquina retorna a DIV\_IDLE.
 \end{description}
 
-Durante la operación, la señal \texttt{div\_busy} permanece activa en los estados DIV\_RUNNING y DIV\_DONE. Esta señal impide que avance el contador de programa y que se actualicen los registros interetapa, por lo que el procesador permanece detenido hasta que el resultado está disponible. Cuando se activa \texttt{div\_done}, se habilita la escritura del resultado en el banco de registros. De acuerdo con esta secuencia de control, una división ordinaria requiere~\num{34}~ciclos, mientras que los casos especiales de división por cero y desbordamiento con signo requieren~\num{2}~ciclos. El fragmento de RTL que genera estas señales de control, y la razón por la cual \texttt{div\_busy} no depende únicamente del estado de la máquina, se reproduce en el~\cref{app:rtl}.
+Durante una división se retiene la instrucción y se conservan los estados que no deben avanzar.
+La ocupación incluye la recepción de la operación, las 32 iteraciones aritméticas y el estado final.
+La retención comienza desde el ciclo en que se reconoce la operación, antes de que la máquina abandone
+su estado de reposo. En el programa sintético, las 30 divisiones producen \num{1020} ciclos adicionales
+en ambas microarquitecturas, equivalentes a 34 ciclos de ocupación adicional por operación respecto
+al ciclo base de una instrucción. Ese valor se distingue de la latencia de retiro y de las 32
+iteraciones del cálculo. Los casos especiales evitan el recorrido iterativo y pasan directamente
+al estado final. El fragmento de control se reproduce en el~\cref{app:rtl}.
 
 \begin{figure}[H]
   \centering
@@ -57,7 +68,7 @@ Los demás registros se implementan mediante un arreglo de flip-flops que se ini
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/processor/register_file.pdf}
+  \blockdiagram{figures/diagrams/modules/processor/register_file.pdf}
   \caption{Diagrama de bloques del banco de registros. Los dos puertos de lectura son combinacionales y el puerto de escritura es síncrono; la puerta de escritura impide modificar el registro \texttt{x0}.}
   \label{fig:bloque_registros}
 \end{figure}
@@ -75,7 +86,7 @@ La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos: I,
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/processor/imm_gen.pdf}
+  \blockdiagram{figures/diagrams/modules/processor/imm_gen.pdf}
   \caption{Diagrama de bloques del generador de inmediatos. El módulo separa los campos de la instrucción, elige el formato indicado por \texttt{imm\_src} y extiende el signo hasta completar los \SI{32}{\bit}.}
   \label{fig:bloque_inmediatos}
 \end{figure}
@@ -122,7 +133,7 @@ La entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto mediante 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/processor/branch_unit.pdf}
+  \blockdiagram{figures/diagrams/modules/processor/branch_unit.pdf}
   \caption{Diagrama de bloques de la unidad de saltos. El campo \texttt{br\_op[4:3]} identifica el tipo de salto y el campo \texttt{br\_op[2:0]} la condición que debe evaluar el comparador.}
   \label{fig:bloque_saltos}
 \end{figure}
@@ -190,27 +201,27 @@ a través de un registro de salida asociado a la memoria. Esta organización per
 descripción requerido para inferir una memoria ROM síncrona y aprovechar los bloques M10K del dispositivo. Para
 orientar la síntesis hacia este tipo de recurso, el módulo incorpora el atributo de implementación \texttt{ramstyle = "M10K"} y registra el resultado de la lectura antes de entregarlo al resto del procesador.
 
-La instrucción obtenida se incorpora a la etapa de búsqueda (IF) y posteriormente se transfiere al registro
-interetapa IF/ID, que conserva la información necesaria para continuar su procesamiento en la etapa de
-decodificación. El control de este registro permite coordinar la transferencia de la instrucción con las
-detenciones y los cambios en el flujo de ejecución.
+La salida registrada de esta memoria constituye la frontera entre búsqueda y decodificación. Un registro
+paralelo conserva la dirección asociada a la instrucción. No se añade otro registro IF/ID entre la memoria
+y la etapa de decodificación. La habilitación de la lectura permite retener esa frontera durante las
+dependencias, y la dirección de búsqueda incorpora el destino cuando se redirige el flujo.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/single_cycle/instruction_memory.pdf}
+  \blockdiagram{figures/diagrams/modules/single_cycle/instruction_memory.pdf}
   \caption{Diagrama de bloques de la memoria de instrucciones monociclo. La lectura es registrada y utiliza la dirección siguiente del contador de programa. Las direcciones fuera del espacio del programa devuelven una instrucción nula.}
   \label{fig:bloque_mem_instr_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/pipeline/instruction_memory.pdf}
+  \blockdiagram{figures/diagrams/modules/pipeline/instruction_memory.pdf}
   \caption{Diagrama de bloques de la memoria de instrucciones segmentada. La lectura síncrona permite inferir la memoria en bloques M10K y entrega la instrucción mediante un registro de salida integrado en la etapa de búsqueda (IF).}
   \label{fig:bloque_mem_instr_pipe}
 \end{figure}
 
-Durante la síntesis, la profundidad de la memoria de instrucciones se establece en \num{4096} palabras (\SI{16}{\kilo\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{16384} palabras
-(\SI{64}{\kilo\byte}), con el propósito de disponer de espacio suficiente para ejecutar programas de mayor
+Durante la síntesis, la profundidad de la memoria de instrucciones se establece en \num{4096} palabras (\SI{16}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{16384} palabras
+(\SI{64}{\kibi\byte}), con el propósito de disponer de espacio suficiente para ejecutar programas de mayor
 tamaño, como CoreMark (ADR-047).
 
 \paragraph{Memoria de datos.}
@@ -255,19 +266,19 @@ línea de procesamiento y en la transferencia del resultado hacia la etapa de es
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/single_cycle/data_memory.pdf}
+  \blockdiagram{figures/diagrams/modules/single_cycle/data_memory.pdf}
   \caption{Diagrama de bloques de la memoria de datos monociclo. La escritura utiliza habilitación individual por byte, mientras que la lectura captura la dirección en el flanco de bajada para disponer del dato durante la segunda mitad del ciclo. Los cuatro arreglos de almacenamiento se implementan en bloques M10K.}
   \label{fig:bloque_mem_datos_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/pipeline/data_memory.pdf}
+  \blockdiagram{figures/diagrams/modules/pipeline/data_memory.pdf}
   \caption{Diagrama de bloques de la memoria de datos segmentada. Los cuatro arreglos de un byte de ancho permiten gestionar los accesos de distinta longitud. La lectura síncrona conserva la información de control y la posición de los bytes asociadas a cada solicitud.}
   \label{fig:bloque_mem_datos_pipe}
 \end{figure}
 
-Durante la síntesis, la profundidad de la memoria de datos se establece en \num{1024} palabras (\SI{4}{\kilo\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{8192} palabras (\SI{32}{\kilo\byte}) (ADR-047).
+Durante la síntesis, la profundidad de la memoria de datos se establece en \num{1024} palabras (\SI{4}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{8192} palabras (\SI{32}{\kibi\byte}) (ADR-047).
 
 En ambas implementaciones, el comportamiento de los accesos a direcciones desalineadas no está definido por el
 diseño. Por otra parte, las memorias se inicializan mediante archivos \texttt{.mem} independientes

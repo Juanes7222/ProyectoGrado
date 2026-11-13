@@ -48,25 +48,31 @@ El registro debe leerse como una traza histórica. Una decisión no se elimina c
 031 & Corrección de la máquina de estados del divisor. & Aceptada \\
 033 & Capa de pruebas \texttt{rv32mi} y ampliación del archivo CSR. & Aceptada \\
 036 & Modelo de referencia en Python para comparación diferencial. & Aceptada \\
-037 & Instrucción canónica de burbuja: \texttt{32'h00000013}. & Aceptada \\
+037 & Codificación canónica de burbuja, complementada por la validez explícita de ADR-053. & Actualizada \\
 038 & Resolución de saltos en la etapa EX con predicción de no tomado. & Aceptada \\
 039 & Correcciones críticas: separación de las señales de detención y de vaciado. & Aceptada \\
 040 & Detección de riesgos de derivación MEM-RAW y WB-RAW. & Sustituida \\
 041 & Límite documentado ante un productor situado a tres o más ciclos. & Sustituida \\
-046 & Inferencia de bloques M10K en las memorias. & No transcrita \\
-047 & Profundidad de memoria en síntesis y simulación; script de conversión ELF. & No transcrita \\
-048 & Lectura de la memoria de datos en la segunda mitad del ciclo. & No transcrita \\
+042 & Lectura física mediante consola, sin añadir un analizador lógico embebido. & Aceptada \\
+046 & Inferencia de bloques M10K en las memorias. & Aceptada \\
+047 & Profundidad de memoria en síntesis y simulación; conversión de imágenes. & Aceptada \\
+048 & Lectura de la memoria de datos en la segunda mitad del ciclo. & Aceptada \\
+049 & Reloj monociclo de 40 MHz generado mediante PLL. & Aceptada \\
+050 & Sumador dedicado para direcciones de memoria y destinos de salto. & Aceptada \\
+051 & Propagación del parámetro de finalización al proyecto de Quartus. & Aceptada \\
+052 & Espera de la búsqueda inicial mientras se mantiene la pausa de arranque. & Aceptada \\
+053 & Prioridad de redirección, validez de retiro y comprobaciones CRC. & Aceptada \\
 \end{longtable}
 \endgroup
 
-\noindent{\small\textit{Nota.} Las fichas 037 y 038 conservan en su encabezado una numeración interna inconsistente en el registro original, donde aparecen rotuladas como ADR~033 y ADR~032; en la tabla se identifican por el número de su archivo. Las fichas 046 a 048 se añadieron al repositorio con posterioridad a la versión del registro que se transcribe aquí y no forman parte de ella.}
+\noindent{\small\textit{Nota.} Las fichas 037 y 038 conservan encabezados históricos con numeración distinta. Se identifican por el número de su archivo. El resumen incorpora las decisiones posteriores utilizadas por la implementación final y distingue las fichas sustituidas de su comportamiento actual.}
 
 \section{Decisiones de verificación}
 \label{app:adrs_verificacion}
 
 La verificación se apoyó en dos mecanismos que conviene separar. El primero es la suite oficial \texttt{riscv-tests}, que comprueba la conformidad con la ISA instrucción por instrucción. El ADR-028 fijó cómo se determina el resultado de cada prueba: el banco de pruebas lee la dirección del símbolo \texttt{tohost} del archivo ELF al inicio, vigila el puerto de escritura de la memoria de datos en cada ciclo y captura el valor escrito cuando la dirección coincide. Se descartó depender de la ejecución de \texttt{ECALL} para señalar el final del programa, porque el manejo de excepciones es una parte del procesador que se estaba verificando al mismo tiempo y no podía usarse como referencia del propio veredicto.
 
-El segundo mecanismo es el modelo de referencia del ADR-036, una implementación de la ISA RV32IM en Python que avanza una instrucción por llamada y no depende del reloj ni del reinicio. Su valor está en que permite comparar el estado arquitectónico completo, incluido el banco de registros y la memoria de datos, contra el RTL después de cada instrucción. Esa comparación diferencial resultó indispensable para depurar los riesgos del pipeline, donde un resultado incorrecto puede aparecer varios ciclos después de la instrucción que lo originó y no siempre se manifiesta en el valor final de una prueba de conformidad.
+El segundo mecanismo es el modelo de referencia de ADR-036, que avanza una instrucción por llamada sin reproducir ciclos. La campaña compara el estado final de registros, memoria y conteo de retiro. Un modo adicional de diagnóstico compara la secuencia de instrucciones y las escrituras de registros para localizar la primera divergencia, como ocurrió durante la depuración del salto descrito en ADR-053. Ese modo no se confunde con una comparación completa de memoria después de cada instrucción.
 
 El manejo de excepciones se incorporó por partes. El ADR-030 implementó un archivo CSR mínimo con \texttt{mstatus}, \texttt{mtvec}, \texttt{mepc} y \texttt{mcause}, suficiente para ejecutar las pruebas de la carpeta \texttt{env/p/} de \texttt{riscv-tests}. Al añadir la capa de pruebas \texttt{rv32mi}, el ADR-033 amplió ese archivo con ocho registros adicionales y compiló quince de las dieciséis pruebas del subconjunto; la prueba de \texttt{pmpaddr} se omitió porque el diseño no implementa unidades de protección de memoria. Esta omisión es deliberada y se documenta aquí para que la ausencia no se interprete como un fallo de verificación.
 
@@ -75,13 +81,31 @@ Por último, el ADR-031 registró la corrección de la máquina de estados del d
 \section{Decisiones de la microarquitectura segmentada}
 \label{app:adrs_pipeline}
 
-El ADR-038 fijó que los saltos condicionales e incondicionales se resuelven al final de la etapa de ejecución, con una política de predicción estática de no tomado: mientras la bifurcación se resuelve, la búsqueda continúa con la dirección secuencial, y si el salto resulta tomado se descartan las dos instrucciones que ya ingresaron al pipeline. La alternativa de resolverlos en la etapa de decodificación se descartó porque exigía incorporar un comparador y un sumador adicionales en esa etapa, lo que habría alargado su camino crítico justo en la parte del diseño que la segmentación busca acortar. El precio de la decisión adoptada es una penalización fija de dos ciclos por salto tomado, que junto con las detenciones por carga es uno de los principales contribuyentes al CPI efectivo del pipeline.
+El ADR-038 documentó la resolución de saltos en ejecución con búsqueda
+secuencial mientras se conoce el resultado. La descripción inicial se
+refería a una organización con una penalización de dos ciclos. En el
+diseño final, la salida registrada de la memoria realiza la función de la
+frontera IF/ID y permite capturar el destino sin otro registro independiente.
+El balance de los sintéticos corresponde a un ciclo adicional por salto
+tomado. Se diferencia así la decisión histórica de su implementación final.
 
-El ADR-037 definió una instrucción canónica de burbuja, \texttt{32'h00000013}, que corresponde a una suma con destino e inmediato nulos. La uniformidad importa porque los vaciados y las detenciones se aplican desde varias unidades: si cada una insertara un valor distinto, el estado que muestra la consola cambiaría según el camino que hubiera introducido la burbuja y la lógica de riesgos tendría que reconocer varias codificaciones equivalentes.
+El ADR-037 fijó la codificación canónica de una burbuja como una suma con
+destino e inmediato nulos. El ADR-053 añadió validez explícita para
+distinguir una posición invalidada de una instrucción nula legítima. Los
+vaciados eliminan la validez, las detenciones la conservan y el retiro
+cuenta las instrucciones reales, incluidos saltos y almacenamientos.
 
-Las correcciones posteriores se registraron en los ADR-039, ADR-040 y ADR-041. El ADR-039 separó las señales de detención y de vaciado, que hasta entonces compartían control, y corrigió la propagación de registros y el vaciado ante excepciones. El ADR-040 estableció la detección de dependencias MEM-RAW y WB-RAW, y el ADR-041 documentó, en lugar de resolver, el caso en que el productor de un dato se encuentra a tres o más ciclos de distancia. Ese límite se eliminó después con la incorporación de la derivación desde WB hacia ID, de modo que ambos registros figuran como sustituidos: el capítulo de verificación describe la corrección y el comportamiento final.
+Los ADR-039 a ADR-041 recogen revisiones de detenciones, vaciados y
+dependencias. La implementación final incorpora derivación desde WB hacia
+ID y limita las detenciones de lectura de memoria a cargas. El ADR-053
+establece además que una redirección descarte la dependencia de una
+instrucción más joven que ya no debe ejecutarse. El código y la campaña
+seleccionada, y no una ficha histórica aislada, fijan el comportamiento
+descrito en el cuerpo del documento.
 
 \section{Decisiones de medición}
 \label{app:adrs_medicion}
 
-El ADR-024 aisló la instrumentación en un módulo de contadores dedicado, instanciado de forma idéntica en las dos microarquitecturas y sin salidas que alimenten el camino de datos. La condición de observador pasivo no es un detalle de estilo: si los contadores participaran en la lógica de control, alterarían el camino crítico del diseño que se pretende medir y la comparación de frecuencia máxima dejaría de ser válida. Por la misma razón, los contadores se congelan en el instante de interés y se leen desde la consola de visualización, en lugar de extraerse con un analizador lógico embebido, que habría añadido lógica de captura al mismo circuito bajo medición.
+El ADR-024 aisló el conteo en un módulo común que no selecciona los datos ni el flujo de instrucciones. La habilitación y el criterio de retiro se adaptan a cada microarquitectura. Su presencia añade lógica al circuito y no se considera neutra para la temporización. ADR-042 estableció la lectura desde la consola para evitar añadir un analizador lógico embebido a las implementaciones comparadas. ADR-053 fijó una frontera que incluye la escritura de finalización y congela los valores activos y las copias al mismo tiempo.
+
+La campaña final conserva fuentes, ejecutable e informes por réplica. Su evidencia se identifica en \texttt{evidence/results\_2026-11-12/}. El repositorio de referencia es \texttt{riscv-rv32im-fpga}; una copia local anterior del código no sustituye las entradas congeladas de esa campaña. La integridad de los archivos se comprueba mediante huellas y la coherencia de las lecturas mediante sus contadores y resultados funcionales.

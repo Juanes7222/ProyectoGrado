@@ -1,0 +1,4 @@
+# Keep the small source evidence used by the chapter.
+!*.xml
+!*.summary
+!*.log

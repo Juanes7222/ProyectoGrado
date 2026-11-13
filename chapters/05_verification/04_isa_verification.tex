@@ -48,9 +48,10 @@ operaciones aritméticas y lógicas, los
 desplazamientos, las comparaciones, las
 instrucciones de carga y almacenamiento,
 y los mecanismos de control de flujo.
-También se incluyen instrucciones para
-la construcción de valores inmediatos y
-la sincronización de operaciones de memoria.
+También se incluyen instrucciones para la construcción de valores
+inmediatos. El alcance se limita a los programas efectivamente ejecutados,
+sin atribuir a este grupo pruebas de sincronización de memoria que no
+forman parte de sus 37 casos.
 
 Las pruebas de operaciones aritméticas y
 lógicas comprobaron que las instrucciones
@@ -136,16 +137,13 @@ microarquitectura inicia la operación,
 espera su finalización e incorpora
 el resultado al estado arquitectónico.
 
-En las pruebas documentadas se reportaron
-\num{33} ciclos para el procesador
-monociclo y~\num{34} para el segmentado.
-Esta diferencia debe interpretarse
-considerando el intervalo medido en
-cada diseño y no como una modificación
-del algoritmo de división. En ambos
-casos, los resultados aritméticos
-obtenidos permitieron superar
-las~\num{8} pruebas de la extensión M.
+Los resultados aritméticos permitieron superar las ocho pruebas de la
+extensión M en ambos diseños. Estas pruebas establecen corrección para
+los operandos evaluados, pero no definen por sí solas una latencia
+universal de división. El balance del programa sintético de medición
+registra 34 ciclos adicionales por división ordinaria en ambas
+microarquitecturas. Esa cantidad se distingue de las 32 iteraciones
+internas y del intervalo completo hasta retirar la instrucción.
 
 
 
@@ -184,18 +182,16 @@ del registro de control y estado cuando utilizan
 \texttt{x0} como registro fuente, según lo establecido
 por la arquitectura.
 
-El tratamiento de excepciones se evaluó mediante
-instrucciones que provocan una transferencia de control
-hacia el manejador correspondiente. En particular,
-una llamada al entorno desde el modo usuario debe
-registrar el valor~\num{8} en \texttt{mcause} e
-identificar mediante \texttt{mepc} la dirección de
-la instrucción que originó la excepción, conforme
-a la especificación privilegiada de
-RISC-V~\cite{RISCVPriv2019Manual}. También se
-comprobó el retorno mediante \texttt{MRET}, que
-permite recuperar la ejecución a partir del estado
-establecido por el manejador de excepciones.
+El tratamiento de excepciones se evaluó mediante transferencias hacia el
+manejador y retorno con \texttt{MRET}. La dirección conservada en
+\texttt{mepc} identifica la instrucción que originó la excepción. Para
+\texttt{ECALL}, el archivo de control selecciona las causas ocho, nueve
+u once a partir del campo de privilegio conservado en el estado de la
+implementación. Estos valores corresponden a llamadas desde usuario,
+supervisor y máquina en la especificación
+privilegiada~\parencite{RISCVPriv2019Manual}. La selección simplificada
+de la causa no demuestra por sí sola una implementación completa de esos
+niveles de privilegio.
 
 Entre las limitaciones identificadas se encuentra
 el tratamiento de determinados accesos desalineados
@@ -228,8 +224,8 @@ instrucciones no reconocidas se ejecutan sin modificar
 el estado arquitectónico, en lugar de generar una
 excepción por instrucción ilegal. Asimismo, la
 instrucción \texttt{EBREAK} utiliza el mecanismo
-asociado a \texttt{ECALL}, registrando el valor
-\num{8} en \texttt{mcause}, cuando la causa
+asociado a \texttt{ECALL}, con una causa dependiente del estado de control,
+en lugar de distinguir el punto de interrupción. La causa
 correspondiente a una excepción por punto de
 interrupción debe identificarse mediante el
 valor~\num{3}. Estas diferencias impiden considerar

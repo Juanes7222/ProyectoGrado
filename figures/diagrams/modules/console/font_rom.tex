@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.0,5.20) {Memoria de la fuente de caracteres};
-\node[nombre] at (5.0,-0.20) {rtl/shared/vga\_font\_rom.sv};
 
 % ============ entradas y salidas ============
 \node[pin] (i_clk) at (-0.2,4.60) {clk};
@@ -22,7 +21,7 @@
 
 % ============ reloj (caída vertical limpia) ============
 \draw[reloj] (i_clk.east) -- (4.8,4.60) -- (rom.north);
-\fill (8.3,4.60) circle (1pt);
+\fill (4.8,4.60) circle (1pt);
 \draw[reloj] (4.8,4.60) -- (8.3,4.60) -- (reg.north);
 \node[nota, anchor=west] at (1.8,4.75) {reloj};
 
@@ -32,6 +31,6 @@
 \draw[bus] (reg.east) -- (o_dat.west);
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\modulelegend{bus,reloj,registro,memoria,union,ancho}
 \end{tikzpicture}
 \end{document}

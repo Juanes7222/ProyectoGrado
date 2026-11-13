@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.1,7.05) {Banco de registros};
-\node[nombre] at (5.1,0.40) {rtl/shared/register\_file.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk) at (-0.2,6.55) {clk};
@@ -23,14 +22,14 @@
 % ============ bloques internos ============
 % El arreglo de 32 registros ocupa el centro del módulo; la puerta de
 % escritura se sitúa justo debajo, alineada con él.
-\node[memoria, minimum height=3.2cm] (regs) at (4.2,4.35)
+\node[registro, minimum height=3.2cm, minimum width=2.0cm] (regs) at (4.2,4.35)
   {\textbf{32 registros}\\de 32 bits\\\tiny x1 a x31};
 \node[control, minimum height=1.2cm] (puerta) at (4.2,1.55)
   {Puerta\\de escritura};
 
 % ============ reloj y reinicio ============
-\draw[reloj] (0,6.55) -- (3.5,6.55) -- (3.5,5.95);
-\draw[reloj] (0,6.15) -- (4.9,6.15) -- (4.9,5.95);
+\draw[reloj] (i_clk.east) -- (3.7,6.55) -- (regs.north -| 3.7,0);
+\draw[reloj] (i_rst.east) -- (4.7,6.15) -- (regs.north -| 4.7,0);
 \node[nota, anchor=west] at (6.2,6.35) {reloj y reinicio};
 
 % ============ puertos de lectura ============
@@ -53,6 +52,6 @@
 
 % ============ registro cero ============
 \node[nota, anchor=north west] at (5.25,2.65) {x0 siempre vale 0};
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,registro,control,ancho}
 \end{tikzpicture}
 \end{document}

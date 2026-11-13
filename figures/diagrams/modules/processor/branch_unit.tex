@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ frame ============
 \node[titulo] at (6.00,6.40) {Unidad de saltos};
-\node[nombre] at (6.00,-0.10) {rtl/shared/branch\_unit.sv};
 
 % ============ inputs ============
 \node[pin] (i_rs1) at (-0.2,5.10) {rs1\_data[31:0]};
@@ -18,12 +17,14 @@
 % ============ internal blocks ============
 \node[control, minimum height=2.2cm, minimum width=2.4cm, align=center] (tipo) at (2.20,2.15)
   {Tipo de salto\\\tiny br\_op[4:3]};
-\node[bloque, minimum height=1.8cm, text width=3.6cm, align=center] (cmp) at (6.60,4.60)
+\node[bloque, minimum height=1.8cm, text width=3.0cm, align=center] (cmp) at (6.30,4.60)
   {\textbf{Comparador}\\igual, distinto, menor,\\mayor o igual (con y sin signo)};
 \node[control, minimum height=1.0cm, minimum width=2.2cm] (uno) at (6.60,2.90)
   {siempre 1};
 \node[control, minimum height=1.0cm, minimum width=2.2cm] (jalr) at (6.60,1.40)
   {es JALR};
+\node[control, minimum height=1.8cm, text width=1.6cm] (sel) at (9.40,4.60)
+  {Selección\\del salto};
 
 % ============ data path ============
 \draw[bus] (i_rs1.east) -- node[ancho, pos=0.5, above] {32} (cmp.west |- i_rs1.east);
@@ -33,14 +34,16 @@
 \draw[senal] (i_op.east) -- (tipo.west);
 
 % Control outputs routing cleanly through channel x=4.0
-\draw[senal] (tipo.east |- 0,2.90) -- (4.00,2.90) -- (4.00,3.70) -- (cmp.west |- 0,3.70);
-\draw[senal] (tipo.east |- 0,2.15) -- (4.00,2.15) -- (4.00,2.90) -- (uno.west);
+\draw[senal] (tipo.east |- 0,3.00) -- (3.80,3.00) -- (3.80,3.90) -- (cmp.west |- 0,3.90);
+\draw[senal] (tipo.east |- 0,2.15) -- (4.40,2.15) -- (4.40,2.90) -- (uno.west);
 \draw[senal] (tipo.east |- 0,1.40) -- (jalr.west);
 
 % ============ output combination ============
-\draw[senal] (cmp.east) -- (o_br.west);
-\draw[senal] (uno.east) -- (9.40,2.90) -- (9.40,4.60);
-\fill (9.40,4.60) circle (1.5pt);
+\draw[senal] (cmp.east) -- (sel.west);
+\draw[senal] (uno.east) -- (8.10,2.90) -- (8.10,4.00) -- (sel.west |- 0,4.00);
+\draw[senal] (tipo.east |- 0,3.15) -- (4.10,3.15) -- (4.10,5.95)
+  -- (9.40,5.95) -- (sel.north);
+\draw[senal] (sel.east) -- (o_br.west);
 
 \draw[senal] (jalr.east) -- (o_mask.west);
 
@@ -49,6 +52,6 @@
   {branch = 1 si el salto se toma\\mask\_pc\_lsb = 1 solo en JALR};
 
 % ============ bounding box ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,bloque,control,ancho}
 \end{tikzpicture}
 \end{document}

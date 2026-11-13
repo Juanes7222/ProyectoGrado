@@ -1,28 +1,26 @@
 \documentclass[tikz,border=6pt]{standalone}
-\usepackage{pgfplots}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{pgfplots,siunitx}
 \pgfplotsset{compat=1.18}
+\pgfplotsset{/pgf/number format/use comma,/pgf/number format/1000 sep={.}}
 \begin{document}
 \begin{tikzpicture}
 \begin{axis}[
-  width=11cm,
-  height=8cm,
-  ybar,
-  bar width=14pt,
-  ylabel={Frecuencia máxima (MHz)},
-  xtick={1,2,3,4,5},
-  xticklabels={{1},{2},{3},{4},{5}},
-  xlabel={Réplica de síntesis},
-  ymin=50,
-  ymax=57,
-  legend style={at={(0.5,-0.18)},anchor=north,legend columns=2},
-  nodes near coords,
-  every node near coord/.append style={font=\scriptsize},
+width=13cm,height=7.5cm,
+ybar,
+bar width=10pt,
+ylabel={Frecuencia máxima (MHz)},
+xtick={1,2,3,4,5},
+xticklabels={{1},{2},{3},{4},{5}},
+x tick label style={rotate=25,anchor=east,font=\small},
+ymin=0,ymajorgrids,enlarge y limits={upper,value=0.15},
+legend style={at={(0.5,-0.27)},anchor=north,legend columns=2,font=\small},
+xlabel={Semilla de ubicación y enrutamiento},ymin=40,
 ]
-\addplot coordinates {(1,53.75) (2,52.89) (3,51.75) (4,53.19) (5,53.02)};
-\addplot coordinates {(1,54.59) (2,54.19) (3,54.51) (4,55.57) (5,53.41)};
-\legend{Monociclo,Pipeline}
+\addplot coordinates {(1,49.01000000) (2,48.58000000) (3,49.35000000) (4,48.45000000) (5,45.83000000)};
+\addplot coordinates {(1,63.92000000) (2,63.16000000) (3,63.68000000) (4,63.56000000) (5,65.11000000)};
+\legend{Monociclo,Segmentada}
 \end{axis}
 \end{tikzpicture}
 \end{document}

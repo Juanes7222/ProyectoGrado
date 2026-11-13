@@ -108,16 +108,13 @@ en el control de flujo provoca que el procesador
 permanezca ejecutando instrucciones sin terminar
 la prueba.
 
-La detección de la finalización también se utiliza
-para conservar los resultados de los contadores de
-rendimiento incorporados en el procesador. Una vez
-reconocida la condición de terminación, se detiene
-su actualización para mantener disponibles los
-valores correspondientes a los ciclos transcurridos
-y las instrucciones retiradas. Este mecanismo
-permite recuperar las mediciones asociadas al
-intervalo de ejecución definido para cada programa,
-sin incorporar ciclos posteriores a su finalización.
+Para recuperar los contadores, el banco de pruebas espera además a que
+se retire la escritura de finalización. En el procesador segmentado la
+observación de memoria precede a ese retiro, por lo que no se leen los
+valores definitivos inmediatamente después de detectar la escritura.
+La ventana incluye la instrucción que comunica el resultado y congela
+simultáneamente los contadores activos y sus copias finales. La medición
+adapta el límite de ciclos para las cargas largas, como CoreMark.
 
 Además de las pruebas que comunican su resultado
 mediante \texttt{tohost}, el entorno incorpora

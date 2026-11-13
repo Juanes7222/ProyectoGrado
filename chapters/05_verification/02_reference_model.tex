@@ -161,20 +161,20 @@ a una misma cantidad de instrucciones
 completadas o a condiciones finales
 equivalentes.
 
-La comprobación se realiza contrastando
-los registros de propósito general,
-el contador de programa y los registros
-de control y estado pertinentes. Cuando
-la prueba incluye la evaluación de memoria,
-también se examinan las posiciones
-correspondientes para comprobar que las
-operaciones de almacenamiento hayan
-producido los resultados esperados.
-Una diferencia entre los valores observados
-indica una discrepancia que debe analizarse
-para determinar si proviene del procesador,
-del modelo de referencia o de las condiciones
-utilizadas durante la comparación.
+La campaña de medición contrasta el estado final de los 32 registros, toda
+la memoria de datos simulada y el número de instrucciones retiradas hasta
+la escritura de finalización. No se afirma que esos registros de evidencia
+incluyan una comparación completa de todos los registros de control y
+estado ni del contador de programa en cada ciclo. La comparación por
+instrucción se utiliza como herramienta adicional de diagnóstico para
+localizar una primera divergencia de flujo o de escritura.
+
+Las doce ejecuciones de medición, seis programas por dos arquitecturas,
+conservan el resultado satisfactorio de esa validación final. En CoreMark
+de una y diez iteraciones se conservan además los códigos CRC observados y
+esperados. El modelo usa las mismas imágenes y capacidades de la simulación,
+de modo que la comparación de memoria abarca 32768 bytes. Esa capacidad no
+se atribuye a la configuración física de datos de 4 KiB.
 
 Este procedimiento resulta útil para evaluar
 el funcionamiento de los mecanismos de

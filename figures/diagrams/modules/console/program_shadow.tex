@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ frame ============
 \node[titulo] at (6.60,5.60) {Copia espejo de la memoria de instrucciones};
-\node[nombre] at (6.60,-0.10) {rtl/shared/vga\_rom\_shadow.sv};
 
 % ============ inputs and outputs ============
 \node[pin] (i_clk) at (-0.2,4.50) {rd\_clk};
@@ -31,6 +30,6 @@
 \draw[bus] (reg.east) -- node[ancho, pos=0.5, above] {32} (o_dat.west);
 
 % ============ bounding box ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,reloj,bloque,registro,memoria,union,ancho}
 \end{tikzpicture}
 \end{document}

@@ -32,7 +32,8 @@ y las memorias de instrucciones y de datos, implementadas en bloques M10K con le
 o síncrona (segmentada), se integran bajo el control de una unidad que coordina la ejecución
 completa de cada instrucción durante un único ciclo de reloj. El segundo representa la arquitectura segmentada, en
 la que los mismos componentes funcionales se distribuyen entre las etapas IF, ID, EX, MEM y WB, separadas por
-cuatro registros interetapa. También se muestran las unidades adicionales encargadas de detectar y resolver
+cuatro fronteras lógicas. La primera utiliza la salida registrada de la memoria de instrucciones y las otras
+tres emplean registros interetapa independientes. También se muestran las unidades adicionales encargadas de detectar y resolver
 riesgos, reenviar datos entre etapas y controlar los cambios en el flujo de ejecución. En ambos diagramas, las
 líneas continuas representan el flujo de datos y las discontinuas indican señales de control. El subsistema de
 visualización se representa como un único bloque para simplificar los diagramas, ya que su estructura se
@@ -46,15 +47,15 @@ implementaciones (\cref{sec:organizacion_rtl}).
 
 \begin{figure}[H]
   \centering
-  \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/single_cycle_blocks.pdf}}
-  \caption{Organización del camino de datos de la microarquitectura monociclo. Se muestran los módulos funcionales, las memorias de instrucciones y de datos implementadas en bloques M10K y la unidad de control. Cada instrucción recorre el camino de datos completo durante un único ciclo de reloj. Los multiplexores se representan mediante trapecios y la unidad aritmético-lógica mediante un bloque en forma de V. Las cifras sobre los canales indican el ancho de los buses en bits.}
+  \blockdiagram{figures/diagrams/single_cycle_blocks.pdf}
+  \caption{Organización del camino de datos monociclo. Las instrucciones ordinarias completan su ejecución en un ciclo y las divisiones utilizan la unidad iterativa. Los multiplexores se representan mediante trapecios y la unidad aritmético-lógica mediante un bloque en forma de V. Las cifras indican anchos de bus.}
   \label{fig:bloques_monociclo}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{figures/diagrams/pipeline_blocks.pdf}}
-  \caption{Organización del camino de datos de la microarquitectura segmentada en cinco etapas. Los cuatro registros interetapa separan las etapas IF, ID, EX, MEM y WB. Se muestran la lógica de redirección del PC, las unidades de detección de riesgos y reenvío de datos, y los multiplexores de selección de operandos y resultados. La lógica de control permite resolver las ramificaciones tomadas en EX y las excepciones o instrucciones \texttt{mret} en WB, con prioridad para estas últimas. También se representa el bloqueo de la tubería durante las divisiones multiciclo y se resume, para cada registro interetapa, qué señales lo vacían y lo detienen.}
+  \blockdiagram{figures/diagrams/pipeline_blocks.pdf}
+  \caption{Organización de las cinco etapas. IF/ID representa la frontera integrada en la salida registrada de la memoria de instrucciones. ID/EX, EX/MEM y MEM/WB son registros independientes. Se muestran la derivación, la detección de riesgos y las redirecciones, con prioridad de las excepciones en WB sobre los saltos de EX.}
   \label{fig:bloques_pipeline}
 \end{figure}
 

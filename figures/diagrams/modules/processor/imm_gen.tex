@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (4.9,5.35) {Generador de inmediatos};
-\node[nombre] at (4.9,0.22) {rtl/shared/imm\_gen.sv};
 
 % ============ entradas y salidas ============
 \node[pin] (i_ins) at (-0.2,3.90) {instruction[31:0]};
@@ -29,6 +28,6 @@
 \node[ancho] at (9.55,4.10) {32};
 
 % ============ detalle de los campos ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,bloque,control,ancho}
 \end{tikzpicture}
 \end{document}

@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (6.2,6.95) {Unidad de control};
-\node[nombre] at (6.2,0.15) {rtl/single\_cycle/control\_unit.sv \quad y \quad rtl/pipeline/control\_unit.sv};
 
 % ============ entradas ============
 \node[pin] (i_op)  at (-0.2,6.25) {opcode[6:0]};
@@ -72,6 +71,6 @@
 \node[ancho] at (10.4,6.55) {todo combinacional};
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{senal,bloque,control,union}
 \end{tikzpicture}
 \end{document}

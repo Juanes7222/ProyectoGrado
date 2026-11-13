@@ -1,25 +1,38 @@
 \chapter{Abstract}
 
-Pipelining is a widely used microarchitectural technique for increasing processor throughput by overlapping the 
-execution of multiple instructions. Although the literature reports several implementations of RISC-V processors on 
-FPGAs, direct comparisons between single-cycle and pipelined microarchitectures of the same processor under 
-equivalent implementation and evaluation conditions remain limited. This makes it difficult to determine how the 
-benefits and costs of each organization translate into actual performance on a specific FPGA platform.
+Two RISC-V RV32IM microarchitectures were implemented in SystemVerilog and
+compared on the Intel Cyclone V FPGA of a DE1-SoC board. The designs comprise
+a single-cycle processor with iterative division and a five-stage
+processor with forwarding and hazard control. A state visualization module
+supports inspection, cycle stepping and counter readout.
 
-This project aims to design and implement a RISC-V RV32IM processor using two microarchitectures, a single-cycle 
-organization and a five-stage pipeline with data and control hazard resolution, on the Intel Cyclone V FPGA 
-included in the DE1-SoC board. Both implementations are described in SystemVerilog and undergo functional 
-verification using the riscv-tests suite and cocotb-based testbenches. Their implementation and execution behavior 
-are evaluated under a common experimental methodology using Intel Quartus Prime. The comparison considers maximum 
-operating frequency, effective cycles per instruction (CPI), throughput, and FPGA resource utilization, including 
-adaptive logic modules, registers, memory blocks, and DSP blocks. Additionally, a pipeline state visualization 
-module is developed and integrated into the board as a teaching aid for computer architecture courses.
+The campaign uses five placement and routing seeds per architecture, with
+frozen sources and programs. Verification records 250 test executions without
+unexpected failures, including documented machine-mode limitations. Six
+workloads per architecture also passed differential validation of registers,
+data memory and retired instructions against a Python reference model.
+Physical observations of four synthetic workloads matched their simulation
+counters. CoreMark with 2000 iterations passed its CRC checks on both
+processors, as recorded through the final program status.
 
-The experimental results are used to analyze the trade-offs between both microarchitectures in terms of execution 
-performance and hardware resource utilization. In particular, the study examines whether the potential reduction in 
-clock period provided by pipelining compensates for the additional cycles introduced by pipeline hazards and the 
-resources required to implement the pipeline. The findings provide empirical evidence of the behavior of both 
-organizations on the same FPGA platform and help identify the conditions under which each microarchitecture offers 
-advantages.
+Mean estimated maximum frequencies were 48.244 MHz for the single-cycle
+processor and 63.886 MHz for the five-stage processor, an increase of
+32.42\%. The latter used 17.69\% more adaptive logic modules and 24.25\%
+more registers. Projected execution-time improvements depended on the
+workload. Arithmetic dependency and M-extension tests benefited from the
+higher frequency, whereas frequent branches and immediate load dependencies
+introduced enough extra cycles to offset it.
 
-\textbf{Keywords:} RISC-V, RV32IM, pipelining, single-cycle processor, FPGA, DE1-SoC, SystemVerilog, hazard resolution, functional verification, performance.
+For physical CoreMark execution at 40 and 50 MHz, respectively, the times
+derived from counters were 15.690322 s and 16.046395 s. The five-stage
+processor therefore achieved a temporal speedup of 0.9778. Projecting that
+workload to the mean maximum frequencies instead gives 1.0359. These
+conditions are reported separately. The findings support a workload-dependent
+trade-off between clock frequency, execution cycles and FPGA resources.
+CoreMark rates are derived from counters rather than an official benchmark
+score. Full timing sign-off at the physical clocks and an educational
+evaluation of the visualization module remain outside the demonstrated
+results.
+
+\textbf{Keywords:} RISC-V, RV32IM, processor microarchitecture, FPGA,
+DE1-SoC, functional verification, performance evaluation.

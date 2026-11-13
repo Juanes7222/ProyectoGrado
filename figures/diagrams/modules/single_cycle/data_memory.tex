@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ frame ============
 \node[titulo] at (5.60,7.60) {Memoria de datos (monociclo)};
-\node[nombre] at (5.60,-0.15) {rtl/single\_cycle/data\_memory.sv};
 
 % ============ inputs ============
 \node[pin] (i_clk)  at (-0.2,7.00) {clk};
@@ -84,6 +83,6 @@
 \draw[bus] (3.00,5.20) -- (3.00,0.40) -- (o_wd.west) node[ancho, pos=0.85, above] {32};
 
 % ============ bounding box ============
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,bloque,registro,memoria,control,union,ancho}
 \end{tikzpicture}
 \end{document}

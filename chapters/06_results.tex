@@ -1,738 +1,623 @@
 \chapter{Resultados}
 \label{chap:resultados}
 
-El presente capítulo reporta los resultados experimentales obtenidos al
-aplicar el protocolo de medición descrito en el~\cref{sec:protocolo_medicion}
-a las dos microarquitecturas del procesador RV32IM. La exposición sigue el
-orden de las variables de respuesta declaradas en la~\cref{subsec:variables}:
-comienza por la verificación funcional que precede a toda medición, continúa
-con la frecuencia máxima y la utilización de recursos, y termina con los
-ciclos por instrucción, el desempeño y la evaluación de las
-hipótesis. Todos los valores numéricos proceden de la campaña de medición
-descrita en el~\cref{subsec:sintesis_replicas}, con cinco réplicas de
-síntesis por microarquitectura y un número de ciclos obtenido de los
-contadores embebidos en el RTL.
+Este capítulo presenta la comparación experimental de las dos
+microarquitecturas RV32IM, que implementan el conjunto base entero de 32 bits
+de RISC-V y la extensión de multiplicación y división. Se analizan la
+verificación funcional, la frecuencia máxima, la utilización de recursos y
+la ejecución de los programas descritos en la \cref{sec:benchmarks_programas}.
+Los resultados corresponden a la campaña revisada, con implementaciones
+generadas el 10 de noviembre de 2026 y observaciones físicas registradas los
+días 10 y 12 del mismo mes. Esta campaña sustituye las cifras anteriores para
+la comparación de desempeño.
 
-La campaña de medición se ejecutó sobre una versión del RTL común a las dos
-microarquitecturas en todo lo que no es la organisation interna de la ruta de
-datos. La trazabilidad de la campaña se resume en la~\cref{tab:trazabilidad}:
-cada réplica corresponde a una ejecución independiente del flujo completo de
-Quartus, con una semilla de enrutamiento distinta, y el conjunto completo de
-réplicas de una misma microarquitectura se sintetizó a partir de un único
-commit, de modo que la variabilidad observada entre réplicas atribuible al
-proceso de ajuste y enrutamiento no se confunde con una modificación del
-diseño.
+La evidencia procede del repositorio experimental
+\texttt{riscv-rv32im-fpga}. Se contrastaron los resultados del informe
+verificado del 12 de noviembre con los manifiestos de las réplicas, los
+informes originales de Quartus y los registros de ejecución. Las diez
+implementaciones identifican la revisión \texttt{399c8c15}, la misma huella
+de las fuentes y el mismo ejecutable de CoreMark de 2000 iteraciones. Dentro
+de cada microarquitectura se mantuvieron las entradas del diseño y se
+cambió la semilla de ubicación y enrutamiento. La
+\cref{tab:trazabilidad} identifica estas compilaciones.
 
-\begin{table}[htbp]
-\centering
-\caption{Trazabilidad de la campaña de medición. Cada fila corresponde a una
-réplica de síntesis, identificada por su semilla de enrutamiento. El commit
-indicado es el del árbol de trabajo desde el que se ejecutó el flujo completo
-de Quartus.}
-\label{tab:trazabilidad}
-\small
-\begin{tabular}{llrl}
-\toprule
-\textbf{Microarquitectura} & \textbf{Commit} & \textbf{Semilla} & \textbf{Fecha} \\
-\midrule
-Monociclo & \texttt{5192f63f} & 1 & 2026-10-21 15:12:47 \\
-Monociclo & \texttt{5192f63f} & 2 & 2026-10-21 15:12:47 \\
-Monociclo & \texttt{5192f63f} & 3 & 2026-10-21 15:12:47 \\
-Monociclo & \texttt{5192f63f} & 4 & 2026-10-21 15:12:47 \\
-Monociclo & \texttt{5192f63f} & 5 & 2026-10-21 15:12:47 \\
-\midrule
-Pipeline & \texttt{6d679357} & 1 & 2026-10-21 15:53:35 \\
-Pipeline & \texttt{6d679357} & 2 & 2026-10-21 15:55:40 \\
-Pipeline & \texttt{6d679357} & 3 & 2026-10-21 15:57:41 \\
-Pipeline & \texttt{6d679357} & 4 & 2026-10-21 15:59:46 \\
-Pipeline & \texttt{6d679357} & 5 & 2026-10-21 16:02:31 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_results_trace}
 
+Se distinguen tres tipos de resultados. Los contadores de simulación
+caracterizan los ciclos necesarios para ejecutar cada programa. Los informes
+de implementación describen la frecuencia máxima y la ocupación de recursos
+en la matriz de puertas programables en campo (FPGA) Intel Cyclone V
+5CSEMA5F31C6 de la DE1-SoC. Las lecturas físicas comprueban el comportamiento
+de los programas en esa plataforma, con relojes de \SI{40}{\mega\hertz}
+para el monociclo y \SI{50}{\mega\hertz} para la arquitectura segmentada.
+Las tasas calculadas con la frecuencia máxima son proyecciones y se
+identifican como tales a lo largo del capítulo.
 
 \section{Verificación funcional previa a la medición}
 \label{sec:resultados_verificacion}
 
-El protocolo de medición establece que ningún programa se mide antes de haber
-superado la verificación funcional, según se detalla en el
-\cref{sec:protocolo_verificacion}. La~\cref{tab:verificacion_campana}
-recoge el registro que el flujo de medición archivó en
-\texttt{results\_verification.csv}. Cada microarquitectura se verifica con los
-módulos que le corresponden, porque el monociclo y el pipeline no comparten
-banco de pruebas: los módulos de instrucciones y de riesgos del pipeline
-apuntan a un DUT distinto del monociclo.
+La campaña conserva 250 ejecuciones de los bancos de pruebas sin fallos
+inesperados, distribuidas en 162 para el monociclo y 88 para la arquitectura
+segmentada. En el primer caso se reúnen 111 pruebas comunes y 51 específicas.
+El detalle por módulo se desarrolla en el \cref{chap:verificacion}. Estos
+resultados incluyen siete fallos esperados de modo máquina en monociclo y
+ocho en la arquitectura segmentada. La infraestructura reconoce esas
+limitaciones, por lo que la ausencia de fallos inesperados no equivale a
+demostrar conformidad completa con la arquitectura del conjunto de
+instrucciones (ISA, del inglés \textit{Instruction Set Architecture}).
 
 \begin{table}[htbp]
 \centering
-\caption{Resultados de la verificación funcional registrados por la campaña de
-medición. El guion indica que el módulo no aplica a esa microarquitectura.
-Las pruebas \texttt{rv32mi} incluyen fallos esperados (XFAIL) que la
-infraestructura de cocotb registra como aprobados, porque confirman la
-limitación documentada en lugar de contradecirla.}
+\caption{Ejecuciones de los bancos de pruebas de la campaña revisada.
+Los fallos esperados de modo máquina están incluidos en los casos
+reconocidos por la infraestructura y no son fallos inesperados.}
 \label{tab:verificacion_campana}
 \small
-\begin{tabular}{lcc}
+\begin{tabular}{lrr}
 \toprule
-\textbf{Módulo} & \textbf{Monociclo} & \textbf{Pipeline} \\
+Grupo & Casos & Fallos inesperados \\
 \midrule
-\texttt{test\_rv32i.py}            & 37 & 37 \\
-\texttt{test\_rv32m.py}            &  8 &  8 \\
-\texttt{test\_rv32mi.py}           & 15 & 15 \\
-\texttt{test\_alu\_rv32i.py}       & 27 & --- \\
-\texttt{test\_branch.py}           & 20 & --- \\
-\texttt{test\_model\_vs\_dut.py}   &  4 & --- \\
-\texttt{test\_cpi\_one.py}         & 45 & --- \\
-\texttt{test\_pipeline\_smoke.py}  & --- &  4 \\
-\texttt{test\_pipeline\_hazards.py}& --- &  8 \\
-\texttt{test\_pipeline\_control.py}& --- &  4 \\
-\texttt{test\_pipeline\_cpi.py}    & --- &  4 \\
-\texttt{test\_validation.py}       &  1 &  1 \\
-\midrule
-Total & 157 & 81 \\
+Pruebas comunes sobre monociclo & 111 & 0 \\
+Pruebas específicas de monociclo & 51 & 0 \\
+Pruebas sobre arquitectura segmentada & 88 & 0 \\
+Total & 250 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Ningún módulo registra fallos inesperados: los \num{157} casos del monociclo y
-los \num{81} del pipeline se aprueban, y los únicos fallos son los esperados de
-\texttt{rv32mi}, que corresponden a las limitaciones de la unidad de control
-descritas en el~\cref{chap:verificacion} (\num{7} en el monociclo y \num{8} en
-el pipeline, donde se suma la escritura de CSR en WB). Esta simetría es la
-condición que hace comparables las mediciones posteriores, ya que garantiza
-que la diferencia de rendimiento que se reporta a continuación no se origina en
-una diferencia de corrección funcional. La prueba de validación cruzada
-(\texttt{test\_validation.py}) es la que sostiene esa afirmación de forma
-directa: ejecuta el mismo programa sobre las dos implementaciones y compara el
-estado arquitectural final, de modo que establece que ambas producen resultados
-idénticos sobre la misma carga de trabajo.
+La revisión añadió una comprobación diferencial de los seis programas
+medidos en simulación sobre ambas microarquitecturas. Para cada ejecución se
+compararon los 32 registros arquitectónicos, la memoria de datos y el número
+de instrucciones con el modelo de referencia en Python. Los archivos de
+evidencia registran la validación del estado final y la coincidencia del
+conteo. En particular, ambos diseños retiran el mismo número de instrucciones
+para un mismo ejecutable, como se muestra en la \cref{tab:benchmarks}.
+Esta coincidencia permite interpretar las diferencias de ciclos sin el sesgo
+de conteo que afectaba a la campaña anterior.
 
-De la verificación funcional se deduce una propiedad que condiciona la
-interpretación de todo el capítulo: la diferencia de rendimiento entre las
-dos microarquitecturas no es atribuible a que una de ellas ejecute
-incorrectamente el programa, sino a diferencias en la organización temporal
-de la ejecución. Esta conclusión es la que sostiene el argumento central del
-capítulo, según el cual el comportamiento observado en la
-\cref{sec:resultados_cpi} se explica íntegramente por el número de ciclos
-que cada microarquitectura necesita para retirar las mismas instrucciones.
+CoreMark incorpora una comprobación adicional mediante códigos de
+redundancia cíclica (CRC, del inglés \textit{Cyclic Redundancy Check}). En las
+variantes de una y diez iteraciones, los registros de simulación contienen
+los códigos observados y esperados de las operaciones de listas, matrices y
+máquinas de estados, con coincidencia en ambas arquitecturas. La ejecución
+física de 2000 iteraciones acredita el resultado conjunto de esas
+comprobaciones mediante el estado de salida del programa, según se explica
+en la \cref{subsec:resultados_coremark}.
 
+Estas verificaciones respaldan la corrección de las cargas utilizadas en la
+comparación. Su alcance se limita a los programas y casos examinados, sin
+extenderse a todas las secuencias posibles de instrucciones ni a las
+funciones de modo máquina que permanecen limitadas.
 
 \section{Frecuencia máxima de operación}
 \label{sec:resultados_fmax}
 
-La frecuencia máxima de operación es la primera variable de respuesta
-sensible a la organización microarquitectural, y la que con mayor frecuencia
-se cita como evidencia del beneficio de la segmentación. Los resultados
-obtenidos se presentan en la~\cref{tab:fmax_replicas} y en la
-\cref{fig:fmax_replicas}, que muestran el valor de cada réplica de forma
-individual.
+La frecuencia máxima se obtuvo del analizador de temporización de Quartus
+Prime 25.1std, después de completar la ubicación y el enrutamiento. Se tomó
+el dominio del procesador en el modelo lento de \SI{1100}{\milli\volt} y
+\SI{85}{\celsius}. Esta temperatura corresponde a una condición del modelo
+de análisis de la herramienta, no a una temperatura medida durante la
+ejecución física. La \cref{tab:fmax_replicas} y la
+\cref{fig:fmax_replicas} presentan los cinco valores de cada diseño.
 
-\begin{table}[htbp]
-\centering
-\caption{Frecuencia máxima de cada réplica de síntesis, extraída del modelo
-lento a \SI{85}{\celsius} del \textit{Timing Analyzer} tras la colocación y
-enrutamiento completos. La última columna es la diferencia emparejada por
-semilla de enrutamiento.}
-\label{tab:fmax_replicas}
-\small
-\begin{tabular}{lrrr}
-\toprule
-\textbf{Réplica} & \textbf{Monociclo (MHz)} & \textbf{Pipeline (MHz)} &
-\textbf{Diferencia (MHz)} \\
-\midrule
-1 & 53.75 & 54.59 & 0.84 \\
-2 & 52.89 & 54.19 & 1.30 \\
-3 & 51.75 & 54.51 & 2.76 \\
-4 & 53.19 & 55.57 & 2.38 \\
-5 & 53.02 & 53.41 & 0.39 \\
-\midrule
-Media & 52.92 & 54.45 & 1.53 \\
-Desviación estándar & 0.73 & 0.78 & 1.01 \\
-Coeficiente de variación (\%) & 1.38 & 1.43 & --- \\
-Mínimo & 51.75 & 53.41 & --- \\
-Máximo & 53.75 & 55.57 & --- \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_fmax_replicas}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/diagrams/fig_fmax_replicas.pdf}
-  \caption{Frecuencia máxima de cada una de las cinco réplicas de síntesis de
-  ambas microarquitecturas. La dispersión entre réplicas es comparable en los
-  dos tratamientos, y la microarquitectura segmentada alcanza una frecuencia
-  superior en las cinco réplicas emparejadas por semilla.}
+  \includegraphics[width=0.88\textwidth]{figures/diagrams/fig_fmax_replicas.pdf}
+  \caption{Frecuencia máxima estimada para las cinco semillas de cada
+  microarquitectura en la nueva campaña. Los valores corresponden al dominio
+  del procesador en la FPGA Cyclone V utilizada.}
   \label{fig:fmax_replicas}
 \end{figure}
 
-La microarquitectura segmentada alcanza una frecuencia máxima media de
-\SI{54.45}{\mega\hertz}, frente a los \SI{52.92}{\mega\hertz} de la
-monociclo, lo que supone una mejora del \SI{2.9}{\percent}. La diferencia
-es favorable al pipeline en las cinco réplicas emparejadas por semilla, con
-una media de \SI{1.53}{\mega\hertz} y una desviación estándar de
-\SI{1.01}{\mega\hertz}. La mejora de frecuencia es, en consecuencia, un
-efecto real y no un artefacto de la variabilidad del proceso de síntesis, y
-su signo es consistente en las cinco réplicas, pero su magnitud es del mismo
-orden que la dispersión observada dentro de cada microarquitectura, que
-se sitúa en torno al \SI{1.4}{\percent} de variación relativa. La mejora de
-frecuencia es, en consecuencia, un efecto real pero débil, y su magnitud es
-mucho menor que la que cabría esperar de una comparación entre un camino de
-datos completamente
-combinacional y otro dividido en cinco etapas.
+La frecuencia máxima media es de \SI{48.244}{\mega\hertz} en el monociclo y
+\SI{63.886}{\mega\hertz} en la arquitectura segmentada. El incremento
+relativo es del \SI{32.42}{\percent}. Las desviaciones muestrales son de
+\SI{1.396}{\mega\hertz} y \SI{0.737}{\mega\hertz}, con coeficientes de
+variación del \SI{2.89}{\percent} y \SI{1.15}{\percent}, respectivamente.
+En las cinco comparaciones por semilla la frecuencia de la arquitectura
+segmentada es mayor. Además, el máximo del monociclo,
+\SI{49.35}{\mega\hertz}, queda por debajo del mínimo de la segmentada,
+\SI{63.16}{\mega\hertz}. La ventaja se observa, por tanto, en todo el
+conjunto de implementaciones obtenido.
 
-La~\cref{tab:temporal_resumen} completa la lectura de estos resultados con
-el detalle de la temporización de la compilación de referencia de cada
-tratamiento.
+El resultado es coherente con la distribución del procesamiento entre
+etapas. Los registros interetapa permiten que una instrucción complete su
+ejecución a lo largo de varios ciclos, reduciendo la cantidad de lógica que
+debe atravesarse dentro de un mismo período. Sin embargo, cinco etapas no
+implican multiplicar por cinco la frecuencia. El límite depende de la etapa
+más lenta, de las conexiones de derivación de datos, de las memorias y de
+los retardos de interconexión. En el monociclo, la organización de las
+memorias síncronas también introduce transferencias entre flancos opuestos,
+con solo medio período disponible para algunas rutas.
 
-\begin{table}[htbp]
-\centering
-\caption{Temporización de la compilación de referencia de cada
-microarquitectura. La frecuencia máxima se reporta en los modelos lento a
-\SI{85}{\celsius} y a \SI{0}{\celsius}, y la holgura de establecimiento se
-mide contra el período objetivo de \SI{10}{\nano\second} fijado en el
-archivo de restricciones.}
-\label{tab:temporal_resumen}
-\small
-\begin{tabular}{lrr}
-\toprule
-\textbf{Métrica} & \textbf{Monociclo} & \textbf{Pipeline} \\
-\midrule
-Frecuencia máxima a \SI{85}{\celsius} (MHz) & 53.02 & 53.41 \\
-Frecuencia máxima a \SI{0}{\celsius} (MHz) & 54.17 & 53.59 \\
-Período efectivo alcanzado (ns) & 18.86 & 18.72 \\
-Holgura de establecimiento (ns) & $-8.861$ & $-8.724$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+Los informes detallados de rutas conservados fuera de las carpetas de las
+nuevas réplicas pertenecen a la campaña anterior. Por ello, sus retardos y
+extremos no se utilizan para identificar una ruta crítica de esta campaña.
+Los informes nuevos sí permiten comprobar las holguras del dominio del
+procesador, presentadas en la \cref{tab:camino_critico}.
 
-Dos observaciones se desprenden de esta tabla y exigen figurar en la
-interpretación. La primera es que ninguna de las dos microarquitecturas
-alcanza el objetivo de \SI{100}{\mega\hertz} fijado en el archivo de
-restricciones: la holgura de establecimiento es negativa en ambos casos, con
-un período efectivo cercano a los \SI{19}{\nano\second}. Que dos
-microarquitecturas con estructuras de camino de datos radicalmente
-distintas, una de un solo ciclo y la otra dividida en cinco etapas,
-convergan a un período casi idéntico indica que la ruta limitante se
-encuentra en lógica común a ambos diseños y no en la porción del camino de
-datos que la segmentación acorta. Los candidatos son los módulos
-compartidos, entre ellos el multiplicador de la ALU y las copias de sombra
-de la consola de visualización que ambos diseños instancian, según la
-delimitación de módulos de~\cref{sec:modulos_compartidos}. La atribución
-definitiva requiere el reporte de camino crítico del \textit{Timing
-Analyzer}, que la campaña de medición no archivó, por lo que se registra
-como limitación en la~\cref{sec:resultados_limitaciones}.
+\input{tables/tab_results_timing}
 
-La segunda observación es que la diferencia de frecuencia entre las dos
-microarquitecturas cambia de signo con la temperatura de operación: a
-\SI{85}{\celsius} la segmentada es más rápida, mientras que a
-\SI{0}{\celsius} la monociclo alcanza una frecuencia superior. Esta
-inversión indica que la diferencia de \SI{1.53}{\mega\hertz} no debe
-interpretarse como una propiedad estable de la microarquitectura, sino como
-el efecto de la distribución particular de recursos y de la colocación
-obtenida en una ejecución dada del proceso de síntesis. La variabilidad
-entre réplicas, medida de forma independiente para cada tratamiento en el
-\cref{subsec:estadistica}, es del mismo orden que la propia diferencia que
-se pretende medir, y este hecho condiciona la fuerza de las conclusiones
-que pueden extraerse de la comparación.
-
+Las holguras de establecimiento son negativas bajo las restricciones de
+caracterización. El reloj de entrada se restringió a
+\SI{100}{\mega\hertz}, lo que produce un período de
+\SI{12.5}{\nano\second} en el reloj derivado del monociclo y de
+\SI{10}{\nano\second} en la arquitectura segmentada. Esas condiciones son
+más exigentes que los períodos físicos de \SI{25}{\nano\second} y
+\SI{20}{\nano\second} utilizados durante las ejecuciones. Las holguras de
+retención del dominio del procesador son positivas en las cinco réplicas
+para el modelo mostrado. Estos resultados describen la caracterización
+temporal archivada y no sustituyen una comprobación integral del sistema
+con sus relojes reales, sus interfaces y sus cruces entre dominios de reloj.
 
 \section{Utilización de recursos de la FPGA}
 \label{sec:resultados_recursos}
 
-La utilización de recursos es la segunda variable de respuesta del
-experimento, y su análisis reviste un interés particular en este trabajo por
-la relación que guarda con la ejecución funcional descrita en el
-\cref{sec:resultados_verificacion}. Los resultados se presentan en la
-\cref{tab:recursos} y en la~\cref{fig:recursos}.
+La utilización de recursos se extrajo de los informes originales de ajuste
+de las diez implementaciones. Los resultados incluyen el procesador, las
+memorias y el módulo de visualización, por lo que representan el sistema
+implementado y no un núcleo aislado. La \cref{tab:recursos} presenta los
+elementos lógicos adaptativos (ALM, del inglés \textit{Adaptive Logic
+Module}), los registros, los bloques de memoria dedicados M10K y los bloques
+de procesamiento digital de señales (DSP, del inglés \textit{Digital Signal
+Processing}), junto con los bits de memoria y los pines utilizados.
 
-\begin{table}[htbp]
-\centering
-\caption{Utilización de recursos de la FPGA por microarquitectura, expresada
-como media $\pm$ desviación estándar de las cinco réplicas de síntesis. La
-última columna es la diferencia relativa del pipeline respecto de la
-microarquitectura monociclo.}
-\label{tab:recursos}
-\small
-\begin{tabular}{lrrr}
-\toprule
-\textbf{Recurso} & \textbf{Monociclo} & \textbf{Pipeline} & \textbf{Diferencia} \\
-\midrule
-Elementos lógicos adaptativos & $11400 \pm 34$ & $3634 \pm 9$ & \si{-68.1\percent} \\
-Registros & $18897 \pm 16$ & $3910 \pm 12$ & \si{-79.3\percent} \\
-Bloques de memoria M10K & $31 \pm 0$ & $35 \pm 0$ & \si{+12.9\percent} \\
-Bloques DSP & $7 \pm 0$ & $10 \pm 0$ & \si{+42.9\percent} \\
-Bits de memoria en bloque & $229888 \pm 0$ & $246272 \pm 0$ & \si{+7.1\percent} \\
-Pines utilizados & $85 \pm 0$ & $85 \pm 0$ & \si{0.0\percent} \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_resources}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\textwidth]{figures/diagrams/fig_resources.pdf}
-  \caption{Utilización de los recursos lógicos de la FPGA por
-  microarquitectura. La microarquitectura segmentada emplea menos elementos
-  lógicos adaptativos y menos registros, e incrementa el consumo de bloques de
-  memoria M10K y de bloques DSP, como se describe en el~\cref{subsec:memorias}.}
+  \includegraphics[width=0.85\textwidth]{figures/diagrams/fig_resources.pdf}
+  \caption{Media y desviación muestral de la utilización de ALM y registros
+  del sistema completo en las cinco implementaciones por arquitectura.}
   \label{fig:recursos}
 \end{figure}
 
-El resultado más relevante de esta sección es la inversión en el empleo de
-recursos lógicos: la microarquitectura segmentada utiliza \SI{68.1}{\percent}
-menos elementos lógicos adaptativos y \SI{79.3}{\percent} menos registros
-que la monociclo. La explicación se encuentra en la implementación de las
-memorias y en el camino de datos, descrita en el~\cref{subsec:memorias}.
-Ambas microarquitecturas inferyen sus memorias en bloques M10K de la FPGA:
-la monociclo utiliza una lectura registrada direccionada con el \emph{next PC}
-para la memoria de instrucciones (ADR-046) y una lectura en la segunda mitad
-del ciclo sobre cuatro arreglos byte-lane M10K para la memoria de datos
-(ADR-048), mientras que la segmentada emplea lecturas síncronas en ambas. El
-ahorro de elementos lógicos en la arquitectura segmentada se debe principalmente
-a que su camino de datos está distribuido entre cinco etapas con caminos
-combinacionales más cortos, mientras que el monociclo debe implementar el
-recorrido completo de una instrucción (fetch, decodificación, ejecución, acceso
-a memoria y escritura) como lógica combinacional en un único ciclo. El
-crecimiento del consumo de bloques M10K que muestra la~\cref{tab:recursos} es
-coherente con esta explicación: ambas arquitecturas usan bloques dedicados, y
-la segmentada requiere ligeramente más por sus registros interetapa y las
-copias espejo de la consola de visualización.
+La arquitectura segmentada utiliza una media de \num{4511.4} ALM frente a
+\num{3833.4} del monociclo, un incremento del \SI{17.69}{\percent}. La
+cantidad media de registros aumenta de \num{4140.4} a \num{5144.6},
+equivalente al \SI{24.25}{\percent}. La segmentación requiere conservar
+datos y señales de control entre etapas e incorporar selección de operandos,
+derivación de datos y detección de riesgos. Estas estructuras explican la
+necesidad de recursos adicionales. Sin una desagregación jerárquica del
+informe de ajuste no se asigna una cantidad exacta de ALM o registros a cada
+mecanismo.
 
-Esta observación tiene una consecuencia metodológica que debe señalarse de
-forma explícita, porque condiciona la interpretación de la
-\cref{tab:eficiencia}. La comparación de recursos entre las dos
-microarquitecturas no es una comparación aislada entre dos organizaciones del
-mismo camino de datos: las dos implementaciones difieren en la organización
-de sus caminos de datos (un ciclo completo frente a cinco etapas) y en el
-detalle de la implementación de sus memorias. El ahorro de elementos lógicos
-que la tabla muestra es, por tanto, consecuencia de la organización
-microarquitectural global y no únicamente del mecanismo de resolución de
-riesgos que caracteriza a la segmentación. Aislar el efecto propio de la
-segmentación exigiría una tercera variante experimental, monociclo con
-lectura síncrona de memorias, que no forma parte del diseño de este estudio.
+Ambos diseños utilizan 60 bloques M10K, \num{475648} bits de memoria
+dedicada, diez bloques DSP y 90 pines. La igualdad de estos recursos es
+compatible con el uso de capacidades de memoria y unidades aritméticas
+compartidas. Los bits y los bloques M10K son dos formas de describir la
+ocupación de memoria dedicada, por lo que no se suman como recursos
+independientes. Tampoco representan la memoria distribuida en lógica, que
+contribuye a la ocupación de ALM y registros cuando se infiere de esa forma.
 
-El incremento del consumo de bloques DSP, de \SI{42.9}{\percent}, admite una
-explicación análoga: el multiplicador de la ALU se infiere en bloques
-dedicados en ambas arquitecturas, pero la lógica de derivación y de
-selección de operandos que el pipeline añade convierte un mayor número de
-operaciones en implementaciones con multiplicador. La magnitud absoluta del
-incremento, de tres bloques sobre los \num{87} disponibles en el
-dispositivo, es en todo caso marginal para la asignación de recursos. El
-consumo de pines es idéntico en ambas microarquitecturas, lo que es
-coherente con la naturaleza común de la interfaz externa del procesador con
-la tarjeta.
+La comparación de recursos se limita a la FPGA Cyclone V utilizada y a la
+configuración de Quartus de esta campaña. Los ALM no son una unidad de
+superficie física intercambiable entre tecnologías. Del mismo modo, una
+mayor ocupación lógica no permite inferir por sí sola un mayor consumo
+energético, que no se midió en este estudio.
 
-La~\cref{tab:eficiencia} reformula estos datos en términos de rendimiento
-por unidad de recurso, que es la magnitud pertinente para la hipótesis
-relativa al coste en área.
+La \cref{tab:eficiencia} relaciona la ocupación de ALM con la tasa de
+procesamiento proyectada para cada programa. Se conserva la separación por
+carga porque promediar tasas de programas de distinta longitud y finalidad
+introduciría una ponderación sin justificación experimental.
 
-\begin{table}[htbp]
-\centering
-\caption{Eficiencia relativa por unidad de recurso. La primera sección
-normaliza el desempeño medio de los seis programas entre el número
-de ALMs y el de registros empleados por cada tratamiento, y la segunda
-expresa la diferencia relativa de los recursos de la microarquitectura
-segmentada respecto de la monociclo.}
-\label{tab:eficiencia}
-\small
-\begin{tabular}{lrr}
-\toprule
-\textbf{Indicador} & \textbf{Monociclo} & \textbf{Pipeline} \\
-\midrule
-Desempeño por 1000 ALMs (MIPS) & 3.970 & 8.380 \\
-Desempeño por 1000 registros (MIPS) & 2.395 & 7.789 \\
-\midrule
-Diferencia relativa de ALMs & --- & \si{-68.1\percent} \\
-Diferencia relativa de registros & --- & \si{-79.3\percent} \\
-Diferencia relativa de bloques M10K & --- & \si{+12.9\percent} \\
-Diferencia relativa de bloques DSP & --- & \si{+42.9\percent} \\
-Diferencia relativa de bits de memoria & --- & \si{+7.1\percent} \\
-Diferencia relativa de pines & --- & \si{0.0\percent} \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_efficiency}
 
-La normalización por recurso invierte el signo del resultado: la
-microarquitectura segmentada entrega un desempeño medio por cada
-mil ALMs más de dos veces superior al de la monociclo, y un rendimiento
-por cada mil registros superior en un factor de algo más de tres. Esta
-apariencia de eficiencia superior no debe confundirse con una ventaja de
-rendimiento absoluto, que como muestra la~\cref{sec:resultados_cpi} no se
-produce en ninguno de los seis programas medidos. Lo que la normalización
-revela es que la segmentación, en esta plataforma y bajo este diseño,
-convierte recursos lógicos en instrucciones retiradas por ciclo de forma
-más productiva, lo que representa un resultado de valor arquitectónico
-independiente del rendimiento absoluto.
+Con esta normalización, la arquitectura segmentada obtiene una tasa por
+ALM prácticamente igual a la monociclo en el programa de dependencias,
+con un cociente de \num{0.9984}. La supera en el programa de la extensión M,
+con \num{1.0945}, y queda por debajo en los demás. En CoreMark de diez
+iteraciones el cociente es de \num{0.8805}. La ventaja absoluta de
+frecuencia no compensa siempre el incremento de ocupación lógica y de ciclos.
+Esta razón caracteriza el desempeño por recurso lógico en la plataforma
+evaluada y no constituye una medida de eficiencia energética.
 
-
-\section{Ciclos por instrucción, instrucciones por ciclo y desempeño}
+\section{Ciclos por instrucción y tasa de procesamiento}
 \label{sec:resultados_cpi}
 
-Los ciclos por instrucción efectivos constituyen la variable de respuesta
-que captura de manera directa el coste de la resolución de riesgos. Los
-resultados se presentan en la~\cref{tab:benchmarks} y se representan
-gráficamente en la~\cref{fig:cpi} y la~\cref{fig:throughput}.
+Los ciclos por instrucción (CPI) se calcularon dividiendo el total de ciclos
+entre las instrucciones retiradas. Las instrucciones por ciclo (IPC)
+corresponden al cociente inverso. El retiro identifica la finalización
+arquitectónica de una instrucción, incluidas las que no escriben un registro.
+El protocolo corregido distingue las instrucciones válidas de las posiciones
+invalidadas y cuenta también las instrucciones nulas legítimas. La ventana
+termina después de retirar la instrucción que comunica la finalización del
+programa, con el mismo criterio en ambas microarquitecturas.
 
-\begin{table}[htbp]
-\centering
-\caption{Ciclos, instrucciones retiradas, ciclos por instrucción, instrucciones
-por ciclo, desempeño y latencia de cada programa en cada
-microarquitectura. El desempeño y la latencia se calculan con la
-frecuencia máxima media de las cinco réplicas de síntesis de cada
-tratamiento, según la~\cref{eq:throughput}.}
-\label{tab:benchmarks}
-\small
-\begin{tabular}{llrrrrrrr}
-\toprule
-\textbf{Programa} & \textbf{Microarquitectura} & \textbf{Ciclos} &
-\textbf{Retiradas} & \textbf{CPI} & \textbf{IPC} &
-\textbf{Desempeño (MIPS)} & \textbf{Latencia (ms)} \\
-\midrule
-\texttt{raw\_stress}      & Monociclo & 1148    & 1148    & 1.0000 & 1.0000 & 52.92 & 0.0217 \\
-\texttt{raw\_stress}      & Pipeline  & 1435    & 1147    & 1.2511 & 0.7993 & 43.52 & 0.0264 \\
-\texttt{load\_use\_stress} & Monociclo & 1125    & 1125    & 1.0000 & 1.0000 & 52.92 & 0.0213 \\
-\texttt{load\_use\_stress} & Pipeline  & 2236    & 1124    & 1.9893 & 0.5027 & 27.37 & 0.0411 \\
-\texttt{branch\_stress}   & Monociclo & 4004    & 4004    & 1.0000 & 1.0000 & 52.92 & 0.0757 \\
-\texttt{branch\_stress}   & Pipeline  & 8005    & 4003    & 1.9998 & 0.5001 & 27.23 & 0.1470 \\
-\texttt{m\_ext\_stress}   & Monociclo & 1175    & 155     & 7.5806 & 0.1319 & 6.98  & 0.0222 \\
-\texttt{m\_ext\_stress}   & Pipeline  & 1236    & 154     & 8.0260 & 0.1246 & 6.78  & 0.0227 \\
-\texttt{coremark\_iter1}  & Monociclo & 327888  & 327854  & 1.0001 & 0.9999 & 52.92 & 6.1959 \\
-\texttt{coremark\_iter1}  & Pipeline  & 457786  & 327372  & 1.3984 & 0.7151 & 38.94 & 8.4068 \\
-\texttt{coremark\_iter10} & Monociclo & 3152076 & 3152042 & 1.0000 & 1.0000 & 52.92 & 59.5630 \\
-\texttt{coremark\_iter10} & Pipeline  & 4417297 & 3151560 & 1.4016 & 0.7135 & 38.85 & 81.1198 \\
-\bottomrule
-\end{tabular}
-\end{table}
+La \cref{tab:benchmarks} reúne los resultados de simulación. Las
+denominaciones Dependencias, Carga y uso, Saltos y Extensión M corresponden a
+los programas \texttt{raw\_stress}, \texttt{load\_use\_stress},
+\texttt{branch\_stress} y \texttt{m\_ext\_stress}, respectivamente.
+Las otras dos cargas ejecutan CoreMark con una y diez iteraciones.
+
+\input{tables/tab_benchmarks}
+
+El monociclo obtiene un ciclo por instrucción en los tres sintéticos sin
+división. En CoreMark se contabilizan 34 ciclos adicionales respecto a las
+instrucciones retiradas, por lo que el cociente queda ligeramente por encima
+de la unidad. El programa de la extensión M requiere \num{1176} ciclos
+para \num{156} instrucciones, con \num{7.5385} ciclos por instrucción.
+Este incremento responde al uso de la unidad iterativa de división,
+compartida por los dos diseños, y no a una diferencia en el conjunto de
+instrucciones ejecutado.
+
+En la arquitectura segmentada, el cociente es de \num{1.1271} en
+Dependencias, \num{1.8899} en Carga y uso y \num{1.5001} en Saltos.
+Las dependencias aritméticas consecutivas se resuelven mediante derivación,
+que entrega el resultado a la instrucción que lo necesita sin esperar su
+escritura y lectura en el banco de registros. Las cargas introducen esperas
+cuando el dato todavía no está disponible y los saltos tomados obligan a
+descartar trabajo del camino secuencial. La frecuencia de estos eventos en
+cada programa explica que el costo en ciclos sea diferente.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{figures/diagrams/fig_cpi.pdf}
-  \caption{Ciclos por instrucción efectivos de cada programa en ambas
-  microarquitecturas. El valor del monociclo se mantiene en la unidad para los
-  programas sin división, mientras que el del pipeline refleja las
-  penalizaciones por vaciado de rama, por parada de carga-uso y por la
-  latencia del divisor.}
+  \includegraphics[width=0.9\textwidth]{figures/diagrams/fig_cpi.pdf}
+  \caption{Ciclos por instrucción obtenidos en simulación. Los valores
+  elevados de Extensión M reflejan la ejecución de divisiones de varios
+  ciclos en ambas microarquitecturas.}
   \label{fig:cpi}
 \end{figure}
 
+Para convertir estos cocientes en una tasa de procesamiento se requiere una
+frecuencia de reloj. Si $N$ es el número de instrucciones, $C$ el número de
+ciclos y $f$ la frecuencia, la tasa es $R=\frac{Nf}{C}=\frac{f}{\mathrm{CPI}}$.
+Cuando $f$ se expresa en megahercios, $R$ se expresa en millones de
+instrucciones por segundo (MIPS). La \cref{fig:throughput} utiliza las
+frecuencias máximas de las cinco implementaciones y presenta la media y la
+desviación muestral de las tasas resultantes. La dispersión proviene de la
+implementación física, mientras que para cada programa se utiliza un único
+conteo de simulación por arquitectura.
+
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{figures/diagrams/fig_throughput.pdf}
-  \caption{Desempeño efectivo de cada programa en ambas microarquitecturas,
-  calculado como el cociente entre la frecuencia máxima y los ciclos por
-  instrucción. La microarquitectura monociclo supera a la segmentada en los
-  seis programas medidos.}
+  \includegraphics[width=0.9\textwidth]{figures/diagrams/fig_throughput.pdf}
+  \caption{Tasa de procesamiento proyectada a la frecuencia máxima de cada
+  implementación. Las barras representan media y desviación muestral.
+  Estas tasas no corresponden a ejecuciones físicas a esas frecuencias.}
   \label{fig:throughput}
 \end{figure}
 
-La microarquitectura monociclo presenta un ciclo por instrucción
-exactamente igual a la unidad en los cinco programas que no contienen
-divisiones, lo que confirma el invariante de diseño de la
-\cref{subsec:perf_counters} y la caracterización de la
-\cref{sec:monociclo}. El caso restante, \texttt{m\_ext\_stress}, presenta
-un valor elevado en ambas arquitecturas, entre \num{7.58} y \num{8.03}, y
-este valor no mide el coste de la resolución de riesgos sino el
-comportamiento del divisor multiciclo, común a las dos implementaciones
-porque el módulo de la ALU es compartido. En efecto, el número de
-instrucciones retiradas de este programa, \num{155} en la monociclo y
-\num{154} en la segmentada, es muy inferior al de los demás programas
-porque el contador no avanza durante los ciclos en los que el divisor
-retiene el camino de datos, según la definición de la~\cref{subsec:perf_counters}.
-Los \num{1020} ciclos de ocupación del divisor equivalen a un ciclo por
-instrucción en el monociclo y a un ciclo adicional en el pipeline, lo que
-explica la diferencia de \num{0.45} ciclos por instrucción entre ambas
-arquitecturas en este programa.
+El costo arquitectónico de una carga se observa en sus ciclos y en sus
+instrucciones, sin necesidad de fijar un reloj. En cambio, la tasa en MIPS y
+el tiempo de ejecución dependen también de la frecuencia. Por ello, una
+menor cantidad de ciclos por instrucción no garantiza por sí sola un menor
+tiempo, y una mayor frecuencia tampoco garantiza una mayor tasa de
+procesamiento. La comparación temporal debe combinar ambas magnitudes para
+la misma carga.
 
-La microarquitectura segmentada presenta un ciclo por instrucción superior
-a la unidad en todos los casos, y la magnitud de la penalización depende
-del perfil de riesgos del programa. El valor más bajo se observa en
-\texttt{raw\_stress}, con \num{1.2511}, y el más alto en
-\texttt{branch\_stress}, con \num{1.9998}. Esta gradación es coherente con
-el diseño descrito en el~\cref{sec:pipeline}: el programa de dependencias
-RAW no presenta ningún ciclo de espera por derivación, y su penalización
-procede exclusivamente del vaciado por ramas tomadas; el programa de
-carga-uso presenta paradas por riesgo de carga inmediata; y el programa de
-ramas presenta el coste más elevado por la combinación de ambos efectos.
+\subsection{Descomposición de los ciclos de la arquitectura segmentada}
+\label{subsec:descomposicion_ciclos}
 
-La~\cref{tab:ciclos_penalizacion} descompone los ciclos del pipeline
-atribuyéndolos a cada mecanismo de penalización, y confirma que la suma de
-las contribuciones reproduce exactamente el número de ciclos medido.
+Los cuatro programas sintéticos permiten reconstruir un balance de ciclos a
+partir de sus instrucciones y de los mecanismos verificados. La
+\cref{tab:ciclos_penalizacion} separa las instrucciones retiradas, los ciclos
+asociados a saltos tomados, las esperas por dependencia inmediata después de
+una carga, la ocupación adicional de la división y el llenado inicial. La
+suma coincide con el contador total de cada programa. Esta coincidencia
+respalda la explicación propuesta, aunque las contribuciones no se midieron
+con contadores independientes de cada evento.
 
-\begin{table}[htbp]
-\centering
-\caption{Descomposición de los ciclos del pipeline por mecanismo de
-penalización. La última columna reproduce el número de ciclos medido en la
-~\cref{tab:benchmarks}, lo que valida de forma cruzada los costos por
-mecanismo documentados en el capítulo de implementación.}
-\label{tab:ciclos_penalizacion}
-\small
-\begin{tabular}{lrrrrrrr}
-\toprule
-\textbf{Programa} & \textbf{Ciclos} & \textbf{Retiradas} &
-\textbf{Vaciado} & \textbf{Carga-uso} & \textbf{Divisor} &
-\textbf{Relleno} & \textbf{Total} \\
-\midrule
-\texttt{raw\_stress}      & 1435 & 1147 &  284 &   0 &    0 & 4 & 1435 \\
-\texttt{load\_use\_stress} & 2236 & 1124 &  220 & 888 &    0 & 4 & 2236 \\
-\texttt{branch\_stress}   & 8005 & 4003 & 3998 &   0 &    0 & 4 & 8005 \\
-\texttt{m\_ext\_stress}   & 1236 &  154 &   58 &   0 & 1020 & 4 & 1236 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/tab_cycle_penalty}
 
-La descomposición confirma de manera cuantitativa tres afirmaciones
-formuladas en el capítulo de implementación. En primer lugar, el mecanismo
-de derivación no impone ningún ciclo de espera en el programa de
-dependencias RAW, ya que la contribución de ese programa a la columna de
-ciclos de espera es nula, y sus \num{284} ciclos adicionales se explican
-íntegramente por el vaciado de las \num{142} ramas tomadas, a dos ciclos
-por rama, según la~\cref{subsec:pipeline_control_flujo}. En segundo lugar,
-el riesgo de carga inmediata impone dos ciclos de espera por cada
-dependencia, lo que produce los \num{888} ciclos del programa
-correspondiente, de acuerdo con la~\cref{subsec:hazard_detection}. En
-tercer lugar, la latencia del divisor es idéntica en ambas arquitecturas,
-pues el módulo de la ALU es compartido, y por eso no constituye una
-diferencia entre los tratamientos.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/diagrams/fig_pipeline_ciclos.pdf}
+  \caption{Balance reconstruido de ciclos de los programas sintéticos en la
+  arquitectura segmentada. La altura total se contrasta con los contadores
+  de ejecución.}
+  \label{fig:pipeline_ciclos}
+\end{figure}
 
-El efecto agregado de estas penalizaciones se traduce en el
-desempeño de la~\cref{fig:throughput}. La microarquitectura
-monociclo alcanza \SI{52.92}{\MIPS} en los
-programas sin divisiones, mientras que la segmentada se sitúa entre
-\SI{27.23}{\MIPS} y \SI{43.52}{\MIPS}.
-La razón de esta diferencia es cuantificable a partir de los dos
-factores ya medidos: la ganancia de frecuencia del pipeline es del
-\SI{2.9}{\percent}, mientras que la penalización de ciclos por instrucción
-oscila entre el \SI{25}{\percent} y el \SI{100}{\percent}. El producto de
-ambos factores determina el resultado, y en los seis programas la segunda
-magnitud domina a la primera.
+En Dependencias se retiran \num{1149} instrucciones y se consumen
+\num{1295} ciclos. La diferencia se explica por 142 saltos tomados y cuatro
+ciclos de llenado inicial. No se necesitan ciclos adicionales para resolver
+las dependencias entre las sumas consecutivas. En Carga y uso, las cuatro
+parejas de carga y consumidor de cada una de las 111 iteraciones producen
+444 dependencias inmediatas. Con dos ciclos de espera por pareja, el balance
+incorpora 888 ciclos, además de 110 saltos tomados y cuatro ciclos de
+llenado.
 
-El caso de CoreMark merece un comentario aparte, porque es el único
-programa del conjunto que no fue escrito para aislar un mecanismo de
-riesgo, sino que reproduce el perfil de una carga de trabajo de propósito
-general. Sus valores de \num{1.3984} y \num{1.4016} ciclos por instrucción
-en el pipeline son representativos del coste medio de la resolución de
-riesgos en código real, y la estabilidad entre las dos configuraciones
-de iteraciones medidas, con una diferencia de \num{0.0032} ciclos por
-instrucción, indica que la medida no depende de la longitud de la
-ejecución. El resultado es igualmente desfavorable al pipeline, con un
-desempeño de \SI{38.85}{\MIPS} frente a
-los \SI{52.92}{\MIPS} de la monociclo, pero
-revela un matiz relevante para la interpretación: la penalización del
-pipeline en una carga general es sensiblemente menor que en los programas
-sintéticos de estrés, lo que indica que el coste de la segmentación
-depende de la concentración de riesgos del código y no es una constante.
+En Saltos se ejecutan dos bifurcaciones por iteración. La primera se toma
+1000 veces y la que controla el bucle se toma 999 veces. Los \num{1999}
+ciclos asociados a esos cambios de flujo explican la mayor parte de la
+diferencia entre \num{4005} instrucciones y \num{6008} ciclos. El balance
+corresponde a un ciclo adicional por salto tomado para este programa y esta
+implementación.
 
+En Extensión M se contabilizan \num{1020} ciclos adicionales de división en
+cada arquitectura. El programa ejecuta 30 divisiones, de modo que el exceso
+equivale a 34 ciclos por operación respecto al conteo base de una instrucción
+por ciclo. Ese valor no debe confundirse con las 32 iteraciones aritméticas
+de la unidad ni con la latencia total desde el ingreso de una instrucción
+hasta su retiro. La arquitectura segmentada añade, además, 29 ciclos por
+saltos tomados y cuatro de llenado. Así se obtienen \num{1209} ciclos frente
+a los \num{1176} del monociclo, una diferencia relativa del
+\SI{2.81}{\percent}.
+
+\subsection{CoreMark}
+\label{subsec:resultados_coremark}
+
+CoreMark complementa los sintéticos con una carga que combina operaciones
+sobre listas, matrices y máquinas de estados. Sus resultados permiten
+examinar una mezcla de dependencias y cambios de flujo, pero una sola carga
+no representa todas las aplicaciones de propósito general. En simulación,
+la arquitectura segmentada obtiene \num{1.2744} ciclos por instrucción con
+una iteración y \num{1.2780} con diez. La proximidad de ambos cocientes
+muestra un comportamiento semejante en esas dos configuraciones. La
+diferencia puede incluir el peso relativo de la inicialización y de la
+validación final, por lo que no se atribuye exclusivamente al llenado de las
+etapas.
+
+La ejecución física utiliza 2000 iteraciones y el mismo ejecutable en ambas
+microarquitecturas. Las observaciones seleccionadas del 12 de noviembre
+contabilizan \num{627612849} instrucciones en los dos casos. El monociclo
+requiere \num{627612883} ciclos y la arquitectura segmentada,
+\num{802319745}. Los resultados completos aparecen en la
+\cref{tab:coremark}.
+
+\input{tables/tab_results_coremark}
+
+La validación física se obtiene del estado de salida del programa. El
+ejecutable comprueba los códigos CRC calculados y solo comunica éxito si
+coinciden con los valores esperados. Ese resultado queda disponible en el
+registro \texttt{x5}, también denominado \texttt{t0}, que se
+lee mediante la consola al finalizar. Las dos observaciones registran el
+valor de éxito y conservan la identificación del ejecutable y del archivo
+de configuración de la FPGA. Se acredita así el resultado de la
+comprobación, aunque no se capturaron individualmente las palabras CRC en
+la ejecución física.
+
+Los tiempos se derivan de $T=\frac{C}{f}$. Con \SI{40}{\mega\hertz} para el
+monociclo se obtienen \SI{15.690322}{\second}, y con
+\SI{50}{\mega\hertz} para la arquitectura segmentada,
+\SI{16.046395}{\second}. Son duraciones calculadas con los ciclos
+contabilizados y el reloj configurado, no mediciones independientes con un
+instrumento externo. El cociente entre ambos tiempos es \num{0.9778}, por
+lo que la arquitectura segmentada entrega una tasa de iteraciones por
+segundo un \SI{2.22}{\percent} menor en la configuración desplegada. Su
+tiempo de ejecución es un \SI{2.27}{\percent} mayor.
+
+La tasa de trabajo se calcula dividiendo las 2000 iteraciones entre el
+tiempo derivado. Se obtienen \num{127.467} y \num{124.639} iteraciones por
+segundo. Al normalizar por frecuencia, los valores son \num{3.1867} y
+\num{2.4928} iteraciones por segundo por megahercio. Esta normalización
+separa el costo en ciclos de la diferencia de reloj, pero no elimina la
+dependencia respecto al ejecutable y a la organización de memoria. Aunque
+las ejecuciones superan diez segundos, el temporizador interno de CoreMark
+no produce una medición válida en este puerto. En consecuencia, se
+presentan tasas derivadas de los contadores y no una puntuación oficial del
+programa.
+
+La \cref{tab:coremark_escenarios} muestra cómo cambia la comparación al
+modificar la condición de reloj. Con la misma frecuencia, el mayor número
+de ciclos reduce la tasa de la arquitectura segmentada. Con los relojes
+desplegados, el incremento del \SI{25}{\percent} compensa casi toda esa
+diferencia. Al proyectar ambas ejecuciones a sus frecuencias máximas medias,
+el cociente aumenta a \num{1.0359}. Esa ventaja proyectada del
+\SI{3.59}{\percent} no contradice el resultado físico, porque utiliza
+frecuencias distintas de las empleadas en la ejecución.
+
+\input{tables/tab_results_coremark_scenarios}
+
+\subsection{Relación entre la ganancia de frecuencia y la penalización de ciclos}
+\label{subsec:umbral_aceleracion}
+
+Para un mismo programa, la aceleración temporal se define como el tiempo
+del monociclo dividido entre el de la arquitectura segmentada. Al sustituir
+el tiempo por el cociente entre ciclos y frecuencia se obtiene
+\begin{equation}
+  \label{eq:aceleracion_cocientes}
+  A=\frac{T_{\mathrm{mono}}}{T_{\mathrm{seg}}}
+   =\frac{f_{\mathrm{seg}}/f_{\mathrm{mono}}}
+           {C_{\mathrm{seg}}/C_{\mathrm{mono}}}.
+\end{equation}
+Si $A>1$, la arquitectura segmentada termina antes. Como los programas
+comparados retiran el mismo número de instrucciones, el cociente de ciclos
+coincide con el cociente de ciclos por instrucción. Esta equivalencia exige
+mantener tanto la carga como la frontera de conteo.
+
+El cociente entre las frecuencias máximas medias es de \num{1.3242}. En
+ese escenario, la arquitectura segmentada obtiene ventaja si el incremento
+relativo de ciclos es menor que el \SI{32.42}{\percent}. Dependencias y
+Extensión M cumplen esa condición, con incrementos del
+\SI{12.71}{\percent} y \SI{2.81}{\percent}. Carga y uso y Saltos la
+exceden, con \SI{88.99}{\percent} y \SI{50.01}{\percent}. Las variantes
+de CoreMark de simulación quedan por debajo del umbral, con incrementos
+aproximados del \SI{27.43}{\percent} y \SI{27.79}{\percent}, aunque su
+ventaja proyectada es pequeña frente a la dispersión de las réplicas.
+
+En la ejecución física el cociente de frecuencias es \num{1.25}. CoreMark
+de 2000 iteraciones requiere un \SI{27.84}{\percent} más de ciclos en la
+arquitectura segmentada y supera ese umbral. Esta relación explica el
+resultado temporal observado sin atribuir una superioridad general a
+ninguno de los diseños. El cociente de frecuencias medias utilizado aquí
+también debe distinguirse de la media de cinco cocientes pareados, empleada
+en la evaluación descriptiva de la siguiente sección.
+
+\section{Validación en placa}
+\label{sec:resultados_placa}
+
+Los cuatro programas sintéticos se ejecutaron físicamente en la FPGA DE1-SoC
+y sus contadores congelados se leyeron mediante la consola de vídeo VGA
+(del inglés \textit{Video Graphics Array}). Cada observación identifica las
+fuentes del diseño a nivel de transferencia de registros (RTL, del inglés
+\textit{Register Transfer Level}), el ejecutable, el archivo de
+configuración de la FPGA, el reloj y el protocolo de conteo. La
+\cref{tab:validacion_hardware} compara esas lecturas con la simulación.
+
+\input{tables/tab_results_hardware}
+
+En las ocho combinaciones de programa y arquitectura coinciden los ciclos y
+las instrucciones de la ejecución física con sus valores de simulación.
+Esta correspondencia respalda el uso de los contadores para caracterizar
+esas cargas en la implementación sintetizada. En los sintéticos, los
+registros físicos acreditan la finalización y los contadores, mientras que
+la comparación completa del estado arquitectónico se realizó en
+simulación. No se atribuye a una lectura de contadores una comprobación
+física de toda la memoria y del banco de registros.
+
+La observación de CoreMark se presenta por separado porque utiliza 2000
+iteraciones, frente a una y diez en simulación. La igualdad exacta de sus
+ciclos no se puede comprobar con esas simulaciones de distinta longitud.
+La evidencia física aporta el resultado satisfactorio de las comprobaciones
+CRC y un conteo de instrucciones idéntico entre ambas arquitecturas. Su
+cociente de ciclos por instrucción es cercano al de diez iteraciones,
+pero esa semejanza no sustituye una comparación de ejecuciones con el
+mismo número de iteraciones.
+
+La nueva campaña conserva una observación seleccionada por cada combinación
+de programa y arquitectura. En el CSV de CoreMark monociclo también aparece
+una lectura previa de \num{39361713} instrucciones, seguida de la lectura
+corregida de \num{627612849} para el mismo archivo de configuración. Se
+utiliza la última observación, consistente con el número de ciclos y con el
+conteo de la arquitectura segmentada. No se atribuye una causa física a la
+discrepancia ni se utiliza esa fila previa como una repetición válida.
+Los registros disponibles no constituyen una serie de repeticiones con la
+que estimar la variabilidad de las capturas físicas.
 
 \section{Evaluación de la hipótesis de trabajo}
 \label{sec:resultados_hipotesis}
 
-La evaluación de las hipótesis se realiza con el criterio fijado en el
-protocolo de medición: la hipótesis de investigación se considera sostenida
-para un programa cuando el extremo inferior de la dispersión del
-\textit{speedup}, definido como la media menos la desviación estándar,
-supera la unidad, y en caso contrario la hipótesis nula no se descarta. La
-~\cref{tab:hipotesis} presenta el resultado de este criterio para los seis
-programas medidos.
+La hipótesis se examina con la aceleración temporal de una misma carga. Para
+cada semilla se combina el conteo de ciclos del programa con la frecuencia
+máxima de la réplica correspondiente de cada microarquitectura. Se calculan
+así cinco cocientes de duración, de los que se obtienen la media y la
+desviación muestral. El emparejamiento por semilla organiza la comparación,
+pero no demuestra que las implementaciones compartan una perturbación
+aleatoria ni que se reduzca la varianza.
 
-\begin{table}[htbp]
-\centering
-\caption{Evaluación de la hipótesis de trabajo por programa. El criterio
-empleado es el definido en el protocolo de medición: la hipótesis de
-investigación se considera sostenida cuando el extremo inferior de la
-dispersión del \textit{speedup} supera la unidad.}
-\label{tab:hipotesis}
-\small
-\begin{tabular}{lrrrl}
-\toprule
-\textbf{Programa} & \textbf{\textit{Speedup} medio} &
-\textbf{Desviación estándar} & \textbf{Extremo inferior} & \textbf{Veredicto} \\
-\midrule
-\texttt{raw\_stress}      & 0.823 & 0.016 & 0.807 & H$_0$ no descartada \\
-\texttt{load\_use\_stress} & 0.517 & 0.010 & 0.508 & H$_0$ no descartada \\
-\texttt{branch\_stress}   & 0.515 & 0.010 & 0.505 & H$_0$ no descartada \\
-\texttt{m\_ext\_stress}   & 0.972 & 0.018 & 0.954 & H$_0$ no descartada \\
-\texttt{coremark\_iter1}  & 0.736 & 0.014 & 0.722 & H$_0$ no descartada \\
-\texttt{coremark\_iter10} & 0.734 & 0.014 & 0.720 & H$_0$ no descartada \\
-\bottomrule
-\end{tabular}
-\end{table}
+Se aplica la regla descriptiva indicada en la
+\cref{sec:protocolo_revision}, que exige una media menos desviación superior
+a uno para considerar favorable el resultado de un programa. Esta cantidad
+no es un intervalo de confianza y no permite aceptar o rechazar hipótesis
+con un nivel de significancia. La \cref{tab:hipotesis} y la
+\cref{fig:speedup} presentan la evaluación.
 
-La hipótesis de investigación no se sostiene en ninguno de los seis
-programas. El \textit{speedup} del pipeline respecto de la monociclo es
-inferior a la unidad en todos los casos, con valores que van desde \num{0.515}
-en el programa de ramas hasta \num{0.972} en el de la extensión M, de modo que
-el extremo inferior de la dispersión queda siempre claramente por debajo de
-la unidad. La hipótesis nula, formulada en la~\cref{subsec:hipotesis} como
-la ausencia de una mejora de desempeño a favor de la arquitectura
-segmentada, es por tanto la que resulta compatible con la evidencia
-recogida.
+\input{tables/tab_hypothesis}
 
-La magnitud de la desviación respecto de la paridad es lo que da
-importancia a este resultado. En los tres programas sintéticos, el pipeline
-consigue entre el \SI{18}{\percent} y el \SI{49}{\percent} menos
-desempeño que la microarquitectura monociclo, y en los dos
-programas de CoreMark la diferencia es del \SI{26}{\percent} y del
-\SI{27}{\percent}. Ninguna de estas cifras se sitúa dentro del margen de
-variación experimental, que la~\cref{subsec:estadistica} establece en torno
-al \SI{1.4}{\percent} de variación relativa en la frecuencia máxima. La
-diferencia observada es, por tanto, atribuible a las microarquitecturas y
-no a la variabilidad del proceso de medición.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/diagrams/fig_speedup.pdf}
+  \caption{Aceleración temporal proyectada por programa. Se representa la
+  media de los cinco cocientes pareados y una desviación muestral. La línea
+  en la unidad indica igualdad de tiempos.}
+  \label{fig:speedup}
+\end{figure}
 
-El resultado requiere una interpretación cuidadosa en dosrespectos que
-delimitan su alcance. El primero se refiere a la generalidad de la
-conclusión: como queda establecido en la~\cref{sec:resultados_cpi},
-la causa del resultado es que la ganancia de frecuencia atribuible a la
-segmentación en esta plataforma es del \SI{2.9}{\percent}, muy inferior a
-la que permite la segmentación del camino de datos enisolation. Esta
-ganancia se ve limitada porque la ruta que fija el período de reloj del
-sistema no pertenece a la ruta de datos del procesador, sino a la
-instrumentación de visualización. La segunda delimitación se refiere al
-carácter condicional del hallazgo: el resultado no contradice la evidencia
-recogida en la literatura sobre el beneficio de la segmentación en otras
-plataformas, sino que muestra que ese beneficio no se materializa cuando
-el diseño se integra en un sistema cuyo reloj está limitado por un
-componente común a ambas variantes.
+Dependencias y Extensión M cumplen la regla, con medias de \num{1.1760} y
+\num{1.2893}. Carga y uso y Saltos presentan medias de \num{0.7013} y
+\num{0.8836}, por lo que la frecuencia adicional resulta insuficiente para
+compensar sus esperas y cambios de flujo. En estos dos programas todos los
+cocientes pareados son menores que uno.
 
-Estos dos matices no modifican el veredicto de la~\cref{tab:hipotesis}, que
-se sostiene sobre los valores medidos, pero determinan la forma en que el
-resultado debe presentarse: como una evidencia empírica sobre el
-comportamiento de la segmentación en el sistema concreto implementado en
-este trabajo, y no como una refutación general del mecanismo de
-segmentación.
+CoreMark requiere una lectura más cuidadosa. Las medias proyectadas son de
+\num{1.0402} con una iteración y \num{1.0372} con diez, y los cinco
+cocientes de cada variante superan la unidad. Sin embargo, al restar la
+desviación muestral se obtienen \num{0.9980} y \num{0.9951}, por debajo del
+umbral de la regla. Por tanto, se informa una ventaja proyectada pequeña
+que no satisface el criterio descriptivo adoptado. No se interpreta este
+resultado como una pérdida media ni como una prueba de ausencia de mejora.
 
+El conjunto de resultados respalda un beneficio condicionado a la carga y
+al reloj considerado. La ejecución física de CoreMark aporta una
+comparación temporal distinta, con aceleración de \num{0.9778} a los
+relojes desplegados. Ni esta observación ni las proyecciones justifican
+afirmar que la segmentación mejora el desempeño de todos los programas.
 
 \section{Discusión de los resultados}
 \label{sec:resultados_discusion}
 
-Los resultados obtenidos permiten reunir tres afirmaciones en torno al
-comportamiento de la segmentación en la plataforma de la DE1-SoC.
+La comparación muestra que la arquitectura segmentada intercambia recursos
+lógicos por una mayor frecuencia máxima en la FPGA evaluada. El incremento
+del \SI{32.42}{\percent} se observa en las cinco semillas y se acompaña de
+un \SI{17.69}{\percent} más de ALM y un \SI{24.25}{\percent} más de
+registros. Este resultado caracteriza las dos implementaciones completas
+con su instrumentación. Aislar el costo exclusivo de los registros
+interetapa, de la derivación o de la consola requeriría implementaciones
+adicionales o un análisis jerárquico de recursos.
 
-La primera afirmación concierne a la frecuencia máxima. La segmentación del
-camino de datos produce una mejora de \SI{2.9}{\percent} en la frecuencia
-de operación, una mejora consistente en las cinco réplicas pero del mismo
-orden que la dispersión entre réplicas. La explicación se encuentra en que,
-en el diseño sintetizado, la ruta de mayor retardo no pertenece a la porción
-del camino de datos que la segmentación acorta, sino a lógica común a ambas
-microarquitecturas, según se analiza en la~\cref{sec:resultados_fmax}. La
-consecuencia es que la segmentación, que divide la ruta de datos del
-procesador en cinco etapas, no dispone de margen para elevar la frecuencia
-del sistema, porque el reloj del sistema no está determinado por esa ruta.
+La ventaja de frecuencia se traduce en menor tiempo solo cuando compensa
+los ciclos adicionales. Los programas de carga y uso y de saltos concentran
+eventos que impiden aprovechar plenamente la superposición de instrucciones.
+En cambio, la derivación mantiene bajo el costo de las dependencias
+aritméticas. El programa de la extensión M conserva un costo elevado de
+división en ambos diseños, pero la segmentación añade pocos ciclos respecto
+a ese costo común. Por eso una mayor frecuencia produce una ventaja
+relativa en esa carga, sin que el divisor de la arquitectura segmentada sea
+más rápido en ciclos.
 
-La segunda afirmación concierne al coste en recursos. La microarquitectura
-segmentada consume un \SI{68.1}{\percent} menos de elementos lógicos
-adaptativos y un \SI{79.3}{\percent} menos de registros, a cambio de un
-\SI{12.9}{\percent} más de bloques de memoria y un \SI{42.9}{\percent} más
-de bloques DSP. Esta reducción aparente del área no es el resultado de
-eliminar la lógica de resolución de riesgos, sino de la organización del
-camino de datos en cinco etapas con caminos combinacionales más cortos, así
-como de la estrategia de implementación de las memorias, que en ambas
-microarquitecturas se infieren en bloques M10K dedicados (el monociclo con
-lectura registrada de next PC y lectura en la segunda mitad del ciclo; el
-pipeline con lectura síncrona), como se explica en el~\cref{subsec:memorias}.
-El pipeline incorpora además los registros interetapa, la unidad de derivación
-y la unidad de detección de riesgos, cuyo coste queda enmascarado por el
-efecto anterior.
+CoreMark permite observar el efecto de la condición de comparación. Su
+sobrecosto de ciclos es cercano al \SI{28}{\percent}. El incremento del
+\SI{25}{\percent} del reloj físico no lo compensa, mientras que el
+incremento proyectado del \SI{32.42}{\percent} de la frecuencia máxima
+media sí lo hace ligeramente. La diferencia entre ambos resultados surge
+de las frecuencias utilizadas, no de ejecutar menos instrucciones en uno
+de los diseños. La coincidencia del conteo y la validación funcional
+permiten establecer esa distinción con mayor claridad que en la campaña
+anterior.
 
-La tercera afirmación concierne al rendimiento. La penalización por
-resolución de riesgos impone al pipeline entre el \SI{25}{\percent} y el
-\SI{100}{\percent} más ciclos por instrucción que a la microarquitectura
-monociclo, y ese incremento supera con holgura la ganancia de frecuencia
-obtenida. El resultado neto es un desempeño inferior en los seis
-programas, con una reducción que va del \SI{3}{\percent} en el programa de
-la extensión M, donde el divisor domina el recuento, al \SI{49}{\percent}
-en el programa de ramas.
+La frecuencia máxima y los recursos describen la implementación en Cyclone
+V. Los ciclos por instrucción describen el comportamiento de estas
+microarquitecturas para cada ejecutable y organización de memoria, sin
+depender del valor numérico del reloj. Esta separación permite discutir los
+mecanismos arquitectónicos, pero no trasladar directamente frecuencias,
+ocupaciones o tasas a otra FPGA. Tampoco se comparan las tasas derivadas de
+CoreMark con puntuaciones oficiales de otros procesadores, debido a las
+diferencias de puerto, compilación, memoria y protocolo de medición.
 
-La observación que articula las tres afirmaciones es que la penalización
-por riesgos y la ganancia de frecuencia son magnitudes de naturaleza distinta
-que no se compensan en esta plataforma. La primera depende del programa
-ejecutado y puede reducirse mediante mecanismos adicionales de resolución,
-como la predicción de saltos o la derivación adicional desde la etapa de
-escritura. La segunda depende del balance entre la ruta que limita el reloj
-y la ruta de datos del procesador, y en este diseño la primera domina. Por
-eso el resultado del capítulo debe entenderse como una propiedad del
-sistema implementado, y no como una limitación inherente al mecanismo de
-segmentación.
-
-La comparación con la literatura descrita en el
-\cref{sec:estado_arte} aporta un elemento de contraste adicional. Los trabajos
-revisados reportan ganancias de frecuencia asociadas a la segmentación muy
-superiores a la medida aquí, pero esas cifras proceden de dispositivos, de
-núcleos y de subconjuntos de instrucciones distintos, de modo que no son
-directamente trasladables a esta plataforma.\parencite{Li2024NRP,Heinz2019Catalog}
-La aportación de este trabajo es precisamente esa: cuantificar cuánto se reduce
-la ventaja esperada de la segmentación cuando ambas microarquitecturas se
-integran en un sistema completo cuyo período de reloj no está determinado por el
-camino de datos del procesador.
-
-La consecuencia metodológica de lo anterior es que el diseño experimental
-requiere una extensión para poder atribuir diferencias de rendimiento a la
-segmentación con plenitud de evidencia. La variante adicional que este
-trabajo no incluye, y que la~\cref{sec:resultados_recursos} señala como
-necesaria para aislar el efecto propio de la segmentación, es una
-microarquitectura monociclo con lectura síncrona de memorias, que comparada
-con la variante segmentada permitiría separar el efecto de la estrategia de
-implementación de memorias del efecto de la resolución de riesgos. Se
-propone como trabajo futuro, junto con la repetición de la campaña
-conservando el reporte de camino crítico de cada réplica, que permitiría
-atribuir la ruta limitante a un módulo concreto.
-
+El módulo de visualización permitió leer el estado de finalización y los
+contadores empleados en las observaciones físicas. Esta utilización
+demuestra su función como interfaz de inspección del sistema. La evaluación
+de su efecto sobre el aprendizaje requeriría actividades docentes y
+mediciones con estudiantes, que no forman parte de la campaña de desempeño.
 
 \section{Limitaciones de los resultados}
 \label{sec:resultados_limitaciones}
 
-Los resultados presentados en este capítulo deben interpretarse dentro de
-las siguientes limitaciones, que se derivan tanto del diseño del
-experimento como de las características de la plataforma de medición.
+La evaluación utiliza una FPGA Cyclone V, una configuración de herramientas
+y cinco semillas por microarquitectura. La desviación muestral describe la
+variación obtenida en esas implementaciones y no la incertidumbre de una
+medición física repetida. El modelo a \SI{85}{\celsius} tampoco sustituye
+ensayos ambientales con variaciones de temperatura o alimentación.
 
-La primera limitación es de alcance empírico. La campaña se ejecutó sobre
-una única FPGA Cyclone~V del modelo \texttt{5CSEMA5F31C6} de la tarjeta
-DE1-SoC~\cite{terasicDE1SoC}, con una versión determinada de Quartus
-Prime, y sin variación de las condiciones ambientales de síntesis más allá
-de la variación de semilla. Los coeficientes de variación obtenidos, del
-\SI{1.38}{\percent} y \SI{1.43}{\percent}, acotan la reproducibilidad del
-proceso de medición, pero no la variabilidad del comportamiento del
-procesador ante otras condiciones de ubicación, de temperatura o de alimentación,
-que este estudio no mide.
+Las tasas a frecuencia máxima combinan conteos de simulación con resultados
+del análisis temporal. Las ejecuciones físicas se realizaron a
+\SI{40}{\mega\hertz} y \SI{50}{\mega\hertz}, de modo que la operación a
+las frecuencias máximas no se comprobó experimentalmente. Además, los
+informes conservan puertos de entrada y salida sin restricciones completas
+y excepciones de análisis entre el procesador y el vídeo. Obtener una
+frecuencia máxima del dominio del procesador no acredita por sí solo el
+cierre temporal de todas las interfaces ni la corrección de los cruces de
+reloj.
 
-La segunda limitación es de la variable de respuesta principal. Los ciclos
-por instrucción se obtuvieron de los contadores embebidos en el RTL, y la
-frecuencia máxima del reporte de temporización. La combinación de ambas
-magnitudes supone que el período de reloj efectivamente alcanzado en el
-dispositivo es el que reporta el \textit{Timing Analyzer} tras la colocación
-y el enrutamiento, supuesto que no fue verificado de forma independiente
-mediante captura en hardware para los programas de mayor duración, dado que
-CoreMark no cabe en la memoria de instrucciones configurada para la
-síntesis.
+Las cinco réplicas de síntesis no equivalen a cinco ejecuciones físicas por
+programa. Las lecturas disponibles permiten contrastar contadores y, en
+CoreMark, comprobar el estado funcional de salida. No permiten estimar la
+repetibilidad de las capturas ni la dispersión del tiempo físico de un
+mismo archivo de configuración. La lectura corregida de CoreMark
+monociclo se conserva identificada como tal y no se combina con la fila
+inconsistente para calcular estadísticas.
 
-La tercera limitación es de la comparabilidad de los programas sintéticos.
-Los cuatro programas de estrés fueron diseñados para aislar mecanismos
-concretos de riesgo, y su perfil de ejecución es artificial en el sentido de
-que maximiza la frecuencia de un tipo de riesgo concreto. El programa de
-CoreMark corrige parcialmente esta limitación, pero su ejecución se
-realizó en simulación y no en el dispositivo, por lo que la extrapolación
-de sus cifras a la FPGA descansa en el mismo supuesto no verificado que se
-indica en la segunda limitación.
+La descomposición de ciclos de los sintéticos es una reconstrucción
+coherente con el programa y con los mecanismos verificados. Sin contadores
+independientes de saltos, dependencias y ocupación del divisor, la igualdad
+de la suma con el total no prueba por sí sola que esa descomposición sea
+única. En CoreMark no se atribuyen porcentajes de ciclos a cada riesgo,
+porque la instrumentación utilizada no permite medir esas contribuciones
+por separado.
 
-La cuarta limitación es de la identificación de la ruta limitante. La
-convergencia de las dos frecuencias máximas, pese a la diferencia estructural
-de sus caminos de datos, indica que la ruta de temporización de mayor
-retardo del sistema no se encuentra en la porción del camino de datos que
-la segmentación acorta, sino en lógica común a ambos diseños. La campaña de
-medición archivó la frecuencia máxima por réplica, pero no el reporte de
-camino crítico del \textit{Timing Analyzer} que permitiría atribuir esa
-ruta a un módulo concreto, por lo que la identificación definitiva queda
-pendiente. En consecuencia, la comparación entre microarquitecturas de este
-trabajo mide el comportamiento del sistema integrado, y la diferencia de
-frecuencia entre tratamientos queda comprimida por un factor común.
+La comprobación física de CoreMark conserva el resultado de validación
+CRC, pero no las palabras individuales de los códigos calculados. Su
+temporizador interno no es válido para obtener una puntuación oficial.
+Las tasas presentadas dependen del programa compilado, de la memoria y del
+reloj configurado, y las variantes de simulación tienen menos iteraciones
+que la ejecución física. Por tanto, su proximidad en ciclos por
+instrucción constituye una observación de coherencia y no una igualdad
+de trazas o de conteos entre configuraciones distintas.
 
-La quinta limitación es de la evaluación de la hipótesis. El criterio
-decisional empleado, basado en el extremo inferior de la dispersión del
-\textit{speedup}, es una regla de decisión de carácter descriptivo y no
-constituye una prueba de significación estadística. Con un tamaño muestral
-de cinco réplicas por tratamiento, el análisis admite un nivel de
-evidencia descriptivo y ninguna inferencia sobre la población de posibles
-ejecuciones de la herramienta de síntesis.
-
-Estas limitaciones delimitan el alcance de las conclusiones, pero no
-comprometen la consistencia interna de los resultados, que se apoya en el
-ciclo completo de verificación, medición y análisis descrito en los
-capítulos anteriores.
+Las conclusiones se limitan a los cuatro programas sintéticos, CoreMark y
+los casos funcionales verificados en la plataforma empleada. No se midió
+consumo energético ni se evaluó el aprendizaje con el módulo de visualización.

@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.0,6.90) {Registro interetapa EX/MEM};
-\node[nombre] at (5.0,-0.20) {rtl/pipeline/ex\_mem\_register.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk)   at (-0.2,6.20) {clk};
@@ -17,7 +16,7 @@
 \node[pin] (i_dir)   at (-0.2,2.45) {ex\_rd\_addr[4:0]\\
                                      ex\_instruction[31:0]\\
                                      ex\_pc, ex\_pc\_plus4};
-\node[pin] (i_ctl)   at (-0.2,1.35) {señales de control\\de memoria y escritura};
+\node[pin] (i_ctl)   at (-0.2,1.35) {control y validez\\de memoria y escritura};
 \node[pin] (i_csr)   at (-0.2,0.60) {señales de CSR\\y excepción};
 
 % ============ salidas ============
@@ -27,7 +26,7 @@
 \node[pinout] (o_dir)   at (10.2,2.45) {mem\_rd\_addr[4:0]\\
                                          mem\_instruction[31:0]\\
                                          mem\_pc, mem\_pc\_plus4};
-\node[pinout] (o_ctl)   at (10.2,1.35) {mismas señales\\para la etapa MEM};
+\node[pinout] (o_ctl)   at (10.2,1.35) {control y validez\\para la etapa MEM};
 \node[pinout] (o_csr)   at (10.2,0.60) {mismas señales\\para la etapa MEM};
 
 % ============ registro ============
@@ -36,7 +35,7 @@
    resultado de la ALU\\
    dato de almacenamiento\\
    dato de rs1\\
-   instrucción\\
+   instrucción y validez\\
    registro destino\\
    PC y PC+4\\
    control y CSR};
@@ -61,6 +60,6 @@
 \node[nota, anchor=west] at (1.8,6.45) {reloj, reinicio, detención y vaciado};
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\modulelegend{bus,senal,reloj,registro}
 \end{tikzpicture}
 \end{document}

@@ -47,7 +47,9 @@
 \pic at (25.71,10.42) {mux4};
 
 % ===== Pipeline registers =====
-\foreach \x/\regname in {6.9/{IF/ID}, 11.55/{ID/EX}, 19.95/{EX/MEM}, 24/{MEM/WB}} {
+\node[reg,dashed,fill=green!12] at (6.9,10.72) {};
+\node[font=\scriptsize,rotate=90] at (6.9,11.2) {IF/ID integrado en memoria};
+\foreach \x/\regname in {11.55/{ID/EX}, 19.95/{EX/MEM}, 24/{MEM/WB}} {
   \node[reg] at (\x,10.72) {};
   \node[font=\scriptsize, rotate=90] at (\x,11.92) {\regname};
 }
@@ -201,11 +203,8 @@
 \fill (5.2,3.502) circle (1pt);
 \draw[ctl] (5.2,3.502) -- (5.2,8.07) -- (6.7,8.07) -- (6.7,8.37);
 \node[sig] at (3.9,3.241) {stall};
-% flush of IF/ID and ID/EX
-\draw[ctl] (7.1,4.445) -- (7.1,8.37);
-\node[sig, rotate=90] at (7.1,6.04) {flush\_if\_id};
-\fill (7.1,7.78) circle (1pt);
-\draw[ctl] (7.1,7.78) -- (11.3,7.78) -- (11.3,8.37);
+% ID/EX invalidation; the IF/ID boundary captures the redirected fetch.
+\draw[ctl] (7.1,4.445) -- (7.1,7.78) -- (11.3,7.78) -- (11.3,8.37);
 \node[sig] at (9.5,7.519) {flush\_id\_ex};
 
 % ===== Trap =====

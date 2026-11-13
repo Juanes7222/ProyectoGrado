@@ -5,70 +5,57 @@
 \subsection{Contadores de rendimiento}
 \label{subsec:perf_counters}
 
-El sistema incorpora un módulo de contadores de rendimiento que permite medir el número de ciclos de reloj y las
-instrucciones ejecutadas por cada microarquitectura. Estos valores se utilizan para calcular el ciclo por
-instrucción (CPI) efectivo y comparar el comportamiento de los procesadores durante la ejecución de los programas
-de prueba. La instrumentación se diseñó bajo el principio de observador pasivo establecido en el ADR-024. Esto
-significa que los contadores reciben información sobre el funcionamiento del procesador, pero no intervienen en
-sus decisiones ni modifican el flujo de ejecución de las instrucciones.
+El sistema registra los ciclos transcurridos y las instrucciones retiradas
+mediante dos contadores de 64 bits. Su función es observar la ejecución y
+proporcionar los valores necesarios para calcular los ciclos por instrucción
+(CPI) y las tasas de procesamiento. Los contadores no seleccionan operandos
+ni deciden el flujo de instrucciones, pero forman parte del circuito
+sintetizado y su costo se incluye en los recursos y la temporización.
 
-El módulo utiliza dos contadores de 64 bits. El primero registra los ciclos de reloj transcurridos durante la
-ejecución, mientras que el segundo contabiliza las instrucciones consideradas válidas para la medición. Ambos se
-actualizan en cada flanco ascendente del reloj, siempre que el procesador se encuentre habilitado para ejecutar.
-La forma de contabilizar las instrucciones depende de la microarquitectura, debido a las diferencias en la
-organización de su ejecución.
+En monociclo, el conteo comienza cuando está disponible la primera
+instrucción y registra una instrucción por ciclo ordinario. Durante la
+ocupación del divisor se acumulan ciclos sin contabilizar retiros
+adicionales. En segmentada, cada instrucción lleva un indicador de validez
+hasta escritura de resultados. El retiro se reconoce cuando esa posición
+válida puede avanzar, evitando contar varias veces una instrucción retenida.
 
-En el procesador monociclo, cada ciclo en el que no se encuentra activa la unidad de división se contabiliza como
-una instrucción ejecutada. Esta condición permite mantener un ciclo por instrucción (CPI) de 1 durante la
-ejecución normal, ya que cada instrucción se completa en un único ciclo de reloj. La excepción corresponde a las
-operaciones de división y resto, que utilizan una unidad iterativa y requieren varios ciclos para producir sus
-resultados. Durante ese intervalo, el procesador permanece detenido y no se contabiliza una nueva instrucción.
+Una posición invalidada no representa trabajo del programa y no se cuenta.
+Una instrucción nula legítima sí se retira, aunque no cambie ningún registro.
+También se cuentan los saltos y los almacenamientos. Esta separación entre
+codificación y validez, documentada en ADR-053, sustituye el criterio inicial
+que identificaba las burbujas únicamente mediante una instrucción nula.
 
-En la arquitectura segmentada, el conteo se realiza cuando una instrucción válida alcanza la última etapa de la
-línea de procesamiento, correspondiente a la escritura de resultados (WB). Se excluyen las posiciones que
-contienen instrucciones nulas utilizadas durante las detenciones y los vaciados de la línea de procesamiento, así
-como los ciclos en los que la unidad de división mantiene detenida la ejecución. De esta manera, se contabilizan
-las instrucciones que completan su recorrido, incluidas las operaciones de salto y almacenamiento, aunque estas
-últimas no modifiquen el banco de registros. Este criterio permite relacionar el número de instrucciones
-contabilizadas con el trabajo efectivamente completado por el procesador.
+El modo de paso retiene los contadores junto con el procesador. La ventana
+de medición termina cuando se retira una escritura no nula en la dirección
+reservada para \texttt{tohost}. La escritura de finalización queda incluida
+y los valores activos y sus copias finales se congelan al mismo tiempo.
+El estado de terminación permanece disponible hasta el reinicio. Un código
+de fallo también finaliza la medición, pero se distingue de un resultado
+funcionalmente correcto antes de utilizar sus métricas.
 
-Los contadores también incorporan una habilitación que permite detener su actualización cuando se utiliza el modo
-de ejecución paso a paso. Así, mientras el procesador permanece congelado, los valores acumulados se conservan y
-la consola continúa mostrando el estado correspondiente al ciclo detenido. Adicionalmente, cuando el programa
-finaliza mediante una escritura del valor 1 en la dirección de memoria reservada para \texttt{tohost}, se
-almacenan copias de los contadores correspondientes a ese instante. Estos valores se mantienen disponibles para su
-consulta y son los que se presentan en la consola de visualización. Esto permite obtener las mediciones
-directamente sobre la FPGA, sin depender de instrumentación externa para contabilizar los ciclos y las
-instrucciones.
+La consola presenta las copias congeladas para permitir su lectura física.
+El programa puede haber terminado aunque un campo de pantalla todavía no
+se haya actualizado, por lo que la captura se realiza cuando la consola
+ha presentado el estado final estable. En CoreMark, además de los contadores,
+se observa el resultado de las comprobaciones funcionales conservado en un
+registro arquitectónico.
 
-La finalización del programa también se conserva mediante un mecanismo de retención de estado. Una vez detectada,
-esta condición permanece activa hasta que se reinicia el sistema. Su propósito es proporcionar una indicación
-estable que permita identificar el final de la ejecución tanto durante la captura de señales con SignalTap II en
-la FPGA como durante la lectura de resultados en las simulaciones realizadas con cocotb.
-
-La elección de contadores de 64 bits responde a la cantidad de ciclos que pueden acumularse durante las pruebas de
-rendimiento. Por ejemplo, la ejecución de CoreMark con \texttt{ITERATIONS=2000} sobre la FPGA genera
-aproximadamente \num{100} millones de ciclos. Aunque un contador de 32 bits, cuyo límite es de aproximadamente \num{4.3e9} valores, sería suficiente para estas ejecuciones, se adoptó una capacidad mayor para disponer de un
-margen amplio ante programas más extensos y futuras modificaciones del diseño \cite{Heinz2019Catalog}. Esta
-decisión requiere 128 elementos de almacenamiento adicionales para los dos contadores, sin considerar los
-registros utilizados para conservar los valores finales.
-
-La lógica de conteo incorpora operaciones de incremento y almacenamiento de valores, cuya complejidad es reducida
-frente a las unidades funcionales principales del procesador. Sin embargo, al formar parte del diseño sintetizado,
-su implementación puede influir en la utilización de recursos y en los resultados del análisis de temporización.
-Por esta razón, su costo debe considerarse dentro de la implementación completa y no asumirse como completamente
-independiente del hardware evaluado. La verificación de los contadores se realizó junto con las pruebas
-funcionales de ambas microarquitecturas, comprobando que los valores obtenidos correspondieran con el
-comportamiento esperado durante la ejecución de los programas sintéticos descritos en la \cref{sec:benchmarks_programas}.
+CoreMark de 2000 iteraciones acumula aproximadamente 628 millones de ciclos
+en monociclo y 802 millones en segmentada. Estos conteos caben en 32 bits,
+pero se utilizaron 64 bits para disponer de margen en ejecuciones más
+extensas. Los dos contadores requieren 128 bits de estado lógico, además
+de las dos copias de 64 bits y del control de finalización. Esa cantidad de
+estado no equivale necesariamente a igual número de registros físicos
+después de la optimización de síntesis.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/processor/perf_counters.pdf}
-  \caption{Diagrama de bloques de los contadores de rendimiento. El módulo acumula ciclos e instrucciones retiradas, guarda una copia congelada cuando el programa termina y no realimenta el camino de datos.}
+  \blockdiagram{figures/diagrams/modules/processor/perf_counters.pdf}
+  \caption{Instrumentación de ciclos e instrucciones retiradas. La
+  finalización incluye la instrucción que la comunica y conserva los
+  valores para su lectura.}
   \label{fig:bloque_contadores}
 \end{figure}
-
-
 
 \subsection{Módulo de visualización}
 \label{subsec:visualizacion}
@@ -81,7 +68,7 @@ La información del procesador se presenta mediante tres recursos de la tarjeta.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/processor/seven_seg.pdf}
+  \blockdiagram{figures/diagrams/modules/processor/seven_seg.pdf}
   \caption{Diagrama de bloques del controlador de displays de siete segmentos. El módulo traduce el valor hexadecimal de la instrucción en el patrón de segmentos que presenta la tarjeta.}
   \label{fig:bloque_displays}
 \end{figure}
@@ -94,7 +81,7 @@ La consola utiliza una resolución de 1280 $\times$ 720 píxeles a \SI{60}{\hert
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/pll.pdf}
+  \blockdiagram{figures/diagrams/modules/console/pll.pdf}
   \caption{Diagrama de bloques del generador del reloj de píxel. El PLL deriva el reloj de \SI{74.25}{\mega\hertz} que exige el modo 720p60 a partir del reloj de \SI{50}{\mega\hertz} de la tarjeta.}
   \label{fig:bloque_pll}
 \end{figure}
@@ -103,7 +90,7 @@ El barrido de la pantalla se controla mediante dos contadores, uno horizontal y 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/vga_controller.pdf}
+  \blockdiagram{figures/diagrams/modules/console/vga_controller.pdf}
   \caption{Diagrama de bloques del controlador de barrido VGA. Dos contadores, uno horizontal y otro vertical, producen los sincronismos y delimitan la zona visible de la pantalla.}
   \label{fig:bloque_vga_ctrl}
 \end{figure}
@@ -116,7 +103,7 @@ La memoria de video se implementa utilizando bloques de memoria dedicados M10K d
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/video_mem.pdf}
+  \blockdiagram{figures/diagrams/modules/console/video_mem.pdf}
   \caption{Diagrama de bloques de la memoria de video. Cada celda almacena el código de carácter y su atributo de color, y el arreglo se infiere en bloques M10K.}
   \label{fig:bloque_mem_video}
 \end{figure}
@@ -125,7 +112,7 @@ Para representar los caracteres almacenados, el sistema utiliza una memoria ROM 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/font_rom.pdf}
+  \blockdiagram{figures/diagrams/modules/console/font_rom.pdf}
   \caption{Diagrama de bloques de la memoria de la fuente de caracteres. La dirección se forma con el código del carácter y la fila del glifo, de acuerdo con el formato de \num{8}$\times$\num{16} píxeles.}
   \label{fig:bloque_fuente}
 \end{figure}
@@ -134,7 +121,7 @@ La conversión de la información almacenada en las memorias a los píxeles que 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/text_gen.pdf}
+  \blockdiagram{figures/diagrams/modules/console/text_gen.pdf}
   \caption{Diagrama de bloques del generador de texto. La posición del barrido se retrasa dos etapas para coincidir con las lecturas registradas de la memoria de video y de la tabla de glifos, y la paleta convierte el atributo en el color del píxel.}
   \label{fig:bloque_texto}
 \end{figure}
@@ -147,7 +134,7 @@ La lógica encargada de realizar esta actualización captura el estado del proce
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/screen_writer.pdf}
+  \blockdiagram{figures/diagrams/modules/console/screen_writer.pdf}
   \caption{Diagrama de bloques del escritor de la consola. El módulo captura el estado del ciclo, lo traduce a texto y escribe una celda por ciclo de píxel en la memoria de video. La versión segmentada añade el contenido de las etapas y el estado de los riesgos.}
   \label{fig:bloque_escritor}
 \end{figure}
@@ -166,14 +153,14 @@ Para evitar interferencias con el funcionamiento del procesador, estas ventanas 
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/program_shadow.pdf}
+  \blockdiagram{figures/diagrams/modules/console/program_shadow.pdf}
   \caption{Diagrama de bloques de la copia espejo de la memoria de instrucciones. Al ser el programa de solo lectura, la copia se carga del mismo archivo y se limita a servir de ventana para la consola.}
   \label{fig:bloque_espejo_programa}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/data_shadow.pdf}
+  \blockdiagram{figures/diagrams/modules/console/data_shadow.pdf}
   \caption{Diagrama de bloques de la copia espejo de la memoria de datos. La escritura replica las señales de la memoria del procesador y la lectura se realiza en el dominio del reloj de píxel.}
   \label{fig:bloque_espejo_datos}
 \end{figure}
@@ -182,11 +169,15 @@ El cuarto bloque resume la actividad de ejecución. En la arquitectura segmentad
 
 \paragraph{Modo de ejecución paso a paso.}
 
-Debido a que el procesador opera con un reloj de \SI{50}{\mega\hertz}, cada ciclo tiene una duración de apenas \SI{20}{\nano\second}. Este intervalo dificulta la observación directa de los cambios internos mediante los dispositivos físicos de la tarjeta. Para facilitar el seguimiento de la ejecución, se implementó un modo de paso a paso que permite congelar el procesador y avanzar de manera controlada. El interruptor \texttt{SW[9]} habilita este modo y cada pulsación de \texttt{KEY[1]} permite avanzar exactamente un ciclo de reloj. La Figura~\ref{fig:bloque_modo_paso} presenta la organización del circuito encargado de controlar este comportamiento.
+Los ciclos físicos duran \SI{25}{\nano\second} en monociclo y \SI{20}{\nano\second} en segmentada,
+con relojes de \SI{40}{\mega\hertz} y \SI{50}{\mega\hertz}, respectivamente. Esos intervalos
+dificultan observar directamente la evolución del estado. El modo de paso permite retener el procesador
+y avanzar un ciclo con cada pulsación de \texttt{KEY[1]}, mientras \texttt{SW[9]} mantiene habilitada
+la pausa. La Figura~\ref{fig:bloque_modo_paso} muestra el circuito de control.
 
 \begin{figure}[H]
   \centering
-  \includegraphics{figures/diagrams/modules/console/step_mode.pdf}
+  \blockdiagram{figures/diagrams/modules/console/step_mode.pdf}
   \caption{Diagrama de bloques del control del modo de paso. El interruptor \texttt{SW[9]} solicita la congelación y cada pulsación de \texttt{KEY[1]} libera el procesador durante un único ciclo.}
   \label{fig:bloque_modo_paso}
 \end{figure}
@@ -197,5 +188,9 @@ El congelamiento se realiza mediante la retención de los registros que almacena
 
 La verificación del módulo de visualización se realizó mediante bancos de pruebas desarrollados en SystemVerilog. Las pruebas comprueban que la generación de video respete la duración esperada de cada cuadro, correspondiente a 1650 ciclos horizontales por 750 líneas verticales y una frecuencia de actualización de \SI{60}{\hertz}. También se verifica que las direcciones de lectura de la memoria de video permanezcan dentro del espacio asignado a la pantalla, que los caracteres pertenecientes a un mismo campo correspondan a una única captura del estado del procesador y que los valores presentados en el banco de registros coincidan con los datos disponibles en el bus de escritura.
 
-Finalmente, el costo de esta consola en términos de utilización de recursos y temporización se considera parte de la implementación completa sobre la FPGA DE1-SoC. Debido a que el módulo se incorpora en ambas microarquitecturas, sus resultados deben identificarse por separado al analizar los recursos utilizados y la frecuencia máxima alcanzada por cada diseño.
+El costo de la consola se incluye en la implementación completa de cada diseño.
+La campaña no sintetiza variantes sin visualización ni desagrega su ocupación,
+por lo que no se asigna un costo aislado a ese subsistema. La presencia de
+excepciones de temporización entre los dominios de procesador y vídeo tampoco
+demuestra por sí sola la captura coherente de todas sus transferencias.
 

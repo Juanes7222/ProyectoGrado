@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.30,7.35) {Memoria de datos (segmentado)};
-\node[nombre] at (5.30,0.30) {rtl/pipeline/data\_memory\_pipe.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk)  at (-0.2,6.80) {clk};
@@ -55,6 +54,6 @@
 \draw[bus] (3.30,5.60) -- (3.30,0.95) -- (11.00,0.95) node[ancho, pos=0.85, above] {32};
 \fill (3.30,5.60) circle (1pt);
 
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{bus,senal,reloj,bloque,registro,memoria,control,union,ancho}
 \end{tikzpicture}
 \end{document}

@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (4.8,7.20) {Control del modo de paso};
-\node[nombre] at (4.8,-0.20) {rtl/shared/step\_mode\_ctrl.sv};
 
 % ============ entradas y salidas ============
 \node[pin] (i_clk) at (-0.2,6.50) {clk};
@@ -35,8 +34,10 @@
 \draw[reloj] (1.4,6.00) -- (ks.north -| {1.4,0});
 
 % Extensión de reloj y reinicio hacia el sincronizador inferior (ss)
-\draw[reloj] (ks.south -| {1.9,0}) -- (ss.north -| {1.9,0});
-\draw[reloj] (ks.south -| {1.4,0}) -- (ss.north -| {1.4,0});
+\fill (0.4,6.50) circle (1.5pt);
+\fill (0.7,6.00) circle (1.5pt);
+\draw[reloj] (0.4,6.50) -- (0.4,3.90) -- (1.9,3.90) -- (ss.north);
+\draw[reloj] (0.7,6.00) -- (0.7,3.65) -- (1.4,3.65) -- (ss.north -| 1.4,0);
 
 \node[nota, anchor=west] at (2.2,6.65) {reloj y reinicio};
 
@@ -54,6 +55,6 @@
 \node[nota, anchor=west] at (8.2,4.90) {libera 1 ciclo};
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\modulelegend{senal,reloj,bloque,registro,control,union}
 \end{tikzpicture}
 \end{document}

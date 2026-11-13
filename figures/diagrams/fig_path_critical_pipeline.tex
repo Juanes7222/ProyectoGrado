@@ -65,12 +65,14 @@
 % Pipeline context
 
 \node[font=\bfseries] at (7.25,10.65)
-    {Ubicación del recorrido analizado en el pipeline};
+    {Ubicación del recorrido analizado en la segmentación};
+\node[secondary] at (7.25,10.32)
+    {IF/ID representa la frontera integrada en la salida registrada de la memoria};
 
 \node[stage] (ifStage) at (1.28,9.75)
     {\textbf{IF}\\Búsqueda};
 
-\node[pipelineReg] (ifId) at (2.78,9.75)
+\node[pipelineReg,dashed] (ifId) at (2.78,9.75)
     {\rotatebox{90}{IF/ID}};
 
 \node[stage] (idStage) at (4.29,9.75)

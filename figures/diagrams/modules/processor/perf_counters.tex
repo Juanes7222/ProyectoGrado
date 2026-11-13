@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.0,7.00) {Contadores de rendimiento};
-\node[nombre] at (5.0,-0.20) {rtl/shared/perf\_counter.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk)  at (-0.2,6.40) {clk};
@@ -12,7 +11,7 @@
 \node[pin] (i_en)   at (-0.2,5.00) {enable};
 \node[pin] (i_div)  at (-0.2,3.80) {div\_busy};
 \node[pin] (i_wb)   at (-0.2,3.20) {valid\_wb};
-\node[pin] (i_done) at (-0.2,1.35) {program\_done};
+\node[pin] (i_done) at (-0.2,1.35) {program\_done\_pulse};
 
 % ============ salidas ============
 \node[pinout] (o_cyc)   at (10.2,4.90) {cycle\_count[63:0]};
@@ -28,10 +27,10 @@
   {Contador de ciclos};
 \node[registro, minimum height=1.1cm, text width=2.6cm, align=center] (ins) at (5.4,3.70)
   {Contador de\\instrucciones};
-\node[control, minimum height=1.1cm, text width=1.8cm, align=center] (sync) at (8.0,2.70)
+\node[registro, minimum height=1.1cm, text width=1.8cm, align=center] (sync) at (8.0,2.70)
   {Memoria\\del fin};
 \node[registro, minimum height=1.3cm, text width=2.6cm, align=center] (cap) at (5.4,1.35)
-  {Captura al terminar\\\tiny copia congelada};
+  {Captura al retirar\\\tiny incluye la instrucción final};
 
 % ============ reloj y reinicio (caída vertical limpia) ============
 \draw[reloj] (i_clk.east) -- (5.8,6.40) -- (cyc.north -| {5.8,0});
@@ -58,6 +57,6 @@
 \draw[senal] (sync.east) -- (o_sync.west);
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\modulelegend{bus,senal,reloj,registro,control,ancho}
 \end{tikzpicture}
 \end{document}

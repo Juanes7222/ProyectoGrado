@@ -11,8 +11,8 @@
 
 \caption{
   Inventario de los módulos implementados en el RTL.
-  Los módulos ubicados en \texttt{shared/} se reutilizan en ambas
-  microarquitecturas. Los redactores de pantalla, en cambio,
+  El directorio \texttt{shared/} reúne componentes reutilizables; su uso
+  efectivo se indica en la segunda columna. Los redactores de pantalla
   tienen implementaciones específicas para cada arquitectura.
 }
 \label{tab:modulos_rtl} \\
@@ -78,6 +78,10 @@ Banco de 32 registros de 32 bits, con lectura asíncrona, escritura síncrona y 
 Decodifica valores hexadecimales para su representación en los displays de siete segmentos de la tarjeta (\cref{subsec:visualizacion}) \\
 
 % Shared visualization modules
+\texttt{cpu\_pll} &
+\texttt{top\_single\_cycle} &
+Deriva el reloj de \SI{40}{\mega\hertz} del monociclo desde el oscilador de \SI{50}{\mega\hertz}. La arquitectura segmentada utiliza directamente el reloj de entrada. \\
+
 \midrule
 \multicolumn{3}{l}{\textbf{Módulos compartidos del subsistema de visualización (\texttt{shared/})}} \\
 \midrule
@@ -180,8 +184,8 @@ Detecta riesgos de datos asociados a dependencias después de cargas, a la ocupa
 Registro interetapa ID/EX. Transfiere la información de la decodificación a la ejecución y permite invalidar su contenido ante bifurcaciones, excepciones y dependencias después de cargas. También permite retener su estado durante las operaciones de división (\cref{subsec:interstage_regs}) \\
 
 \texttt{if\_id\_register} &
-\texttt{top\_pipeline} &
-Registro interetapa IF/ID. Conserva la dirección y la instrucción obtenidas durante la búsqueda, y permite retener o invalidar su contenido según las condiciones de ejecución (\cref{subsec:interstage_regs}) \\
+No instanciado &
+Módulo conservado en el repositorio. En la implementación final, la frontera IF/ID utiliza la salida registrada de la memoria de instrucciones y el registro de su dirección (\cref{subsec:interstage_regs}) \\
 
 \texttt{instruction\_memory\_pipe} &
 \texttt{top\_pipeline} &
@@ -189,7 +193,7 @@ Memoria de instrucciones con lectura síncrona, organizada para utilizar bloques
 
 \texttt{mem\_wb\_register} &
 \texttt{top\_pipeline} &
-Registro interetapa MEM/WB. Conserva los resultados obtenidos durante el acceso a memoria y los transfiere a la etapa de escritura. No contempla un mecanismo de vaciado de su contenido (\cref{subsec:interstage_regs}) \\
+Registro MEM/WB. Conserva resultados, control y validez para el retiro. El dato cargado procede directamente de la salida registrada de memoria; el puerto de carga de este registro queda conectado a cero (\cref{subsec:interstage_regs}) \\
 
 \texttt{pc\_unit} &
 \texttt{top\_pipeline} &

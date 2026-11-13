@@ -4,32 +4,31 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (5.0,6.90) {Registro interetapa MEM/WB};
-\node[nombre] at (5.0,-0.20) {rtl/pipeline/mem\_wb\_register.sv};
 
 % ============ entradas ============
 \node[pin] (i_clk)   at (-0.2,6.20) {clk};
 \node[pin] (i_rst)   at (-0.2,5.70) {rst};
 \node[pin] (i_stall) at (-0.2,5.10) {stall};
 \node[pin] (i_datos) at (-0.2,3.75) {mem\_alu\_result[31:0]\\
-                                     mem\_dm\_rd\_data[31:0]\\
+                                     mem\_dm\_rd\_data = 0\\
                                      mem\_rs1\_data[31:0]};
 \node[pin] (i_dir)   at (-0.2,2.45) {mem\_rd\_addr[4:0]\\
                                      mem\_instruction[31:0]\\
                                      mem\_pc, mem\_pc\_plus4};
-\node[pin] (i_ctl)   at (-0.2,1.35) {señal de escritura y\\
-                                     origen del dato};
+\node[pin] (i_ctl)   at (-0.2,1.35) {escritura, origen\\
+                                     y validez};
 \node[pin] (i_csr)   at (-0.2,0.60) {señales de CSR\\
                                      y excepción};
 
 % ============ salidas ============
 \node[pinout] (o_datos) at (10.2,3.75) {wb\_alu\_result[31:0]\\
-                                         wb\_dm\_rd\_data[31:0]\\
+                                         wb\_dm\_rd\_data no usado\\
                                          wb\_rs1\_data[31:0]};
 \node[pinout] (o_dir)   at (10.2,2.45) {wb\_rd\_addr[4:0]\\
                                          wb\_instruction[31:0]\\
                                          wb\_pc, wb\_pc\_plus4};
-\node[pinout] (o_ctl)   at (10.2,1.35) {escritura en el\\
-                                         banco de registros};
+\node[pinout] (o_ctl)   at (10.2,1.35) {escritura y validez\\
+                                         para el retiro};
 \node[pinout] (o_csr)   at (10.2,0.60) {señales de CSR\\
                                          y excepción};
 
@@ -37,9 +36,9 @@
 \node[registro, minimum height=4.2cm, text width=3.2cm, align=center] (reg) at (5.0,2.30)
   {\textbf{Datos de escritura}\\
    resultado de la ALU\\
-   dato leído de memoria\\
+   campo de carga reservado\\
    dato de rs1\\
-   instrucción\\
+   instrucción y validez\\
    registro destino\\
    PC y PC+4\\
    control y CSR};
@@ -63,6 +62,6 @@
 \node[nota, anchor=west] at (1.8,6.45) {reloj, reinicio y detención};
 
 % ============ marco ============
-\node[marco, fit={(current bounding box)}, inner sep=8pt] {};
+\modulelegend{bus,senal,reloj,registro}
 \end{tikzpicture}
 \end{document}

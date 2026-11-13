@@ -4,7 +4,6 @@
 \begin{tikzpicture}
 % ============ marco ============
 \node[titulo] at (4.8,5.35) {Generador del reloj de píxel (PLL)};
-\node[nombre] at (4.8,0.22) {rtl/shared/vga\_pll.sv};
 
 % ============ entradas y salidas ============
 \node[pin] (i_clk) at (-0.2,4.10) {clk\_in\\(50 MHz)};
@@ -20,14 +19,14 @@
 \node[bloque, minimum height=1.0cm] (lock) at (5.1,2.60)
   {Detector\\de enganche};
 
-\draw[bus] (0,4.10) -- (div.west);
-\draw[bus] (div.east) -- (osc.west);
-\draw[bus] (osc.east) -- (9.6,4.10);
-\draw[senal] (0,3.00) -- (2.30,3.00) -- (div.south);
+\draw[reloj] (i_clk.east) -- (div.west);
+\draw[reloj] (div.east) -- (osc.west);
+\draw[reloj] (osc.east) -- (o_clk.west);
+\draw[reloj] (i_rst.east) -- (2.30,3.00) -- (div.south);
 \draw[senal] (osc.south) -- (lock.north);
 \draw[senal] (lock.east) -- (9.20,2.60) -- (9.20,3.00) -- (9.60,3.00);
 \node[nota, anchor=west] at (6.10,4.28) {74{,}25 MHz};
 
-\node[marco, fit={(current bounding box)}, inner sep=9pt] {};
+\modulelegend{senal,reloj,bloque,control}
 \end{tikzpicture}
 \end{document}
