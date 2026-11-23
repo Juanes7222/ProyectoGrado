@@ -1,0 +1,26 @@
+{
+  "rtl_sha256": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+  "verification_sha256": "50d92989fff54730f1b9adbc33d749350f918763c24be5e60766619d26ccb3b6",
+  "groups": {
+    "common": {
+      "passed": 120,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "e8fdce429ad55492f6fc1576a9c1de9d9e9ef38682e8554cdc19bd502245e747"
+    },
+    "single_cycle": {
+      "passed": 51,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "0faf4fde12a20098983593a810593f608830cc0f9fe6227589f707b909b0c013"
+    },
+    "pipeline": {
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "1c4995324dad5f320b20ceb27826d47b8571e2ec02ad38c49dc558332cb80425"
+    }
+  },
+  "passed": 268,
+  "log_sha256": "ece768661f671574e373b7b7e7ad31b54f5186d87712f6cc2136121f0a2452dd"
+}

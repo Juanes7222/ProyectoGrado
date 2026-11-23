@@ -1,0 +1,15 @@
+arch,metric,n,mean,std,cv_pct,min,max
+single_cycle,fmax,5,46.066,1.084,2.353,44.940,47.470
+single_cycle,alms,5,4613.800,15.450,0.335,4589.000,4629.000
+single_cycle,registers,5,7576.800,6.301,0.083,7570.000,7584.000
+single_cycle,ram_blocks,5,60.000,0.000,0.000,60.000,60.000
+single_cycle,dsp_blocks,5,10.000,0.000,0.000,10.000,10.000
+single_cycle,memory_bits,5,475648.000,0.000,0.000,475648.000,475648.000
+single_cycle,pins,5,90.000,0.000,0.000,90.000,90.000
+pipeline,fmax,5,60.686,0.903,1.488,59.820,61.810
+pipeline,alms,5,5594.200,34.449,0.616,5557.000,5635.000
+pipeline,registers,5,9278.800,42.599,0.459,9211.000,9320.000
+pipeline,ram_blocks,5,60.000,0.000,0.000,60.000,60.000
+pipeline,dsp_blocks,5,10.000,0.000,0.000,10.000,10.000
+pipeline,memory_bits,5,475648.000,0.000,0.000,475648.000,475648.000
+pipeline,pins,5,90.000,0.000,0.000,90.000,90.000

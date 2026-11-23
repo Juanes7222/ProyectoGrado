@@ -1,0 +1,65 @@
+\subsection{Revisión del contrato temporal de la salida VGA}
+\label{subsec:contrato_vga}
+
+La interfaz externa se interpreta a partir de sus conexiones físicas. El
+manual de la FPGA DE1-SoC identifica un convertidor ADV7123 para los colores,
+utiliza los ocho bits superiores de cada canal y conecta los sincronismos
+horizontal y vertical directamente desde la FPGA al monitor
+\parencite[sec.~3.6.6, fig.~3-22]{Terasic2019DE1SoCManual}. Por ello, las
+24 salidas de color y la señal de borrado se analizan respecto al reloj
+enviado al convertidor, mientras que los sincronismos tienen límites de
+latencia separados.
+
+La revisión posterior a la campaña incorpora el módulo compartido
+\texttt{vga\_output\_stage}. Este registra los colores en el flanco
+ascendente del reloj de píxel y envía al convertidor el reloj invertido.
+El muestreo del DAC queda nominalmente a medio período de la actualización
+de los datos. El borrado y los sincronismos recorren tres registros, que
+compensan los dos ciclos del generador de texto y el registro de salida.
+Esta organización se registra en ADR-059 como decisión del proyecto;
+la hoja de datos establece
+que el ADV7123 captura datos y controles en el flanco ascendente de su
+entrada de reloj \parencite[tabla~8, p.~10]{AnalogDevices2010ADV7123}.
+
+Para alimentación de \SI{3.3}{\volt}, el fabricante especifica
+\SI{0.2}{\nano\second} de establecimiento y \SI{1.5}{\nano\second} de
+retención \parencite[tabla~6, p.~8]{AnalogDevices2010ADV7123}. Si
+$\Delta$ representa el presupuesto simétrico para la diferencia de retardo
+externo entre datos y reloj, las restricciones utilizadas son
+\begin{align}
+  d_{\max} &= \SI{0.2}{\nano\second} + \Delta, \\
+  d_{\min} &= -\bigl(\SI{1.5}{\nano\second} + \Delta\bigr).
+  \label{eq:presupuesto_vga}
+\end{align}
+El valor nominal $\Delta=\SI{0.5}{\nano\second}$ produce
+\texttt{set\_output\_delay -max 0.700} y
+\texttt{set\_output\_delay -min -2.000}. El reloj generado tiene como
+destino el puerto físico \texttt{vga\_clock}, de modo que su recorrido
+por la FPGA participa en el análisis. El uso de restricciones de salida
+para representar requisitos del receptor y condiciones externas sigue
+el modelo de temporización de Quartus
+\parencite[secs.~2.3.5.2 y 2.3.6]{Intel2018TimingAnalyzer}.
+
+El presupuesto de \SI{0.5}{\nano\second} es una hipótesis de diseño,
+no una medición de pistas ni un límite garantizado por Terasic. Los
+sincronismos tienen un máximo de latencia de un período de píxel y un
+mínimo de cero, definidos por el proyecto; no se les atribuyen requisitos
+de captura del DAC. Tampoco se excluyen las rutas de color del análisis.
+El PLL existente produce aproximadamente \SI{74.24}{\mega\hertz}, con
+un período de \SI{13.469}{\nano\second}, según el informe de relojes;
+\SI{74.25}{\mega\hertz} designa aquí el valor nominal del formato 720p60.
+La duración mínima de los pulsos del DAC depende del grado del componente:
+para el de \SI{140}{\mega\hertz} se especifican
+\SI{2.85}{\nano\second} tanto en alto como en bajo
+\parencite[tabla~6, p.~8]{AnalogDevices2010ADV7123}. El informe de ancho
+de pulso del modelo FPGA no comprueba por sí solo esas duraciones en el
+receptor externo; la identificación del grado instalado y las condiciones
+eléctricas de esa entrada permanecen como condiciones de la interfaz.
+
+El procedimiento de sensibilidad de la
+\cref{subsec:protocolo_temporal_vga} cuantifica cómo cambian los márgenes
+ante otras hipótesis externas. Su finalidad es respaldar el objetivo de
+visualización y la confiabilidad de la lectura de contadores, sin añadir
+un objetivo de caracterización eléctrica de la placa. Esta revisión no
+se atribuye retroactivamente a los bitstreams ni a los resultados de la
+campaña histórica del \cref{chap:resultados}.

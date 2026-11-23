@@ -1,0 +1,27 @@
++---------------------+
+; Unconstrained Paths ;
++---------------------+
++------------------------------------------------+
+; Unconstrained Paths Summary                    ;
++---------------------------------+-------+------+
+; Property                        ; Setup ; Hold ;
++---------------------------------+-------+------+
+; Illegal Clocks                  ; 0     ; 0    ;
+; Unconstrained Clocks            ; 0     ; 0    ;
+; Unconstrained Input Ports       ; 0     ; 0    ;
+; Unconstrained Input Port Paths  ; 0     ; 0    ;
+; Unconstrained Output Ports      ; 0     ; 0    ;
+; Unconstrained Output Port Paths ; 0     ; 0    ;
++---------------------------------+-------+------+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Clock Status Summary                                                                                                                                                          ;
++--------------------------------------------------------------------------+--------------------------------------------------------------------------+-----------+-------------+
+; Target                                                                   ; Clock                                                                    ; Type      ; Status      ;
++--------------------------------------------------------------------------+--------------------------------------------------------------------------+-----------+-------------+
+; clk                                                                      ; clk                                                                      ; Base      ; Constrained ;
+; u_vga_pll|u_altpll|auto_generated|generic_pll1~FRACTIONAL_PLL|vcoph[0]   ; u_vga_pll|u_altpll|auto_generated|generic_pll1~FRACTIONAL_PLL|vcoph[0]   ; Generated ; Constrained ;
+; u_vga_pll|u_altpll|auto_generated|generic_pll1~PLL_OUTPUT_COUNTER|divclk ; u_vga_pll|u_altpll|auto_generated|generic_pll1~PLL_OUTPUT_COUNTER|divclk ; Generated ; Constrained ;
+; vga_clock                                                                ; vga_dac_clock                                                            ; Generated ; Constrained ;
++--------------------------------------------------------------------------+--------------------------------------------------------------------------+-----------+-------------+
+

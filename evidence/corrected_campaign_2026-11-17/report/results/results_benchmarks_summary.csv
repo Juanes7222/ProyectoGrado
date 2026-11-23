@@ -1,0 +1,13 @@
+program,architecture,result,cycle_count,instr_retired,cpi,ipc,fmax_mean_mhz,throughput_mean_mips,throughput_std_mips,latency_ms,speedup_mean,speedup_std,verdict
+branch_stress,single_cycle,pass,4005,4005,1.0000,1.0000,46.07,46.066,1.084,0.0869,0.8783,0.0109,H0
+branch_stress,pipeline,pass,6008,4005,1.5001,0.6666,60.69,40.454,0.602,0.0990,0.8783,0.0109,H0
+coremark_iter1,single_cycle,pass,329484,329450,1.0001,0.9999,46.07,46.061,1.084,7.1524,1.0340,0.0129,H1
+coremark_iter1,pipeline,pass,419846,329450,1.2744,0.7847,60.69,47.620,0.709,6.9183,1.0340,0.0129,H1
+coremark_iter10,single_cycle,pass,3153672,3153638,1.0000,1.0000,46.07,46.066,1.084,68.4599,1.0311,0.0128,H1
+coremark_iter10,pipeline,pass,4030198,3153638,1.2780,0.7825,60.69,47.487,0.707,66.4107,1.0311,0.0128,H1
+load_use_stress,single_cycle,pass,1126,1126,1.0000,1.0000,46.07,46.066,1.084,0.0244,0.6972,0.0087,H0
+load_use_stress,pipeline,pass,2128,1126,1.8899,0.5291,60.69,32.111,0.478,0.0351,0.6972,0.0087,H0
+m_ext_stress,single_cycle,pass,1176,156,7.5385,0.1327,46.07,6.111,0.144,0.0255,1.2817,0.0159,H1
+m_ext_stress,pipeline,pass,1209,156,7.7500,0.1290,60.69,7.830,0.117,0.0199,1.2817,0.0159,H1
+raw_stress,single_cycle,pass,1149,1149,1.0000,1.0000,46.07,46.066,1.084,0.0249,1.1691,0.0145,H1
+raw_stress,pipeline,pass,1295,1149,1.1271,0.8873,60.69,53.844,0.801,0.0213,1.1691,0.0145,H1

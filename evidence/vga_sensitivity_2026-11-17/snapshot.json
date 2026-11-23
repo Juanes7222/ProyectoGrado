@@ -1,0 +1,26 @@
+{
+  "manual": {
+    "file": "rv32im-pipeline-de1soc/DE1-SoC_User_manual_revf.pdf",
+    "sha256": "49a5d94cd8990bd10b9579b3cb83fdf98fe0056da7ac3f11a3a615e6472d19ae"
+  },
+  "files": {
+    "citation_audit.md": "bae1899420c44f809e86ed65377aeeabc2e4530883ca6212a1c2e0923b3f4459",
+    "diagnostic_notes.tex": "578d3615ecc3879ad8b67d2a9065376e98f6bec24d340078a93efd8c0d9f12fb",
+    "implementation_notes.tex": "e37440d017449228c3d9035670be756dacd43ba51a31845674bdd8e39711ddcd",
+    "methodology_notes.tex": "3a99fda9e002f2cf3e4d79b0d40f98939b67cefa52bab13f6885b502fc2f86aa",
+    "README.md": "c8732c51894c6c79ed30d0a459cd5964b0a6a8b7834397237241c2fbf3d76eff",
+    "vga_sensitivity_table.tex": "0330bef1af43cdf5262a4c0e6a3c2fd3fe3c006d65e3b97fd89f04e516d394fa",
+    "pipeline/baseline.csv": "b7ccfcec588742e91b26733feb0bb74c000fe049cc633f66f5c62427f41fffa1",
+    "pipeline/board_model.txt": "d85f26226e38cfbd158c0c9186343c25f5fb81bddaab1b75a2b5d4e45e888f1d",
+    "pipeline/manifest.json": "5d3b82c4467128c480d2e5a66358ef0d88a4704406d05def9c2f9f637f464427",
+    "pipeline/sensitivity.csv": "fbd1c5068f42dad759e337e2a7c9ba8e68188e404e9337a5581e8ae1142d32cb",
+    "pipeline/summary.csv": "064e4f777eabda8e3ecf8bbb3e7d8d44c0275066c04c115dd5a1fb695398fdbd",
+    "pipeline/summary.json": "cc0acda245c0eb150156c2912c8518bfab918189e59dffec553a9f36b63afce9",
+    "single_cycle/baseline.csv": "0c61ebb2b2a8cd0fc62735aa38696881e52a3c855af5f3122c641d0551ab6007",
+    "single_cycle/board_model.txt": "d85f26226e38cfbd158c0c9186343c25f5fb81bddaab1b75a2b5d4e45e888f1d",
+    "single_cycle/manifest.json": "5f4683be47f80e33eff547e4d910bbfd833d48a9e7af4d5766de0d09c44d4259",
+    "single_cycle/sensitivity.csv": "e650d33ddee7fac648d16033ab544818a549dc71f3a2fdbb6a7fb886f09d632a",
+    "single_cycle/summary.csv": "ba901dce904673f49ff3c601f657bfe2ed8f6715ddec9d51edee608d64e7ab44",
+    "single_cycle/summary.json": "c4e1f25f3a27c030e29bee8b2fb2af0c2345ea9946ecc5cd03d16bf2740c7db7"
+  }
+}

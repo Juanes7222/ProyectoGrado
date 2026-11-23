@@ -1,0 +1,5 @@
+# Conservar los informes pequeños que sustentan las cifras del documento.
+!*.xml
+!*.summary
+!*.log
+!*.rpt

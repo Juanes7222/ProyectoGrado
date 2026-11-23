@@ -1,0 +1,11 @@
+arch,replica,fmax_mhz,alms,registers,ram_blocks,dsp_blocks,memory_bits,pins,seed,date,git_commit
+single_cycle,1,45.03,4589,7577,60,10,475648,90,1,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+single_cycle,2,47.47,4622,7570,60,10,475648,90,2,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+single_cycle,3,46.67,4619,7584,60,10,475648,90,3,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+single_cycle,4,44.94,4610,7582,60,10,475648,90,4,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+single_cycle,5,46.22,4629,7571,60,10,475648,90,5,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+pipeline,1,59.82,5635,9302,60,10,475648,90,1,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+pipeline,2,61.47,5557,9320,60,10,475648,90,2,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+pipeline,3,61.81,5604,9295,60,10,475648,90,3,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+pipeline,4,59.95,5560,9211,60,10,475648,90,4,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd
+pipeline,5,60.38,5615,9266,60,10,475648,90,5,,b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd

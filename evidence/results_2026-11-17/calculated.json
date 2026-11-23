@@ -1,0 +1,208 @@
+{
+  "statistics": {
+    "single_cycle": {
+      "fmax": {
+        "mean": 46.682,
+        "std": 1.05409676975124
+      },
+      "alms": {
+        "mean": 4572.4,
+        "std": 22.006817125609054
+      },
+      "registers": {
+        "mean": 7596.2,
+        "std": 27.580790416519974
+      },
+      "ram_blocks": {
+        "mean": 60,
+        "std": 0.0
+      },
+      "dsp_blocks": {
+        "mean": 10,
+        "std": 0.0
+      },
+      "memory_bits": {
+        "mean": 475648,
+        "std": 0.0
+      },
+      "pins": {
+        "mean": 90,
+        "std": 0.0
+      }
+    },
+    "pipeline": {
+      "fmax": {
+        "mean": 60.396,
+        "std": 1.215125507920891
+      },
+      "alms": {
+        "mean": 5571.8,
+        "std": 27.068431797945
+      },
+      "registers": {
+        "mean": 9249.2,
+        "std": 25.781776509775273
+      },
+      "ram_blocks": {
+        "mean": 60,
+        "std": 0.0
+      },
+      "dsp_blocks": {
+        "mean": 10,
+        "std": 0.0
+      },
+      "memory_bits": {
+        "mean": 475648,
+        "std": 0.0
+      },
+      "pins": {
+        "mean": 90,
+        "std": 0.0
+      }
+    }
+  },
+  "speedups": {
+    "raw_stress": {
+      "mean": 1.1484098683392001,
+      "std": 0.035633279747508434,
+      "values": [
+        1.1390841362672348,
+        1.1023742582467415,
+        1.1317995024176226,
+        1.182550703610365,
+        1.186240741154036
+      ]
+    },
+    "load_use_stress": {
+      "mean": 0.6848783257573484,
+      "std": 0.02125065418499921,
+      "values": [
+        0.6793167297244391,
+        0.6574240235656256,
+        0.6749723854513506,
+        0.7052389293581237,
+        0.707439560687203
+      ]
+    },
+    "branch_stress": {
+      "mean": 0.8628181096360281,
+      "std": 0.02677183462063039,
+      "values": [
+        0.8558115427829048,
+        0.8282308432157571,
+        0.8503384846171799,
+        0.8884686476209221,
+        0.8912410299433767
+      ]
+    },
+    "m_ext_stress": {
+      "mean": 1.2590056421134603,
+      "std": 0.039064885704961194,
+      "values": [
+        1.2487818103447361,
+        1.2085366462937366,
+        1.2407956414948849,
+        1.296434355866177,
+        1.300479756567767
+      ]
+    },
+    "coremark_iter1": {
+      "mean": 1.0157596696983917,
+      "std": 0.03151736106111978,
+      "values": [
+        1.0075111316195486,
+        0.9750415276908659,
+        1.0010679291733204,
+        1.0459569751329207,
+        1.0492207848753032
+      ]
+    },
+    "coremark_iter10": {
+      "mean": 1.0128305547791325,
+      "std": 0.03142647541636168,
+      "values": [
+        1.004605802755859,
+        0.9722298304254048,
+        0.9981811803743608,
+        1.0429407811727147,
+        1.0461951791673234
+      ]
+    }
+  },
+  "timing": [
+    {
+      "architecture": "single_cycle",
+      "seed": 1,
+      "setup": 1.83,
+      "hold": 0.319
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 2,
+      "setup": 2.013,
+      "hold": 0.308
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 3,
+      "setup": 1.915,
+      "hold": 0.289
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 4,
+      "setup": 1.369,
+      "hold": 0.289
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 5,
+      "setup": 1.795,
+      "hold": 0.303
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 1,
+      "setup": 3.377,
+      "hold": 0.226
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 2,
+      "setup": 3.12,
+      "hold": 0.301
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 3,
+      "setup": 3.404,
+      "hold": 0.215
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 4,
+      "setup": 3.298,
+      "hold": 0.32
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 5,
+      "setup": 3.988,
+      "hold": 0.326
+    }
+  ],
+  "verification": {
+    "common": 111,
+    "single_cycle": 51,
+    "pipeline": 88
+  },
+  "revision": "a133e36b",
+  "synthesis_date": "17 de noviembre de 2026",
+  "hardware_date": "17 de noviembre de 2026",
+  "clock_periods_ns": {
+    "single_cycle": 25.0,
+    "pipeline": 20.0
+  },
+  "frequency_ratio": 1.293774902532025,
+  "coremark_speedup": 0.9778097929647737
+}

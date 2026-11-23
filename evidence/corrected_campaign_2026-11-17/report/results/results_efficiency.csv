@@ -1,0 +1,13 @@
+resource,single_cycle_mean,pipeline_mean,overhead_pct
+ALMs,4613.8,5594.2,
+Registros,7576.8,9278.8,
+Bloques RAM,60.0,60.0,
+Bloques DSP,10.0,10.0,
+Bits de memoria,475648.0,475648.0,
+Pines,90.0,90.0,
+ALMs,4613.8,5594.2,21.25
+Registros,7576.8,9278.8,22.46
+Bloques RAM,60.0,60.0,0.00
+Bloques DSP,10.0,10.0,0.00
+Bits de memoria,475648.0,475648.0,0.00
+Pines,90.0,90.0,0.00

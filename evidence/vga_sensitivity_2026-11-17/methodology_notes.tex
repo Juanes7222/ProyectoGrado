@@ -1,0 +1,57 @@
+\subsection{Comprobación temporal y sensibilidad de la interfaz VGA}
+\label{subsec:protocolo_temporal_vga}
+
+Como comprobación complementaria al objetivo de desarrollar el módulo de
+visualización, se añadió un análisis automatizado de la interfaz VGA.
+También respalda el objetivo de comparación experimental, porque la consola
+sirve para recuperar los contadores. No introduce una nueva variable de
+rendimiento del procesador ni una evaluación del aprendizaje de estudiantes.
+El procedimiento queda registrado en ADR-060. La interfaz y sus restricciones se describen en la
+\cref{subsec:contrato_vga}.
+
+El análisis conserva la ubicación y el enrutamiento de cada implementación.
+Evalúa los modelos lento y rápido, a 0 y 85 grados Celsius y
+\SI{1100}{\milli\volt}. Para cada condición utiliza presupuestos externos
+simétricos de 0; 0,5; 1; 2; 2,5 y \SI{3}{\nano\second}. Examina la
+configuración original del proyecto y cuatro combinaciones hipotéticas de
+capacitancia en el receptor: 10/10, 10/20, 20/10 y 20/20 pF, en el orden
+salidas de datos y borrado/reloj. Son escenarios de sensibilidad; no son
+mediciones ni intervalos garantizados de la FPGA DE1-SoC.
+
+Las capacitancias se introducen mediante \texttt{BOARD\_MODEL\_FAR\_C},
+expresadas en faradios, conforme a la definición que incluye soporte para
+Cyclone V \parencite[p.~4]{Altera2017Settings}. Se repite la anotación de
+retardos después de cada cambio, como requiere
+\texttt{create\_timing\_netlist -force\_dat}
+\parencite{AlteraCreateTimingNetlist}. Se comprueba que variar la carga
+modifique los resultados; una opción ignorada no constituye un ensayo
+válido. Los otros parámetros del modelo de placa conservan la configuración
+del proyecto. Por tanto, el procedimiento no equivale a una extracción
+completa de pistas ni a una simulación de integridad de señal.
+
+La aceptación automática exige márgenes no negativos de establecimiento y
+retención con el presupuesto nominal de \SI{0.5}{\nano\second}, tanto
+con el modelo original como con el escenario de 10/10 pF. Además, comprueba
+las 25 salidas de datos y borrado, la existencia del reloj enviado al DAC,
+la ausencia de interfaces sin restricciones y los análisis globales de
+establecimiento, retención y ancho de pulso del modelo FPGA. Los escenarios
+más exigentes pueden presentar violaciones: se conservan para identificar
+la sensibilidad, sin reemplazar el presupuesto nominal por el escenario
+que produzca un resultado favorable.
+
+El procedimiento produce 120 casos por implementación y archiva las
+restricciones de cada caso, las holguras por condición, los parámetros
+explícitos del modelo y las huellas de las fuentes y del bitstream. La
+campaña ejecuta esta comprobación después del ajuste de cada réplica y
+antes de aceptar sus artefactos. La aceptación de estas hipótesis no se
+presenta como cierre eléctrico incondicional de la interfaz externa.
+
+La observación física complementaria debe identificar el bitstream, el
+monitor y la condición de reloj, y registrar legibilidad, colores, bordes,
+sincronismo y recuperación después del reinicio. Las capturas de contadores
+se toman cuando la consola está estable. Estas observaciones acreditan el
+funcionamiento en las condiciones ensayadas; no miden los tiempos de
+establecimiento y retención en los pines del DAC. Una medición instrumental
+o un modelo de pistas sería necesario para ampliar la afirmación a esas
+magnitudes. El alcance de esta tesis conserva explícita esa diferencia.
+

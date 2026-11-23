@@ -1,0 +1,30 @@
+{
+  "campaign": "results_2026-11-17",
+  "corner": "Slow 1100mV 85C",
+  "provenance": [
+    {
+      "architecture": "single_cycle",
+      "source_manifest_sha256": "b80dfca5b03741070b854cc2427ca72221027e95cc5e4c9bf6cd5923fbecd67c",
+      "sof_sha256": "ba3d31202e0540967715bea0362025c0bf56a147445a0945121af2836e754e6c",
+      "copied_project": "C:\\Users\\juanb\\Documents\\GitHub\\ProyectoGrado\\out_dir\\correcciones_academicas\\timing_work\\single_cycle\\synthesis\\single_cycle"
+    },
+    {
+      "architecture": "pipeline",
+      "source_manifest_sha256": "43f88d67dc173bbbc09db3fdd7ce3f470d91e779eb77f67e7be9819a36496075",
+      "sof_sha256": "982042b1617f3baf1fd0e31769fd573d2474edf48d6b95277824ed0078f95966",
+      "copied_project": "C:\\Users\\juanb\\Documents\\GitHub\\ProyectoGrado\\out_dir\\correcciones_academicas\\timing_work\\pipeline\\synthesis\\pipeline"
+    }
+  ],
+  "artifacts": {
+    "single_cycle/cpu_setup.rpt": "28c8c94bb8bdbaf3fcc315fddf6d6124a1a725934ffe74672bb71323670d2853",
+    "single_cycle/cpu_rise_fall.rpt": "0437187d65adab5125817400d97ef6a022037a755a24efa1e6d09cf987fe72eb",
+    "single_cycle/cpu_fall_rise.rpt": "b2806b69fc1daf0b7a9120f53bbe21278241009d8fb81319704211fe3e358a8d",
+    "single_cycle/clocks.rpt": "a222481bce9304f6a5c83956f9e2556013bd6f47da156c7514c0d0f418c9fa7a",
+    "pipeline/cpu_setup.rpt": "d7f894b34c4a2014c563d8b1b0d1dba48c4cfcf6137e69c9ef3333f807d01a97",
+    "pipeline/cpu_rise_fall.rpt": "c7c68a2725cde97a8333c886efa3dbc87510e9d62f2d9d0dd1d195a8be00afa0",
+    "pipeline/cpu_fall_rise.rpt": "c7c68a2725cde97a8333c886efa3dbc87510e9d62f2d9d0dd1d195a8be00afa0",
+    "pipeline/clocks.rpt": "8a776e0a16110ea5beb7d44b0f6a723a8f1340cd6e5af4563e15f5fa3e4b3b62",
+    "rutas_procesador.tcl": "0bfdbe23f45608181ed9aa985fca24731e6ef4dddda7c3f01b28c756fe5cfe2c",
+    "preparar_temporizacion.py": "940675aba39048b60caf5da197c2fe3c0c72a6a85aa64f88d92213842edf77cf"
+  }
+}

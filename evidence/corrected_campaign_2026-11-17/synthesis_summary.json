@@ -1,0 +1,572 @@
+{
+  "rtl_sha256": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+  "scope": "New implementation and simulation; physical capture pending",
+  "replicas": [
+    {
+      "architecture": "single_cycle",
+      "seed": 1,
+      "fmax_mhz": 45.03,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/single_cycle/replica_1",
+      "sof_sha256": "115d5ec9fb0f4ab87df11c6ad35d0eddb8d56065398014513f85287cb1b200e6"
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 2,
+      "fmax_mhz": 47.47,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/single_cycle/replica_2",
+      "sof_sha256": "94f841eb7e0c2e7a5ec7d71dbd5141a354c61b06b74202385cf35663a4f95966"
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 3,
+      "fmax_mhz": 46.67,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/single_cycle/replica_3",
+      "sof_sha256": "4144fd7ade86f829fcb69d90c39b9ef36fd91f878116e9c5a773020e676b9d65"
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 4,
+      "fmax_mhz": 44.94,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/single_cycle/replica_4",
+      "sof_sha256": "e48a54da69cbb17f452003e8d1ba71384e355c644632e50bf108c0f07d86a31c"
+    },
+    {
+      "architecture": "single_cycle",
+      "seed": 5,
+      "fmax_mhz": 46.22,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/single_cycle/replica_5",
+      "sof_sha256": "0fb2b026b3da6d0922f09854bd0e5ba550cf526181ace3feefdb5689f0823e85"
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 1,
+      "fmax_mhz": 59.82,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/pipeline/replica_1",
+      "sof_sha256": "b19bd336e86e5d514a3314642d22418af6fa1e5dd16b783f5d87f10df832b6a3"
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 2,
+      "fmax_mhz": 61.47,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/pipeline/replica_2",
+      "sof_sha256": "0d4e7608da696e8746d9d1e5a06859395cdd723a83a5127a88ac115faf1f4755"
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 3,
+      "fmax_mhz": 61.81,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/pipeline/replica_3",
+      "sof_sha256": "5689c3642b3e9c3ab3bc7b26d72b41263537858c456873a4561955ac0f94b6f3"
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 4,
+      "fmax_mhz": 59.95,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/pipeline/replica_4",
+      "sof_sha256": "e4702a1c38b1ac3fd425b49665ac794ba059547f80998a2a8fdb78aa85d45635"
+    },
+    {
+      "architecture": "pipeline",
+      "seed": 5,
+      "fmax_mhz": 60.38,
+      "nominal_pass": true,
+      "source_directory": "/mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/results/pipeline/replica_5",
+      "sof_sha256": "83868ff8663ac9b2a10cc9664d3a7d5e0ee605edd6ed8066105123294061d261"
+    }
+  ],
+  "artifacts": {
+    "single_cycle/replica_1/manifest.json": "d3f56066afa72e8f9c53956912ece124c4337caee81930fb849fc6e2664e9972",
+    "single_cycle/replica_1/meta.json": "d3f56066afa72e8f9c53956912ece124c4337caee81930fb849fc6e2664e9972",
+    "single_cycle/replica_1/fmax.txt": "5adcd75f7efa3b4be490cf2cfe230e3f248b913e75ab510ccacc78f18853398f",
+    "single_cycle/replica_1/fit.summary": "e416012c09854940a0f8b16f9859317ca71368b282e5a84e6787adb50e7b15fd",
+    "single_cycle/replica_1/timing.rpt": "0ba8050ebf26f14bd5f89502deeb02cc1200d89b658925676dd61b6e410922b8",
+    "single_cycle/replica_1/compile.log": "b648bb97d7ca8e1f2a52e5afeb05f4210348df932cfebdf2205857fb47d17b89",
+    "single_cycle/replica_1/inputs.tar.gz": "0a0977181d4b1b2a6d6e151fa9b110c002f2d2124de693298127f2c7ba09773c",
+    "single_cycle/replica_1/vga_timing/manifest.json": "663c4c3f924d652a394f86e06cb3532621a4cc2aae832fdb20456e46a3e26962",
+    "single_cycle/replica_1/vga_timing/summary.json": "28eeb40db49668bde4550c68132ceeff756052d96b9396c857f783a0a9a3df4a",
+    "single_cycle/replica_1/vga_timing/baseline.csv": "442dc03078678e329745da673820eb257bab87b9af2cc009ecb1d72f43a20e16",
+    "single_cycle/replica_1/vga_timing/summary.csv": "d462e466237ed09fe191ca8f98861299480586565ff7001af3904f74ddece8b1",
+    "single_cycle/replica_2/manifest.json": "153bff7cf624deb03cf95f2c6a99b4f760e1030d0bda20d7e247c6f55039c41f",
+    "single_cycle/replica_2/meta.json": "153bff7cf624deb03cf95f2c6a99b4f760e1030d0bda20d7e247c6f55039c41f",
+    "single_cycle/replica_2/fmax.txt": "f3644f69fc248687828cd5c449ce87c01bb613ac54026a4e853a03adf87c9bbd",
+    "single_cycle/replica_2/fit.summary": "1aeadb5020f3d7f5ec25de64d7d271bc374ddfb74d178d67f3b8b66f5e3800f6",
+    "single_cycle/replica_2/timing.rpt": "42d6b4d0e871861c4bbfe00db373aebff2a52bc6f6f4be52029becb7f37321f9",
+    "single_cycle/replica_2/compile.log": "9c90212006b98bce3b9c97759d0a10a2290db448e802fc59b34555ff795c7a80",
+    "single_cycle/replica_2/inputs.tar.gz": "9bd9df889983940fe3a62396b4ed846d96c92a21cb25383d458a21f1c1465cc3",
+    "single_cycle/replica_2/vga_timing/manifest.json": "7bf94775be70fc4e3fe811b0720132cd16a8b9a09113fa83007dcd2fc3e03c18",
+    "single_cycle/replica_2/vga_timing/summary.json": "fcc737161149f5117df8de3adc148f99595e9bbde7c99cfee9e9162cb279b3ab",
+    "single_cycle/replica_2/vga_timing/baseline.csv": "0c11f79f3ac0d13e1a683dcfce94681f9ae0a91d3038018491375d1ccc81b890",
+    "single_cycle/replica_2/vga_timing/summary.csv": "a0225115e0274434697200d1db8a63d503bbc8afb417283c54bfd239bfe3baf1",
+    "single_cycle/replica_3/manifest.json": "adc3caa3b3b5b3d9ac1df77d60c43de5b501205abf40b7c99cb9d10c206a6009",
+    "single_cycle/replica_3/meta.json": "adc3caa3b3b5b3d9ac1df77d60c43de5b501205abf40b7c99cb9d10c206a6009",
+    "single_cycle/replica_3/fmax.txt": "21e6d29d92a16b0b16390f3d2ef172f70697c6cd32cea06419feb582bf9007b1",
+    "single_cycle/replica_3/fit.summary": "a76e1be846ab01d9135ff9188c62cb81bd30788699ae56111d01d8a129d48524",
+    "single_cycle/replica_3/timing.rpt": "2c79c37464b2cbe8f803d9030e4982231eec3f580100d14c9bec6fe64842f116",
+    "single_cycle/replica_3/compile.log": "7104e6b11e7fabafa6ac5abbb7af16e52536860c89ab1d213a6300358d69a10b",
+    "single_cycle/replica_3/inputs.tar.gz": "c74b1eb151c526ffa81a2359798582e0258a817ec726fc145b275dff0fc6e8f8",
+    "single_cycle/replica_3/vga_timing/manifest.json": "82c33481b0f6bb3efc0a0d600191ef83e6c16e3a53006336509cc67e7e63cbc4",
+    "single_cycle/replica_3/vga_timing/summary.json": "615a01d1cf55f6bf058aab501e48662a782e6bee103cc277dafd40c158ec0dfc",
+    "single_cycle/replica_3/vga_timing/baseline.csv": "612622da06b857948b700fce1ba59d6bdb7eeb63a6a80d6d8e8ffce14b805645",
+    "single_cycle/replica_3/vga_timing/summary.csv": "102191ae2407f7cc685ac0526152d084bee309c65244691346d7b435324f5493",
+    "single_cycle/replica_4/manifest.json": "747378412510f7ee1e9500c4d5f011d512874073f50c8bef1bbcfb6a2032b320",
+    "single_cycle/replica_4/meta.json": "747378412510f7ee1e9500c4d5f011d512874073f50c8bef1bbcfb6a2032b320",
+    "single_cycle/replica_4/fmax.txt": "0665fd1030cd2821798301bf4b3696b4f32ecf864c5ceadfeff8fd572d4ca71c",
+    "single_cycle/replica_4/fit.summary": "024763586247b0037b81b892b047dce535b7d58a8d9b3944eabbee6abbccb16d",
+    "single_cycle/replica_4/timing.rpt": "75a48c5ff6e04f02faa3579873b6da6b05d4d21f2d690d007926312bb963ad72",
+    "single_cycle/replica_4/compile.log": "b8ea49eb6005cd84db3a0d68f111e9b451a218daad004460d9b2b96baba83db1",
+    "single_cycle/replica_4/inputs.tar.gz": "96e74a5b682536871421c931c9cbc5d9ae23d5c9593815ce23b33c3c741ff02d",
+    "single_cycle/replica_4/vga_timing/manifest.json": "d1b016e56c2f8e02093117dd01fb1f6bfeb90a5204cc9b055e7a83d1b8f9d790",
+    "single_cycle/replica_4/vga_timing/summary.json": "1168fb2a4748f5a62033d7fdaadaa18779959dfc56d1cb456a964ec72f0a394c",
+    "single_cycle/replica_4/vga_timing/baseline.csv": "1ce7dca49fbb7a9a202a3ae719650f9bc013942bc70f57b9f10eaebc96c97eeb",
+    "single_cycle/replica_4/vga_timing/summary.csv": "20d69634ff4db8e8ba4b3c3905682e6c0e9fb27414b861f6271040664733ee48",
+    "single_cycle/replica_5/manifest.json": "8963f9f0502e00f8dc5bc5c338b5db39a13eef5e84b2f42677546e5d6a8856ae",
+    "single_cycle/replica_5/meta.json": "8963f9f0502e00f8dc5bc5c338b5db39a13eef5e84b2f42677546e5d6a8856ae",
+    "single_cycle/replica_5/fmax.txt": "0b5437037f05f19e4b336015fd659fa478e653b9cb17cbe41067755c4cfb41ce",
+    "single_cycle/replica_5/fit.summary": "42e7bfa08be001cbc8cc51145d56a1d14c624a98c1b608fcd99884cc10485905",
+    "single_cycle/replica_5/timing.rpt": "02f30f7abef69a79921a72acae433515b5d97b1083bc5a4d7c13b484711c06ad",
+    "single_cycle/replica_5/compile.log": "b04bdbbc6da9626bdd7ba880469a7683e31bb7c3bffc7ec7f34071e1c0a5b9eb",
+    "single_cycle/replica_5/inputs.tar.gz": "cc39b8d4a8723c9fe62125b5f95adf5337aab87dceedf14fe4fc7cca631d6ef3",
+    "single_cycle/replica_5/vga_timing/manifest.json": "738163079d6435af15e8d7b39ad73599ad4a847f85e8b3b81fa4cc5135c25715",
+    "single_cycle/replica_5/vga_timing/summary.json": "101736e40c5195f23e44cd372a9f35339ef418df70c631834edb527e9cacde8a",
+    "single_cycle/replica_5/vga_timing/baseline.csv": "1a9293e16cb4c047aa2f2e53b6db139cd9bb9249340b2a31e284fa031457514d",
+    "single_cycle/replica_5/vga_timing/summary.csv": "cdeb29f996b43f8ac2fac8251f78ee715749da35a7ceb4dbeaae1e73eccae429",
+    "critical_paths/single_cycle/cpu_setup.rpt": "d7c6985b26ae8b808500521f7f43d8f9fa77884191dde025f2d234a0da7ca975",
+    "critical_paths/single_cycle/timing_paths.txt": "a8620db2655788cbefef5b85b5c958d9a4a9745b5110cce2e1699aa16ec8a142",
+    "pipeline/replica_1/manifest.json": "05b0257c2d4c7de82a4b012ed3fe6b1b44bf2e737f366dd2e7543af308594abc",
+    "pipeline/replica_1/meta.json": "05b0257c2d4c7de82a4b012ed3fe6b1b44bf2e737f366dd2e7543af308594abc",
+    "pipeline/replica_1/fmax.txt": "b3148b1b73cb29fc5783128ff38622fd4af10834383f76b7635e263cde7cb533",
+    "pipeline/replica_1/fit.summary": "da4f5b23d1bc5190a7ba287207864c6f65b1f610632d8b14a2d6f98438cb1daf",
+    "pipeline/replica_1/timing.rpt": "202a1f9d83d914ed01500e434c4c2c1ba4408258c867dc3ee2b26ee99de8a35b",
+    "pipeline/replica_1/compile.log": "ef02e69b02981a704279906d309e54f3e9369e518a8b460db87496019cf1251d",
+    "pipeline/replica_1/inputs.tar.gz": "c2e4046961c5931169e571f3167ef7b2f60359bb75022add663c2a22142f4665",
+    "pipeline/replica_1/vga_timing/manifest.json": "9f2a0f4a19afb6a3e40ece5dbe7451a17fe3d81e9935ced82f4789158d591d6a",
+    "pipeline/replica_1/vga_timing/summary.json": "46466d84ef7c72c6a38076e938f34a4839130849a88d14433803adea95499416",
+    "pipeline/replica_1/vga_timing/baseline.csv": "343b1de10c9a953662e695dfabd821004d7ea8935498be61ee4086c6a6d8fa82",
+    "pipeline/replica_1/vga_timing/summary.csv": "f673a9e22423afe7ee81d889e601fd003dcc78d36e79d1955a1f5da57b4d64de",
+    "pipeline/replica_2/manifest.json": "fe1baf8f16d7144122b3ed113ecbeb10fc43cf057ada9727d3e00ff1e961e323",
+    "pipeline/replica_2/meta.json": "fe1baf8f16d7144122b3ed113ecbeb10fc43cf057ada9727d3e00ff1e961e323",
+    "pipeline/replica_2/fmax.txt": "baa234ee6c3b22b930a22cbf3ff4ff56b32b07736ca46d9d76cdf9bd6bfd725c",
+    "pipeline/replica_2/fit.summary": "01935acea97ff87b8935646ed93bdd4bbd939cf4e20d655facf4d19c2a5faa4c",
+    "pipeline/replica_2/timing.rpt": "cbbdb92fe9bd2c10d3e4683c19c0d10a222560457f3a2a8195526d6630be4970",
+    "pipeline/replica_2/compile.log": "f82914ce176cd7d1e2dba62263cc43493cea7be5ec4536e0ab2f8853f94679f3",
+    "pipeline/replica_2/inputs.tar.gz": "33e892cbda817d5348c439feb4216a8fd338cdfa138bf88295110568aab17bc6",
+    "pipeline/replica_2/vga_timing/manifest.json": "948e8817a22b07a266ecb241fad7f853d3f0e307464e3425172b98986e6d7197",
+    "pipeline/replica_2/vga_timing/summary.json": "d1cd191101891c70d6e4624c3105bfa49caeb9035968ec182013a570e8f61a64",
+    "pipeline/replica_2/vga_timing/baseline.csv": "53601c54af1144c7a7a8284e00dc0a4f6e180e98f663c3b8d03535bb4f2b6891",
+    "pipeline/replica_2/vga_timing/summary.csv": "562f8803597bdc398d1dad54ec8351904ca2261a93919dcd8e1e7ffb578e4a9b",
+    "pipeline/replica_3/manifest.json": "518caedeab074c648ed7cfe3681a6c25d51f830a090d1106a5aab7f602a1fc42",
+    "pipeline/replica_3/meta.json": "518caedeab074c648ed7cfe3681a6c25d51f830a090d1106a5aab7f602a1fc42",
+    "pipeline/replica_3/fmax.txt": "eb37de8aff6437e6bac01aaf19fc72b57200b6a62b46ffe514659fc0b4dc0da7",
+    "pipeline/replica_3/fit.summary": "a58ba05879776ebcfffe7f9663607818a4f390aecad5b95c1445697e228e4a6a",
+    "pipeline/replica_3/timing.rpt": "644015ce880abbd1ed4a21a907ddbdb40fd562c4137acd794f87f41d091ab0ba",
+    "pipeline/replica_3/compile.log": "a0d2ff9bd117416133aa95596fe3f9e6c39d90da3385491d112dfd8420793b5e",
+    "pipeline/replica_3/inputs.tar.gz": "520b63888fbcc8d8d298e75b2664c5000a8c5ed1d1426fddb7076867b542c6f8",
+    "pipeline/replica_3/vga_timing/manifest.json": "d8b870d4f0271a9613b3b8add0e1db532cde36adee801274133a1f75ef621afb",
+    "pipeline/replica_3/vga_timing/summary.json": "27bce7f7189d1410ecb44632cc5a4505ee2974ecbfe63936b709cd6579f72827",
+    "pipeline/replica_3/vga_timing/baseline.csv": "90f8a2d14408331ff596f37e9f28d40f0190ff5d8373b1bdcf3f9b1b9d0b3956",
+    "pipeline/replica_3/vga_timing/summary.csv": "1a46468c9cc028b6f71589b8c3cd6784c47a4d7ab788cce2877d93c54575cc9b",
+    "pipeline/replica_4/manifest.json": "ee18bb36e7987959fa927b4805fcd7c44d8eb9cc2fa9e54e762afa8c2f7e8909",
+    "pipeline/replica_4/meta.json": "ee18bb36e7987959fa927b4805fcd7c44d8eb9cc2fa9e54e762afa8c2f7e8909",
+    "pipeline/replica_4/fmax.txt": "7ca5b1801d9eb3ccbf7499a73f39fe5fd51fa97b89c88d2acd243df681f6ba80",
+    "pipeline/replica_4/fit.summary": "dda9a44ab93dee7994d4d4eb57b1fff6ef56c24ede3143ccbffbe6e867067fd2",
+    "pipeline/replica_4/timing.rpt": "f11bf05d47d51f7f192df61164412b2de20e75c44d0511557313e763ee40eb88",
+    "pipeline/replica_4/compile.log": "c1396171bebca900409ecf18181b4b4bd43986991ff5c85e9ccfcd576bd4bd04",
+    "pipeline/replica_4/inputs.tar.gz": "d90b7770226ebb5496af3886e276922e2e5f81dcbb2fa9eef101d229274b817d",
+    "pipeline/replica_4/vga_timing/manifest.json": "7ebe9bc9c64e0ecd9b2aaa01afb0bea77c342e16e407155b9f87bc14ae1df14a",
+    "pipeline/replica_4/vga_timing/summary.json": "0614c14462d37ead9e4e1409a85e96b72c1526a566b247e561738f7d7510bb85",
+    "pipeline/replica_4/vga_timing/baseline.csv": "c3972a18769436dd6ec4fafda4be6c80722de68df85c10179f3651bc8fe7daa9",
+    "pipeline/replica_4/vga_timing/summary.csv": "fe90ee0f396d9c41d42f3d8bcc30609d45ba2994231fdba7a1b77fe8d0d7d846",
+    "pipeline/replica_5/manifest.json": "00859e4b724c50a9b45751f3745e5b3fcd669cbce0de41a12f02e720ee843b29",
+    "pipeline/replica_5/meta.json": "00859e4b724c50a9b45751f3745e5b3fcd669cbce0de41a12f02e720ee843b29",
+    "pipeline/replica_5/fmax.txt": "1cf8df97a1996fb93a31049523d1e9f1eb0a48f60d9f80dc72b6f9bf6c001cd1",
+    "pipeline/replica_5/fit.summary": "8f490159a787b95e4272943a13c6941cc46506e692b49ad311c155b27516a921",
+    "pipeline/replica_5/timing.rpt": "a7ec927beb1a4ce2b696cfded5fc101463834a249e4976dd5777ae64ca87e92e",
+    "pipeline/replica_5/compile.log": "c3375f51d7694d7fbf175522462b88eb69f7c9030be86332294a718b5ff2abb8",
+    "pipeline/replica_5/inputs.tar.gz": "b1b9321262f32e01d4755f77d7d4e7193ac19222daf823a10720a4d7de1966e0",
+    "pipeline/replica_5/vga_timing/manifest.json": "365fc37d64f778738d977bc0ed26d430bcb046ff55501e01fffc4278ccb11f68",
+    "pipeline/replica_5/vga_timing/summary.json": "a49453b66ed8221103f820fd25ed7bc4e5ee55d7d75bfe6314c427cc27dc57a5",
+    "pipeline/replica_5/vga_timing/baseline.csv": "eb6b1541038400eb42f3228e5223fb04a1ebb63723d94d687a7fa6e44011b742",
+    "pipeline/replica_5/vga_timing/summary.csv": "f0f156342f2109cabadf80a681e2bcbb5e5f4743e845b442e56ede09479b1b5f",
+    "critical_paths/pipeline/cpu_setup.rpt": "31449c8bbd463243ddec69c980efb3f7dfe8ede2b9fade7a3de9c86e129060a5",
+    "critical_paths/pipeline/timing_paths.txt": "e0a830c9a6489903824cbb942ed647a674e406535f0bb980dc946a278a8a4509"
+  },
+  "statistics": {
+    "single_cycle": {
+      "fmax": {
+        "n": 5,
+        "mean": 46.065999999999995,
+        "std": 1.08408025533168,
+        "cv": 2.353319705057266,
+        "min": 44.94,
+        "max": 47.47,
+        "values": [
+          45.03,
+          47.47,
+          46.67,
+          44.94,
+          46.22
+        ]
+      },
+      "alms": {
+        "n": 5,
+        "mean": 4613.8,
+        "std": 15.449919093639293,
+        "cv": 0.33486321673326314,
+        "min": 4589,
+        "max": 4629,
+        "values": [
+          4589,
+          4622,
+          4619,
+          4610,
+          4629
+        ]
+      },
+      "registers": {
+        "n": 5,
+        "mean": 7576.8,
+        "std": 6.300793600809346,
+        "cv": 0.0831590328477635,
+        "min": 7570,
+        "max": 7584,
+        "values": [
+          7577,
+          7570,
+          7584,
+          7582,
+          7571
+        ]
+      },
+      "ram_blocks": {
+        "n": 5,
+        "mean": 60.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 60,
+        "max": 60,
+        "values": [
+          60,
+          60,
+          60,
+          60,
+          60
+        ]
+      },
+      "dsp_blocks": {
+        "n": 5,
+        "mean": 10.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 10,
+        "max": 10,
+        "values": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ]
+      },
+      "memory_bits": {
+        "n": 5,
+        "mean": 475648.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 475648,
+        "max": 475648,
+        "values": [
+          475648,
+          475648,
+          475648,
+          475648,
+          475648
+        ]
+      },
+      "pins": {
+        "n": 5,
+        "mean": 90.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 90,
+        "max": 90,
+        "values": [
+          90,
+          90,
+          90,
+          90,
+          90
+        ]
+      },
+      "replicas": [
+        {
+          "arch": "single_cycle",
+          "replica": "1",
+          "fmax_mhz": 45.03,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 1,
+          "date": "",
+          "alms": 4589,
+          "registers": 7577,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "single_cycle",
+          "replica": "2",
+          "fmax_mhz": 47.47,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 2,
+          "date": "",
+          "alms": 4622,
+          "registers": 7570,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "single_cycle",
+          "replica": "3",
+          "fmax_mhz": 46.67,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 3,
+          "date": "",
+          "alms": 4619,
+          "registers": 7584,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "single_cycle",
+          "replica": "4",
+          "fmax_mhz": 44.94,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 4,
+          "date": "",
+          "alms": 4610,
+          "registers": 7582,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "single_cycle",
+          "replica": "5",
+          "fmax_mhz": 46.22,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 5,
+          "date": "",
+          "alms": 4629,
+          "registers": 7571,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        }
+      ]
+    },
+    "pipeline": {
+      "fmax": {
+        "n": 5,
+        "mean": 60.686,
+        "std": 0.9032330817679339,
+        "cv": 1.4883714230101406,
+        "min": 59.82,
+        "max": 61.81,
+        "values": [
+          59.82,
+          61.47,
+          61.81,
+          59.95,
+          60.38
+        ]
+      },
+      "alms": {
+        "n": 5,
+        "mean": 5594.2,
+        "std": 34.44851230459742,
+        "cv": 0.6157897877193776,
+        "min": 5557,
+        "max": 5635,
+        "values": [
+          5635,
+          5557,
+          5604,
+          5560,
+          5615
+        ]
+      },
+      "registers": {
+        "n": 5,
+        "mean": 9278.8,
+        "std": 42.59929576882698,
+        "cv": 0.45910350227213625,
+        "min": 9211,
+        "max": 9320,
+        "values": [
+          9302,
+          9320,
+          9295,
+          9211,
+          9266
+        ]
+      },
+      "ram_blocks": {
+        "n": 5,
+        "mean": 60.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 60,
+        "max": 60,
+        "values": [
+          60,
+          60,
+          60,
+          60,
+          60
+        ]
+      },
+      "dsp_blocks": {
+        "n": 5,
+        "mean": 10.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 10,
+        "max": 10,
+        "values": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ]
+      },
+      "memory_bits": {
+        "n": 5,
+        "mean": 475648.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 475648,
+        "max": 475648,
+        "values": [
+          475648,
+          475648,
+          475648,
+          475648,
+          475648
+        ]
+      },
+      "pins": {
+        "n": 5,
+        "mean": 90.0,
+        "std": 0.0,
+        "cv": 0.0,
+        "min": 90,
+        "max": 90,
+        "values": [
+          90,
+          90,
+          90,
+          90,
+          90
+        ]
+      },
+      "replicas": [
+        {
+          "arch": "pipeline",
+          "replica": "1",
+          "fmax_mhz": 59.82,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 1,
+          "date": "",
+          "alms": 5635,
+          "registers": 9302,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "pipeline",
+          "replica": "2",
+          "fmax_mhz": 61.47,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 2,
+          "date": "",
+          "alms": 5557,
+          "registers": 9320,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "pipeline",
+          "replica": "3",
+          "fmax_mhz": 61.81,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 3,
+          "date": "",
+          "alms": 5604,
+          "registers": 9295,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "pipeline",
+          "replica": "4",
+          "fmax_mhz": 59.95,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 4,
+          "date": "",
+          "alms": 5560,
+          "registers": 9211,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        },
+        {
+          "arch": "pipeline",
+          "replica": "5",
+          "fmax_mhz": 60.38,
+          "git_commit": "b4036bb9154c2d02b85aa1fadde8f8c7dcfb8edd",
+          "fingerprint": "b6e6ced0bde13209806ab4f7be628d284f68a7538de3ad5b46d1518040a53f24",
+          "seed": 5,
+          "date": "",
+          "alms": 5615,
+          "registers": 9266,
+          "ram_blocks": 60,
+          "dsp_blocks": 10,
+          "memory_bits": 475648,
+          "pins": 90
+        }
+      ]
+    }
+  }
+}

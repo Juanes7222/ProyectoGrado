@@ -1,0 +1,48 @@
+\section{Diagnóstico posterior de la interfaz VGA}
+\label{sec:resultados_vga_sensibilidad}
+
+Como revisión posterior, se evaluó el procedimiento de la
+\cref{subsec:protocolo_temporal_vga} sobre una implementación adicional
+por arquitectura, con semilla 5, fuentes de la revisión
+\texttt{75d5c22}, memorias de instrucciones/datos de 4096/1024 palabras
+y dirección de finalización \texttt{0x6000}. El ajuste se realizó el
+13 de noviembre y el análisis definitivo el 17 de noviembre de 2026, con
+Quartus Prime 25.1std.0. Estas implementaciones incluyen las correcciones
+de reinicio, transferencia de estado y salida VGA. No son las diez
+réplicas de las tablas de desempeño anteriores ni aportan nuevas mediciones
+físicas de los programas.
+
+Se completaron 120 casos por arquitectura, correspondientes a cinco
+configuraciones de carga, seis presupuestos de desfase y cuatro condiciones
+de operación. Cada caso conserva las 25 rutas hacia las entradas de color
+y borrado del DAC. La \cref{tab:vga_sensibilidad} presenta los mínimos de
+establecimiento y retención entre las cuatro condiciones con el presupuesto
+nominal. El modelo original y el escenario de 10/10 pF cumplen la condición
+de aceptación; las demás combinaciones ensayadas también conservan márgenes
+positivos con ese presupuesto.
+
+\input{evidence/vga_sensitivity_2026-11-17/vga_sensitivity_table}
+
+El menor margen de establecimiento entre las cargas ensayadas es de
+\SI{2.042}{\nano\second} en monociclo y \SI{2.213}{\nano\second} en
+segmentada. Con un presupuesto de desfase de
+$\pm\SI{2.5}{\nano\second}$, todos esos escenarios aún presentan
+márgenes no negativos; al elevarlo a $\pm\SI{3}{\nano\second}$ aparecen
+violaciones en parte de ellos. Esto cuantifica la tolerancia del modelo
+analizado, sin demostrar que las pistas o las cargas reales se encuentren
+dentro de esos intervalos. Los informes del caso nominal no presentan
+interfaces sin restricciones ni violaciones en los análisis globales
+comprobados. Los informes de recuperación y remoción no contienen rutas
+activas bajo las excepciones delimitadas de reinicio; esa ausencia no se
+interpreta como una holgura positiva medida.
+
+Los resultados y sus huellas se conservan en
+\texttt{evidence/vga\_sensitivity\_2026-11-17/} del documento; los informes
+detallados y los candidatos se archivan en el repositorio experimental.
+Las comprobaciones de integridad rechazan casos incompletos, salidas sin
+analizar, cargas que la herramienta ignore y evidencia que no corresponda
+al bitstream. La corrección del modelo y la sensibilidad observada respaldan
+el subsistema de visualización, pero no sustituyen la observación física
+de los candidatos ni actualizan retroactivamente los resultados de la
+campaña histórica.
+

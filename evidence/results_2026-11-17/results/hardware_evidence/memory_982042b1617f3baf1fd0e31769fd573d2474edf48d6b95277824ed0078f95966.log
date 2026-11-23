@@ -1,0 +1,12 @@
+Project      : /mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/synthesis/pipeline
+mem_config.vh: IMEM=../../build/imem.mem DMEM=../../build/dmem.mem
+  ok    IMEM_FILE -> /mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/build/imem.mem
+  ok    DMEM_FILE -> /mnt/c/Users/juanb/Documents/GitHub/riscv-rv32im-fpga/build/dmem.mem
+IMEM rv32im_pipeline.ram0_instruction_memory_pipe_b67c953f.hdl.mif (depth 4096)
+  PASS  IMEM: 4096 words identical
+  INFO  ignored 1 stale IMEM image(s) from earlier builds
+DMEM 4 byte lanes (depth 1024)
+  PASS  DMEM: 1024 words identical
+  INFO  ignored 4 stale DMEM image(s) from earlier builds
+
+RESULT: PASS
