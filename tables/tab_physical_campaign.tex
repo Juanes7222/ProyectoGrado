@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Tiempos en placa y aceleración por carga.}
+\label{tab:resultados_placa_final}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Carga & Mono. (s) & Seg. (s) & $f_\mathrm{seg}/f_\mathrm{mono}$ de empate & Acel. en placa & Acel. a Fmax \\
+\midrule
+Dependencias & \num{2.8725e-05} & \num{2.59e-05} & \num{1.1271} & \num{1.1091} $\pm$ \num{0.0000} & \num{1.1700} $\pm$ \num{0.0548} \\
+Carga y uso & \num{2.815e-05} & \num{4.256e-05} & \num{1.8899} & \num{0.6614} $\pm$ \num{0.0000} & \num{0.6978} $\pm$ \num{0.0327} \\
+Saltos & \num{0.000100125} & \num{0.00012016} & \num{1.5001} & \num{0.8333} $\pm$ \num{0.0000} & \num{0.8791} $\pm$ \num{0.0412} \\
+Extensión M & \num{2.94e-05} & \num{2.418e-05} & \num{1.0281} & \num{1.2159} $\pm$ \num{0.0000} & \num{1.2827} $\pm$ \num{0.0601} \\
+CoreMark (2000) & \num{15.690322} & \num{16.046395} & \num{1.2784} & \num{0.9778} $\pm$ \num{0.0000} & \num{1.0307} $\pm$ \num{0.0128} \\
+\bottomrule
+\end{tabular}%
+}
+\tablenote{Los tiempos en placa se derivan de los contadores a \SI{40}{\mega\hertz} en monociclo y \SI{50}{\mega\hertz} en segmentada. Para cada carga, las aceleraciones se expresan como media $\pm$ desviación estándar muestral de cinco semillas.}
+\end{table}

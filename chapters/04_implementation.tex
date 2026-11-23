@@ -1,61 +1,35 @@
 ﻿\chapter{Implementación}
 \label{chap:implementacion}
 
-Las dos microarquitecturas del procesador RISC-V RV32IM, monociclo y segmentada en cinco etapas, se implementaron
-en SystemVerilog sobre la FPGA Intel Cyclone~V~5CSEMA5F31C6 de la tarjeta DE1-SoC. Para organizar el código RTL, se
-establecieron tres directorios principales. El primero, \texttt{rtl/shared/}, contiene los módulos funcionales que
-se utilizan en ambas implementaciones. El segundo, \texttt{rtl/single\_cycle/}, reúne los componentes propios del
-camino de datos monociclo y su unidad de control. El tercero, \texttt{rtl/pipeline/}, contiene los registros
-interetapa y la lógica adicional necesaria para gestionar la ejecución segmentada, como la detección de riesgos, el
-reenvío de datos y el control de flujo. Esta organización, registrada en la decisión de diseño arquitectónico
-ADR-004, permite mantener una base común de componentes y facilita la comparación entre ambas microarquitecturas
-bajo condiciones de implementación controladas.
+Ambos procesadores se describieron en SystemVerilog y se implementaron
+en la matriz de puertas programables en campo (FPGA) Intel
+Cyclone~V~5CSEMA5F31C6 de la tarjeta DE1-SoC. Comparten la unidad
+aritmético-lógica, el banco de registros, el generador de inmediatos,
+la unidad de saltos y la lógica de excepciones. También reutilizan
+componentes de medición y visualización. Las memorias se organizan de
+manera distinta para cumplir los tiempos de acceso de cada diseño.
 
-El directorio \texttt{shared/} contiene siete módulos funcionales del procesador: la unidad aritmético-lógica
-(\texttt{alu\_rv32im.sv}), el banco de registros (\texttt{register\_file.sv}), el generador de inmediatos (\texttt{imm\_gen.sv}), la unidad de ramificación (\texttt{branch\_unit.sv}), el archivo de registros de control y estado
-(\texttt{csr\_file.sv}), los contadores de rendimiento (\texttt{perf\_counter.sv}) y el controlador de los displays
-de siete segmentos (\texttt{seven\_segment.sv}). Las memorias de instrucciones y de datos también mantienen un
-comportamiento funcional equivalente en ambas versiones, aunque se implementan en directorios separados. Esta
-diferencia responde a los requisitos de cada microarquitectura: la versión monociclo utiliza una lectura
-registrada direccionada con el siguiente contador de programa para la memoria de instrucciones y una lectura en
-la segunda mitad del ciclo para la memoria de datos, ambas implementadas en bloques M10K; la versión
-segmentada emplea lecturas síncronas en ambas memorias, también sobre bloques M10K. Los módulos funcionales
-compartidos se describen en la \cref{sec:modulos_compartidos}.
-
-Además de los componentes del procesador, el directorio \texttt{shared/} incluye ocho módulos correspondientes al
-subsistema de visualización: \texttt{step\_mode\_ctrl}, \texttt{vga\_pll}, \texttt{vga\_controller\_1280x720},
-\texttt{video\_memory}, \texttt{vga\_text\_mode}, \texttt{vga\_font\_rom}, \texttt{vga\_mem\_shadow} y \texttt{vga\_rom\_shadow}. Estos módulos se utilizan sin modificaciones en ambas microarquitecturas y se encargan de
-gestionar la salida visual y los modos de visualización. Su funcionamiento se explica en la \cref{subsec:visualizacion}.
-
-La organización general de cada implementación se presenta en las \cref{fig:bloques_monociclo,fig:bloques_pipeline}. El primer diagrama muestra el camino de datos monociclo, en el que los módulos funcionales
-y las memorias de instrucciones y de datos, implementadas en bloques M10K con lectura registrada (monociclo)
-o síncrona (segmentada), se integran bajo el control de una unidad que coordina la ejecución
-completa de cada instrucción durante un único ciclo de reloj. El segundo representa la arquitectura segmentada, en
-la que los mismos componentes funcionales se distribuyen entre las etapas IF, ID, EX, MEM y WB, separadas por
-cuatro fronteras lógicas. La primera utiliza la salida registrada de la memoria de instrucciones y las otras
-tres emplean registros interetapa independientes. También se muestran las unidades adicionales encargadas de detectar y resolver
-riesgos, reenviar datos entre etapas y controlar los cambios en el flujo de ejecución. En ambos diagramas, las
-líneas continuas representan el flujo de datos y las discontinuas indican señales de control. El subsistema de
-visualización se representa como un único bloque para simplificar los diagramas, ya que su estructura se
-desarrolla por separado.
-
-A partir de esta organización, el capítulo describe primero la microarquitectura monociclo (\cref{sec:monociclo}) y
-luego la segmentada (\cref{sec:pipeline}). Posteriormente, se presenta la infraestructura utilizada para la
-medición del rendimiento y la visualización de los estados internos del procesador (\cref
-{sec:medicion_visualizacion}). Finalmente, se incluye el inventario de los módulos que conforman ambas
-implementaciones (\cref{sec:organizacion_rtl}).
+Las \cref{fig:bloques_monociclo,fig:bloques_pipeline} muestran los
+caminos de datos. En el monociclo, las instrucciones ordinarias
+completan su ejecución en un ciclo y las divisiones esperan el
+resultado de la unidad iterativa. En la segmentada se superponen
+cinco etapas. La salida registrada de la memoria de instrucciones
+forma la frontera entre búsqueda y decodificación. Los tres
+registros interetapa restantes conservan el estado que necesita
+cada etapa para continuar. Las líneas continuas de los diagramas
+representan datos y las discontinuas, señales de control.
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/single_cycle_blocks.pdf}
-  \caption{Organización del camino de datos monociclo. Las instrucciones ordinarias completan su ejecución en un ciclo y las divisiones utilizan la unidad iterativa. Los multiplexores se representan mediante trapecios y la unidad aritmético-lógica mediante un bloque en forma de V. Las cifras indican anchos de bus.}
+  \caption[Camino de datos de la arquitectura monociclo.]{Camino de datos de la arquitectura monociclo. Los trapecios representan multiplexores, el bloque en forma de V representa la unidad aritmético-lógica y las cifras indican anchos de bus en bits.}
   \label{fig:bloques_monociclo}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/pipeline_blocks.pdf}
-  \caption{Organización de las cinco etapas. IF/ID representa la frontera integrada en la salida registrada de la memoria de instrucciones. ID/EX, EX/MEM y MEM/WB son registros independientes. Se muestran la derivación, la detección de riesgos y las redirecciones, con prioridad de las excepciones en WB sobre los saltos de EX.}
+  \caption[Camino de datos de la arquitectura segmentada de cinco etapas.]{Camino de datos de la arquitectura segmentada de cinco etapas. IF/ID identifica la frontera integrada en la memoria de instrucciones. ID/EX, EX/MEM y MEM/WB identifican los registros interetapa independientes.}
   \label{fig:bloques_pipeline}
 \end{figure}
 

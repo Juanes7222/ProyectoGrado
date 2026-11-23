@@ -1,9 +1,7 @@
 \begin{table}[H]
 \centering
 \small
-\caption{Organización de la verificación. Las cantidades y resultados de
-las suites se resumen en la \cref{tab:resumen_verificacion}. Las ejecuciones
-complementarias de medición se contabilizan por separado.}
+\caption{Grupos de pruebas por propósito y microarquitectura.}
 \label{tab:suite_tests}
 \begin{tabular}{p{3.6cm}p{2.4cm}p{7cm}}
 \toprule
@@ -11,9 +9,10 @@ Grupo & Arquitectura & Propósito \\
 \midrule
 Conjunto base RV32I & Ambas & Comprobar los casos de las 37 pruebas \texttt{rv32ui}. \\
 Extensión M & Ambas & Comprobar las ocho operaciones de multiplicación, división y resto. \\
-Modo máquina & Ambas & Examinar registros de control, excepciones y accesos de memoria, con fallos esperados identificados. \\
+Modo máquina & Ambas & Examinar registros de control, excepciones y accesos de memoria. \\
+Excepciones síncronas & Ambas & Verificar las causas, las direcciones y la preservación del estado arquitectónico. \\
 Unidades funcionales & Monociclo & Evaluar la unidad aritmético-lógica, la unidad de saltos y cuatro secuencias frente al modelo. \\
-Contadores monociclo & Monociclo & Verificar igualdad entre ciclos e instrucciones en 41 casos sin división y la relación entre contadores en cuatro casos con división. \\
+Contadores monociclo & Monociclo & Verificar la relación entre ciclos e instrucciones y los ciclos asociados a divisiones y excepciones. \\
 Riesgos y control & Segmentada & Evaluar derivación, dependencias después de cargas y redirecciones de flujo. \\
 Contadores & Segmentada & Comprobar reinicio, monotonía y aumento de ciclos ante carga dependiente y división. \\
 Integración y depuración & Segmentada & Comprobar avance básico, seguimiento de instrucciones y salto final. \\

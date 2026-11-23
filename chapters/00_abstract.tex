@@ -1,38 +1,24 @@
 \chapter{Abstract}
 
-Two RISC-V RV32IM microarchitectures were implemented in SystemVerilog and
-compared on the Intel Cyclone V FPGA of a DE1-SoC board. The designs comprise
-a single-cycle processor with iterative division and a five-stage
-processor with forwarding and hazard control. A state visualization module
-supports inspection, cycle stepping and counter readout.
+Two RISC-V RV32IM microarchitectures were implemented in SystemVerilog
+and compared on the Intel Cyclone V FPGA of the DE1-SoC board. The
+single-cycle design uses iterative division. The five-stage design
+uses forwarding and hazard control. A visualization module supports
+internal state inspection, cycle stepping and counter readout.
 
-The campaign uses five placement and routing seeds per architecture, with
-frozen sources and programs. Verification records 250 test executions without
-unexpected failures, including documented machine-mode limitations. Six
-workloads per architecture also passed differential validation of registers,
-data memory and retired instructions against a Python reference model.
-Physical observations of four synthetic workloads matched their simulation
-counters. CoreMark with 2000 iterations passed its CRC checks on both
-processors, as recorded through the final program status.
+The regression suites passed 268 cases. Six workloads per architecture
+matched a reference model in final registers, data memory and retired
+instructions. Across five compilations per design, mean estimated
+maximum frequencies were 46.066 MHz for the single-cycle design and
+60.686 MHz for the five-stage design. The increase of approximately
+31.7\% came with higher logic and register use. Projected execution-time
+improvements depended on the workload. In the ten-iteration CoreMark
+simulation, the five-stage design needed an approximately 27.8\%
+clock advantage to offset its additional cycles.
 
-Mean estimated maximum frequencies were 48.244 MHz for the single-cycle
-processor and 63.886 MHz for the five-stage processor, an increase of
-32.42\%. The latter used 17.69\% more adaptive logic modules and 24.25\%
-more registers. Projected execution-time improvements depended on the
-workload. Arithmetic dependency and M-extension tests benefited from the
-higher frequency, whereas frequent branches and immediate load dependencies
-introduced enough extra cycles to offset it.
+The board campaign comprised 50 observations from four synthetic
+workloads and 2000-iteration CoreMark, with five seeds per workload
+and architecture. \CoreMarkBoardResult
 
-For physical CoreMark execution at 40 and 50 MHz, respectively, the times
-derived from counters were 15.690322 s and 16.046395 s. The five-stage
-processor therefore achieved a temporal speedup of 0.9778. Projecting that
-workload to the mean maximum frequencies instead gives 1.0359. These
-conditions are reported separately. The findings support a workload-dependent
-trade-off between clock frequency, execution cycles and FPGA resources.
-CoreMark rates are derived from counters rather than an official benchmark
-score. Full timing sign-off at the physical clocks and an educational
-evaluation of the visualization module remain outside the demonstrated
-results.
-
-\textbf{Keywords:} RISC-V, RV32IM, processor microarchitecture, FPGA,
+\textbf{Keywords.} RISC-V, RV32IM, processor microarchitecture, FPGA,
 DE1-SoC, functional verification, performance evaluation.

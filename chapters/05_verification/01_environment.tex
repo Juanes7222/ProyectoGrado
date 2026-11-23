@@ -12,28 +12,18 @@ utilizó para ambas microarquitecturas, con las adaptaciones
 necesarias para sus respectivas interfaces, lo que permitió
 aplicar un procedimiento de verificación homogéneo.
 
-El procedimiento comenzó con la compilación de los programas
-de prueba, escritos en ensamblador RISC-V o en C, mediante
-la cadena de herramientas \texttt{riscv-none-elf-gcc}.
-Como resultado se obtuvieron archivos ejecutables en
-formato ELF, que contienen las instrucciones, los datos
-iniciales y la información de los símbolos definidos
-durante la compilación y el enlace. Esta información
-permite identificar las direcciones de memoria utilizadas
-por el programa, incluyendo aquellas destinadas a comunicar
-el resultado de las pruebas.
+Los programas de prueba se escribieron en ensamblador RISC-V o en
+C y se compilaron con \texttt{riscv-none-elf-gcc}
+\parencite{xpackRISCVGCC1420}. Los ejecutables en formato ELF
+contienen las instrucciones, los datos iniciales y los símbolos.
+Estos últimos permitieron localizar la dirección en la que cada
+programa comunica su resultado.
 
-Debido a que las memorias del procesador se inicializan
-mediante archivos de texto, los ejecutables se sometieron
-a un proceso de conversión que separa las instrucciones
-de los datos. De esta manera, se generaron dos archivos
-de inicialización con palabras de~\SI{32}{\bit}
-representadas en formato hexadecimal. Uno contiene
-el programa que se cargará en la memoria de instrucciones,
-mientras que el otro establece el contenido inicial
-de la memoria de datos. Esta separación corresponde
-a la organización de memorias utilizada por ambas
-microarquitecturas.
+A partir de cada ejecutable se obtuvieron dos imágenes de palabras
+hexadecimales de \SI{32}{\bit}. Una inicializó la memoria de
+instrucciones y la otra, la memoria de datos. Esta preparación
+reproduce la separación física de ambas memorias en los dos
+diseños.
 
 Las posiciones de memoria que no contienen información
 del programa se inicializan con valores conocidos.
@@ -148,14 +138,7 @@ la~\cref{sec:modelo_referencia}.
         width=0.9\textwidth
     ]{figures/diagrams/verification.pdf}
 
-    \caption{Flujo del entorno de verificación funcional.
-    Los programas de prueba se compilan y se convierten
-    en archivos de inicialización para su ejecución
-    en el procesador. La corrección se evalúa mediante
-    los resultados comunicados a través de
-    \texttt{tohost} o mediante la comparación
-    del estado arquitectónico con el modelo de
-    referencia en Python.}
+    \caption[Flujo de verificación funcional.]{Flujo de verificación funcional mediante \texttt{tohost} y comparación con el modelo de referencia.}
 
     \label{fig:flujo_verificacion}
 \end{figure}

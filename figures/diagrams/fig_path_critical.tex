@@ -1,105 +1,41 @@
 \documentclass[tikz,border=8pt]{standalone}
-\usetikzlibrary{arrows.meta,calc,positioning}
-\input{./modules/module_style}
-
+\usetikzlibrary{arrows.meta,positioning,calc}
 \begin{document}
-\begin{tikzpicture}[x=1cm,y=1cm, font=\footnotesize,
-  etiqueta/.style={font=\footnotesize,anchor=east,align=right,text=black!80},
-  dato/.style={draw=blue!45!black,fill=blue!8,line width=.55pt},
-  etapa/.style={draw=none,fill=#1,fill opacity=.36},
-  guia/.style={draw=gray!55,dashed,line width=.7pt},
-  ruta/.style={-{Stealth[length=2.1mm]},draw=black!65,line width=.95pt},
-  borde/.style={draw=gray!55,rounded corners=2pt,line width=.55pt},
-  anotacion/.style={font=\scriptsize,align=center}
+\begin{tikzpicture}[
+  font=\small,
+  secuencial/.style={draw=blue!65!black,fill=blue!8,rounded corners=2pt,
+    minimum height=1.05cm,text width=1.55cm,align=center,font=\footnotesize},
+  combinacional/.style={draw=black!55,fill=gray!6,rounded corners=2pt,
+    minimum height=1.05cm,text width=2.8cm,align=center,font=\footnotesize},
+  flujo/.style={-{Stealth[length=2mm]},thick},
+  guia/.style={draw=black!35,dashed}
 ]
-
-% Timeline coordinates are illustrative, not measured propagation delays.
-\def\xa{3.20}   % Launch edge
-\def\xb{15.00}  % Capture edge
-\def\xf{4.05}   % Instruction fetch stabilizes
-\def\xd{6.40}   % Register read and address calculation
-\def\xm{9.10}   % Data memory read
-\def\xw{10.90}  % Writeback mux
-\def\xs{11.35}  % Settled with setup margin
-
-\node[font=\bfseries\normalsize] at (9.25,9.25)
-  {Propagación de una instrucción \texttt{LW} durante un ciclo};
-\node[font=\scriptsize,text=black!65] at (9.25,8.78)
-  {Esquema conceptual: las longitudes no representan retardos medidos};
-
-% Clock and edge references.
-\node[etiqueta] at (1.45,7.80) {clk};
-\draw[black!80,line width=1pt] (1.65,7.47) -- (\xa,7.47) -- (\xa,8.10)
-  -- (8.70,8.10) -- (8.70,7.47) -- (\xb,7.47) -- (\xb,8.10) -- (16.65,8.10);
-\draw[guia,red!70!black] (\xa,8.18) -- (\xa,.68);
-\draw[guia,red!70!black] (\xb,8.18) -- (\xb,.68);
-\node[anotacion,text=red!65!black,anchor=south] at (\xa,8.20) {Flanco inicial};
-\node[anotacion,text=red!65!black,anchor=south] at (\xb,8.20) {Flanco de captura};
-
-% Signal lanes.
-\foreach \cy/\label in {6.76/{PC},5.75/{Instrucción},4.74/{Dirección de datos},3.73/{Dato leído},2.72/{Dato de retorno},1.71/{Registro destino}} {
-  \node[etiqueta] at (1.45,\cy) {\label};
-  \path[dato] (1.65,\cy-.29) rectangle (16.65,\cy+.29);
+\node[font=\bfseries] at (8,6.1) {Transferencias de una carga ordinaria en monociclo};
+\node[font=\footnotesize,text=black!65] at (8,5.55)
+  {Esquema conceptual de los flancos y de las fronteras de almacenamiento};
+\draw[thick] (1,4.5)--(2,4.5)--(2,5)--(8,5)--(8,4.5)--(14,4.5)--(14,5)--(15,5);
+\node[anchor=east] at (0.9,4.75) {Reloj};
+\foreach \x/\etiqueta in {2/{$t=0$},8/{$t=T/2$},14/{$t=T$}} {
+  \draw[guia] (\x,4.35)--(\x,0.9);
+  \node[font=\footnotesize,anchor=north] at (\x,4.25) {\etiqueta};
 }
-
-% Values, shown as changes only after combinational propagation.
-\node[anotacion] at (2.37,6.76) {\texttt{0x08}};
-\node[anotacion] at (8.45,6.76) {\texttt{0x0C}};
-\node[anotacion] at (15.85,6.76) {\texttt{0x10}};
-\draw[black!65] (\xa,6.47)--(\xa,7.05) (\xb,6.47)--(\xb,7.05);
-
-\node[anotacion] at (2.37,5.75) {\texttt{SW}};
-\node[anotacion] at (8.10,5.75) {\texttt{LW}};
-\node[anotacion] at (15.80,5.75) {\texttt{EBREAK}};
-\draw[black!65] (\xf,5.46)--(\xf,6.04) (\xb+.33,5.46)--(\xb+.33,6.04);
-
-\node[anotacion] at (2.37,4.74) {valor previo};
-\node[anotacion] at (11.88,4.74) {dirección efectiva};
-\node[anotacion] at (2.37,3.73) {dato previo};
-\node[anotacion] at (12.08,3.73) {dato de memoria};
-\node[anotacion] at (2.37,2.72) {valor previo};
-\node[anotacion] at (12.46,2.72) {dato de \texttt{LW}};
-\node[anotacion] at (9.10,1.71) {valor anterior de \texttt{rd}};
-\node[anotacion] at (15.85,1.71) {nuevo valor};
-
-% Component-specific propagation intervals.
-\fill[red!32] (\xa,5.47) rectangle (\xf,6.03);
-\fill[teal!35] (\xf,4.46) rectangle (\xd,5.02);
-\fill[orange!36] (\xd,3.45) rectangle (\xm,4.01);
-\fill[blue!35] (\xm,2.44) rectangle (\xw,3.00);
-\fill[green!38] (\xw,2.44) rectangle (\xs,3.00);
-
-\foreach \xx/\yy in {\xd/4.74,\xm/3.73,\xs/2.72} {
-  \draw[black!60] (\xx,\yy-.29)--(\xx,\yy+.29);
-}
-\draw[black!65] (\xb,1.42)--(\xb,2.00);
-
-% Propagation arrows between lanes.
-\draw[ruta] (\xf,5.47) -- (\xd,5.02);
-\draw[ruta] (\xd,4.46) -- (\xm,4.01);
-\draw[ruta] (\xm,3.45) -- (\xs,3.00);
-\draw[ruta] (\xs,2.44) -- (\xb,2.00);
-
-% Stability and setup window.
-\draw[<->,gray!80,line width=.7pt] (\xs,1.00) -- (\xb,1.00);
-\node[anotacion,fill=white,inner sep=1.5pt] at ({(\xs+\xb)/2},1.00)
-  {Margen hasta la captura};
-\node[anotacion,text=black!70,anchor=west] at (\xb+.13,.95)
-  {Escritura en \texttt{rd}};
-
-% Functional delay legend.
-\draw[borde] (1.65,-.40) rectangle (16.65,.35);
-\node[anotacion,anchor=west] at (1.92,-.03) {Etapas:};
-\fill[red!32] (3.32,-.16) rectangle (3.66,.14);
-\node[anotacion,anchor=west] at (3.80,-.03) {IF};
-\fill[teal!35] (4.85,-.16) rectangle (5.19,.14);
-\node[anotacion,anchor=west] at (5.33,-.03) {ID/EX};
-\fill[orange!36] (7.12,-.16) rectangle (7.46,.14);
-\node[anotacion,anchor=west] at (7.60,-.03) {MEM};
-\fill[blue!35] (9.16,-.16) rectangle (9.50,.14);
-\node[anotacion,anchor=west] at (9.64,-.03) {WB};
-\node[anotacion,anchor=west,text=black!65] at (11.1,-.03)
-  {La ruta DSP se analiza por separado};
-
+\node[secuencial] (imem) at (2,2.5) {Instrucción\\registrada};
+\node[combinacional] (alu) at (5,2.5) {Decodificación y operandos\\Dirección en ALU};
+\node[secuencial] (direccion) at (8,2.5) {Dirección de datos capturada};
+\node[combinacional] (lectura) at (11,2.5) {Lectura de datos\\Extensión y selección del resultado};
+\node[secuencial] (banco) at (14,2.5) {Escritura en banco de registros};
+\draw[flujo] (imem)--(alu);
+\draw[flujo] (alu)--(direccion);
+\draw[flujo] (direccion)--(lectura);
+\draw[flujo] (lectura)--(banco);
+\node[font=\footnotesize,align=center] at (2,1.45) {Flanco de subida};
+\node[font=\footnotesize,align=center] at (8,1.45) {Flanco de bajada};
+\node[font=\footnotesize,align=center] at (14,1.45) {Flanco de subida};
+\draw[<->,blue!65!black] (2,0.55)--(8,0.55);
+\draw[<->,blue!65!black] (8,0.55)--(14,0.55);
+\node[font=\footnotesize,fill=white] at (5,0.55) {Medio período nominal};
+\node[font=\footnotesize,fill=white] at (11,0.55) {Medio período nominal};
+\node[font=\footnotesize,text=black!65,align=center] at (8,-0.15)
+  {Cada tramo debe satisfacer establecimiento, desfase e incertidumbre de reloj.};
 \end{tikzpicture}
 \end{document}

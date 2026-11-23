@@ -26,8 +26,7 @@ posición invalidada. Sin embargo, cada instrucción lleva también un
 indicador de validez independiente de su codificación. El reinicio y el
 vaciado eliminan esa validez, mientras que una detención la conserva junto
 con los datos. Así se distinguen las burbujas de las instrucciones nulas
-legítimas que deben contarse al retirarse. Esta decisión de ADR-053
-actualiza el criterio inicial documentado en ADR-037.
+legítimas que deben contarse al retirarse.
 
 La resolución de los saltos condicionales se realiza en la etapa EX mediante
 una estrategia de predicción de salto no tomado. Esto significa que, mientras
@@ -40,8 +39,7 @@ presenta la dirección de destino a la memoria de instrucciones. Su salida
 registrada captura la instrucción del destino sin un registro IF/ID
 adicional que imponga otra espera. Si la condición no se cumple, las
 instrucciones continúan su ejecución sin necesidad de descartar ninguna
-de ellas. Esta estrategia y el mecanismo de resolución se documentaron
-en ADR-038.
+de ellas.
 
 El vector de reinicio se mantiene en la dirección
 \texttt{0x00000000}, al igual que en la microarquitectura monociclo.
@@ -107,10 +105,7 @@ su dirección para conservar la instrucción pendiente. Una redirección
 reemplaza el siguiente acceso por el destino y evita que la instrucción
 secuencial de ID ingrese como válida en EX.
 
-El archivo \texttt{if\_id\_register.sv} permanece como un módulo de apoyo
-en el repositorio, pero el módulo superior de la implementación final no
-lo instancia. Por ello, no se contabiliza como un bloque adicional del
-camino de datos.
+
 
 \paragraph{Registro ID/EX.}
 
@@ -138,16 +133,12 @@ su contenido durante el tiempo que tarda la unidad secuencial en calcular
 el resultado. Así, la instrucción de división permanece en EX hasta que
 la operación finaliza y puede continuar hacia las etapas posteriores.
 
-La diferencia entre ambos mecanismos fue determinante durante la
-implementación. En la versión inicial se confundieron las condiciones
-de detención y vaciado de este registro, lo que impedía que las instrucciones
-avanzaran correctamente durante la resolución de los riesgos. El problema
-y su corrección se documentaron en ADR-039.
+
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/id_ex_register.pdf}
-  \caption{Registro ID/EX. Conserva operandos, dirección, instrucción, validez y control. Las dependencias después de cargas insertan posiciones inválidas, mientras que la división retiene la instrucción.}
+  \caption{Registro interetapa ID/EX.}
   \label{fig:bloque_reg_id_ex}
 \end{figure}
 
@@ -171,7 +162,7 @@ afectar a la propia instrucción de salto.
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/ex_mem_register.pdf}
-  \caption{Registro interetapa EX/MEM. Transporta el resultado de la ALU y el dato de almacenamiento hacia la etapa MEM y solo se vacía ante una excepción.}
+  \caption{Registro interetapa EX/MEM.}
   \label{fig:bloque_reg_ex_mem}
 \end{figure}
 
@@ -199,7 +190,7 @@ se contabilice más de una vez.
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/mem_wb_register.pdf}
-  \caption{Registro interetapa MEM/WB. Es el único registro interetapa que no contempla el vaciado, porque la excepción se resuelve cuando la instrucción ya ocupa la etapa WB.}
+  \caption{Registro interetapa MEM/WB.}
   \label{fig:bloque_reg_mem_wb}
 \end{figure}
 
@@ -224,7 +215,7 @@ operaciones de división.
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/hazard_detection.pdf}
-  \caption{Diagrama de bloques de la unidad de detección de riesgos. El módulo compara los registros fuente de la instrucción en ID con el registro destino de las instrucciones en EX y en MEM, y añade la detención que exige el divisor.}
+  \caption{Diagrama de bloques de la unidad de detección de riesgos.}
   \label{fig:bloque_riesgos}
 \end{figure}
 
@@ -258,15 +249,9 @@ instrucción consumidora debe esperar hasta que el dato pueda utilizarse.
 Para ello, se mantiene detenida la búsqueda y la decodificación durante
 un ciclo adicional, mientras se introduce una instrucción nula en EX.
 
-La detección de este riesgo se restringe a las instrucciones de carga,
-porque los resultados de las operaciones aritméticas y lógicas pueden
-resolverse mediante los mecanismos de derivación disponibles. Ampliar
-la detención a otras instrucciones podría impedir el avance de dependencias
-que sí pueden resolverse directamente. Durante el desarrollo se identificó
-que aplicar este comportamiento a una secuencia de instrucciones como
-\texttt{AUIPC} seguida de \texttt{ADDI}, ambas sobre el mismo registro,
-podía provocar un interbloqueo. Por esta razón, la detección se limitó
-a las cargas, de acuerdo con el análisis documentado en ADR-041.
+La espera se aplica a la carga cuyo resultado todavía no está
+disponible. Los resultados aritméticos y lógicos pueden llegar
+antes al consumidor mediante las rutas de reenvío.
 
 En consecuencia, cuando una instrucción dependiente sigue inmediatamente
 a una carga, esta implementación puede introducir dos ciclos de detención.
@@ -316,22 +301,13 @@ Este mecanismo permite resolver determinadas dependencias de datos
 sin introducir ciclos adicionales de detención y complementa los
 mecanismos de control descritos anteriormente.
 
-\paragraph{Revisión de los riesgos y prioridad de redirección.}
+\paragraph{Prioridad de redirección.}
 
-El límite de derivación registrado durante el desarrollo en ADR-041 no se
-mantiene como una condición pendiente de la implementación final. La
-derivación desde WB hacia ID permite utilizar el valor que está siendo
-escrito sin esperar otra lectura. La restricción de las detenciones
-asociadas a memoria a las instrucciones de carga evita retener
-dependencias aritméticas que pueden resolverse directamente.
-
-La validación de CoreMark identificó otro caso en el que una carga en MEM
-tenía una consumidora secuencial en ID y un salto en EX ya había resuelto
-un destino distinto. Retener la búsqueda por la dependencia de esa
-consumidora impedía ejecutar el destino del salto, aunque la consumidora
-debía descartarse. La corrección de ADR-053 da prioridad a la redirección
-frente al riesgo de la instrucción más joven. El modo de paso conserva
-su prioridad de retención para permitir observar el estado.
+Un salto resuelto en EX puede coincidir con una dependencia que
+afecta a la instrucción secuencial de ID. Si el salto es tomado,
+esa instrucción se descarta y el acceso siguiente usa la dirección
+de destino. En modo de paso, la retención manual mantiene el
+estado hasta que se habilita el avance.
 
 \subsection{Unidad de derivación}
 \label{subsec:forwarding}
@@ -353,7 +329,7 @@ registros que necesita utilizar la instrucción consumidora.
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/forwarding_unit.pdf}
-  \caption{Diagrama de bloques de la unidad de derivación. Cada operando de la ALU se compara de forma independiente con los registros destino de las etapas MEM y WB; el camino de MEM tiene prioridad porque corresponde a la instrucción más reciente.}
+  \caption{Diagrama de bloques de la unidad de derivación.}
   \label{fig:bloque_derivacion}
 \end{figure}
 
@@ -424,8 +400,7 @@ aritmética se necesita inmediatamente después de haber sido producido.
 \subsection{Resolución de ramas y control de flujo}
 \label{subsec:pipeline_control_flujo}
 
-Los saltos condicionales e incondicionales se resuelven en la etapa EX,
-de acuerdo con la decisión de diseño documentada en ADR-038. Para
+Los saltos condicionales e incondicionales se resuelven en la etapa EX. Para
 determinar qué instrucciones deben continuar su ejecución, se utiliza
 una estrategia de predicción de salto no tomado. Esto significa que,
 mientras se evalúa una instrucción de salto, el procesador continúa
@@ -509,14 +484,13 @@ La instrucción \texttt{MRET} utiliza un mecanismo relacionado para
 restaurar el flujo de ejecución. Esta instrucción recupera la dirección
 almacenada en \texttt{mepc} y la utiliza como nuevo valor del contador
 de programa, descartando las instrucciones que fueron obtenidas por
-el camino secuencial. El tratamiento de esta instrucción se encuentra
-documentado en ADR-030.
+el camino secuencial.
 
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/pc_unit.pdf}
-  \caption{Diagrama de bloques de la unidad de PC de la arquitectura segmentada. La actualización del contador de programa combina la predicción de salto no tomado con la redirección que confirma la etapa EX.}
+  \caption{Actualización del contador de programa en la arquitectura segmentada.}
   \label{fig:bloque_pc_pipe}
 \end{figure}
 
@@ -536,7 +510,7 @@ escritura del resultado en el banco de registros.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{figures/diagrams/fig_path_critical_pipeline.pdf}
-  \caption{Camino de datos de la arquitectura segmentada.}
+  \caption{Recorrido aritmético candidato al camino crítico de la arquitectura segmentada.}
   \label{fig:datapath_pipeline}
 \end{figure}
 
@@ -621,58 +595,40 @@ incluido el conteo de instrucciones retiradas.
 
 \paragraph{Propagación de la instrucción.}
 
-Además de los datos y las señales de control, la instrucción se
-se conserva en las cuatro fronteras entre etapas. Esta
-información permite conservar la correspondencia entre cada operación
-y los datos que avanzan por las distintas etapas. La secuencia de
-propagación comprende IF/ID, ID/EX, EX/MEM y MEM/WB.
-
-Esta propagación también es necesaria para el seguimiento del
-procesamiento y la actualización de los contadores de rendimiento.
-Durante la implementación inicial se identificó un error en esta
-conexión, documentado en ADR-039, error 3. La información de la
-instrucción no llegaba correctamente al registro MEM/WB, por lo que
-la lógica encargada de contabilizar las instrucciones retiradas no
-podía identificar las instrucciones que alcanzaban la etapa WB.
-La corrección consistió en restablecer la transferencia de esta
-información entre los registros interetapa.
+La instrucción, su dirección y su indicador de validez acompañan a
+los resultados parciales entre etapas. En WB, esa información
+permite identificar las instrucciones que concluyen y actualizar
+el contador de retiro. Una posición invalidada no cuenta como una
+instrucción retirada.
 
 \paragraph{Manejo de excepciones y registros de control y estado.}
 
-El archivo de registros de control y estado (CSR, \textit{Control and
-  Status Registers}) se integra en la etapa WB para gestionar las
-operaciones relacionadas con el control del procesador. En esta
-implementación se contemplan los registros \texttt{mepc},
-\texttt{mcause} y \texttt{mtvec}, utilizados en el tratamiento
-básico de excepciones, de acuerdo con lo documentado en ADR-030.
+El procesador conserva la información de una excepción síncrona
+hasta que la instrucción que la causó llega a WB. En ese momento,
+los registros de control y estado (CSR, \textit{Control and Status
+Registers}) guardan la dirección de esa instrucción en \texttt{mepc},
+la causa en \texttt{mcause} y el valor asociado en \texttt{mtval}.
+La búsqueda se redirige a la dirección del manejador en
+\texttt{mtvec}.
 
-Cuando una instrucción \texttt{ECALL} o \texttt{EBREAK} alcanza la
-etapa WB, se inicia el tratamiento de la excepción. El procesador
-almacena en \texttt{mepc} la dirección de retorno y redirige el
-contador de programa hacia la dirección del vector de excepción,
-determinada a partir de \texttt{mtvec}. La información de la
-excepción se conserva durante el avance de la instrucción por las
-etapas, de modo que su tratamiento se realice cuando corresponda.
-
-Por su parte, la instrucción \texttt{MRET} permite regresar de una
-rutina de tratamiento de excepciones. Para ello, se recupera la
-dirección almacenada en \texttt{mepc} y se utiliza como nuevo valor
-del contador de programa. En ambos casos es necesario descartar las
-instrucciones más jóvenes que hayan sido obtenidas por el camino
-secuencial, ya que no deben continuar su ejecución después de la
-redirección del flujo.
+La excepción tiene prioridad sobre un salto resuelto en EX.
+La redirección invalida las instrucciones posteriores, cancela
+una división pendiente si corresponde a una de ellas e impide
+que un almacenamiento posterior modifique la memoria. Al ejecutar
+\texttt{MRET}, la búsqueda se reanuda en la dirección guardada en
+\texttt{mepc}.
 
 La arquitectura también contempla las instrucciones de lectura y
 modificación de registros CSR, como \texttt{CSRRW}, \texttt{CSRRS},
 \texttt{CSRRC} y sus variantes inmediatas. Estas operaciones se
-procesan en WB y utilizan el camino de escritura para devolver al
-banco de registros el valor correspondiente, cuando la instrucción
-lo requiere.
+procesan en WB. Si una instrucción siguiente necesita el valor
+devuelto por una operación CSR, espera en ID hasta que el productor
+llega a WB y el resultado puede reenviarse.
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/processor/csr_file.pdf}
-  \caption{Diagrama de bloques del archivo de registros de control y estado. El módulo concentra la lectura y la escritura de los registros CSR y genera la dirección de retorno y el vector de excepción.}
+  \caption{Diagrama de bloques del banco de registros de control y estado.}
   \label{fig:bloque_csr}
 \end{figure}
 

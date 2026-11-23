@@ -1,44 +1,15 @@
 ﻿\section{Verificación del conjunto de instrucciones}
 \label{sec:verificacion_isa}
 
-La verificación del conjunto de instrucciones se
-realizó mediante la suite \texttt{riscv-tests},
-compuesta por programas en ensamblador que
-comprueban el comportamiento de distintas
-operaciones de RISC-V. Cada programa ejecuta
-una serie de instrucciones con valores definidos
-y compara los resultados obtenidos con los
-esperados. Su finalidad es identificar
-discrepancias entre el comportamiento del
-procesador y las condiciones evaluadas
-por la suite.
+Ambos procesadores ejecutaron los mismos programas de
+\texttt{riscv-tests}. Cada programa aplica operandos conocidos a
+una operación y comprueba el estado que esta produce. Al finalizar,
+comunica el resultado con una escritura en \texttt{tohost}, según el
+mecanismo descrito en la \cref{sec:entorno_verificacion}. Se
+evaluaron el conjunto base RV32I, la extensión M y determinadas
+funciones de modo máquina.
 
-Para ejecutar estas pruebas, los programas
-se compilaron mediante la cadena de herramientas
-RISC-V y se prepararon para su ejecución en
-el entorno de simulación. La infraestructura
-de arranque utilizada permite inicializar
-los registros de control necesarios y
-establecer el modo de ejecución correspondiente.
-Cuando una prueba finaliza, el programa
-comunica su resultado mediante una escritura
-en la dirección asociada al símbolo
-\texttt{tohost}, de acuerdo con el
-procedimiento descrito en
-la~\cref{sec:entorno_verificacion}.
-
-Ambas microarquitecturas ejecutaron los
-mismos programas y se sometieron a los
-mismos criterios de evaluación. Esto
-permitió comparar sus resultados funcionales
-sin introducir diferencias en las instrucciones
-utilizadas para cada prueba. Los resultados
-se presentan por separado para el conjunto
-base RV32I, la extensión M y las
-funcionalidades de modo máquina.
-
-
-\subsection{RV32I: conjunto base entero}
+\subsection{RV32I, conjunto base entero}
 \label{subsec:verif_rv32i}
 
 La verificación del conjunto base RV32I se
@@ -91,7 +62,7 @@ para todas las secuencias posibles
 de ejecución.
 
 
-\subsection{RV32M: extensión de multiplicación y división}
+\subsection{RV32M, extensión de multiplicación y división}
 \label{subsec:verif_rv32m}
 
 La verificación de la extensión M se realizó
@@ -147,127 +118,40 @@ internas y del intervalo completo hasta retirar la instrucción.
 
 
 
-\subsection{RV32MI: modo máquina, registros de control y excepciones}
+\subsection{Modo máquina y excepciones síncronas}
 \label{subsec:verif_rv32mi}
+\label{sec:correccion_funcional}
 
-La verificación de las funcionalidades de modo máquina se realizó
-mediante las~\num{15} pruebas del grupo \texttt{rv32mi}. Estas
-evalúan las operaciones sobre los registros de control y estado,
-el tratamiento de excepciones, el retorno a la ejecución normal
-y determinadas condiciones de acceso a memoria. A diferencia
-de los conjuntos RV32I y RV32M, algunas de estas pruebas
-identificaron funcionalidades que todavía no se encuentran
-completamente implementadas en el procesador.
+Ambas microarquitecturas superaron los 15 programas del grupo
+\texttt{rv32mi}. Los casos examinan accesos a los registros de
+control y estado (CSR), contadores arquitectónicos, excepciones y
+retorno al programa. Se comprobaron también las operaciones de
+lectura y escritura de CSR con y sin cambios al registro de
+control. El repertorio evaluado se limita al modo máquina.
 
-En la microarquitectura monociclo, \num{8} pruebas cumplieron
-los criterios de verificación establecidos, mientras que
-las~\num{7} restantes se clasificaron como fallos esperados
-debido a limitaciones previamente identificadas. Esta
-clasificación permite distinguir las funcionalidades
-verificadas correctamente de aquellas cuyo comportamiento
-todavía presenta discrepancias respecto a las condiciones
-evaluadas. Por tanto, la confirmación de un fallo esperado
-no constituye una prueba de conformidad, sino evidencia de
-que la limitación es conocida y se reproduce durante
-la ejecución.
+Para las excepciones síncronas se ejecutaron nueve casos dirigidos
+en cada diseño. Se comprobó que una instrucción ilegal, una
+dirección desalineada o una excepción solicitada por el programa
+transfirieran el control al manejador y conservaran la información
+necesaria para identificar su origen. El registro \texttt{mepc}
+guarda la dirección de la instrucción que provocó la excepción,
+\texttt{mcause} identifica la causa y \texttt{mtval} conserva el
+valor asociado en los casos evaluados. En modo máquina,
+\texttt{ECALL} produjo la causa 11 y \texttt{EBREAK} la causa 3,
+según la especificación privilegiada \parencite{RISCVPriv2019Manual}.
 
-Las pruebas aprobadas incluyeron operaciones sobre registros
-de control y estado, comprobaciones de los contadores
-arquitectónicos y el tratamiento de determinadas excepciones.
-Se verificaron las instrucciones \texttt{CSRRW},
-\texttt{CSRRS} y \texttt{CSRRC}, junto con sus variantes
-inmediatas. También se comprobó que las operaciones
-\texttt{CSRRS} y \texttt{CSRRC} conservaran el contenido
-del registro de control y estado cuando utilizan
-\texttt{x0} como registro fuente, según lo establecido
-por la arquitectura.
+Los casos dirigidos comprobaron que la instrucción que provoca una
+excepción y las instrucciones posteriores descartadas preserven el
+estado arquitectónico que corresponde a ese punto del programa.
+Entre las condiciones ensayadas se incluyeron la cancelación de una
+división y el bloqueo de un almacenamiento posterior. En la
+segmentada, las pruebas de operandos dependientes de un CSR
+comprobaron que el consumidor reciba el valor del productor cuando
+este llega a la etapa de escritura de resultados.
 
-El tratamiento de excepciones se evaluó mediante transferencias hacia el
-manejador y retorno con \texttt{MRET}. La dirección conservada en
-\texttt{mepc} identifica la instrucción que originó la excepción. Para
-\texttt{ECALL}, el archivo de control selecciona las causas ocho, nueve
-u once a partir del campo de privilegio conservado en el estado de la
-implementación. Estos valores corresponden a llamadas desde usuario,
-supervisor y máquina en la especificación
-privilegiada~\parencite{RISCVPriv2019Manual}. La selección simplificada
-de la causa no demuestra por sí sola una implementación completa de esos
-niveles de privilegio.
-
-Entre las limitaciones identificadas se encuentra
-el tratamiento de determinados accesos desalineados
-a memoria. La arquitectura RISC-V permite que las
-cargas y los almacenamientos desalineados se completen
-directamente o provoquen una excepción, dependiendo
-de las características del entorno de ejecución.
-Sin embargo, cuando una operación se completa sin
-excepción, debe conservar el comportamiento definido
-para la instrucción correspondiente.
-
-En las pruebas de almacenamiento desalineado de
-medias palabras y palabras completas, la implementación
-produjo resultados aceptados por los programas de
-verificación. Estas operaciones utilizan los mecanismos
-de selección de bytes de la memoria y permiten recuperar
-los valores almacenados en las condiciones evaluadas.
-En cambio, determinadas pruebas de carga desalineada
-identificaron discrepancias porque el procesador
-devolvió valores parciales en lugar del resultado
-o la excepción esperados. Estas situaciones se
-documentaron como limitaciones funcionales, sin
-considerar que la ausencia de una excepción
-demostrara por sí sola la corrección de la operación.
-
-También se identificaron limitaciones en el
-tratamiento de instrucciones ilegales y determinadas
-excepciones. En la implementación evaluada, algunas
-instrucciones no reconocidas se ejecutan sin modificar
-el estado arquitectónico, en lugar de generar una
-excepción por instrucción ilegal. Asimismo, la
-instrucción \texttt{EBREAK} utiliza el mecanismo
-asociado a \texttt{ECALL}, con una causa dependiente del estado de control,
-en lugar de distinguir el punto de interrupción. La causa
-correspondiente a una excepción por punto de
-interrupción debe identificarse mediante el
-valor~\num{3}. Estas diferencias impiden considerar
-superadas las pruebas que comprueban dichos
-comportamientos.
-
-En la microarquitectura segmentada se identificó
-una discrepancia adicional relacionada con el
-acceso a los registros de control y estado. Esta
-se presenta cuando una instrucción necesita leer
-un registro cuyo valor está siendo modificado por
-una instrucción anterior que todavía no ha
-completado su escritura. En estas condiciones,
-la lectura puede obtener el valor anterior, lo
-que evidencia una dependencia de datos que no
-se resuelve correctamente en la secuencia evaluada.
-Esta situación constituye una limitación específica
-del diseño segmentado y requiere un tratamiento
-que garantice la disponibilidad del valor actualizado.
-
-Como resultado, el procesador monociclo superó
-\num{8} de las~\num{15} pruebas del grupo
-\texttt{rv32mi}, mientras que las~\num{7}
-restantes reprodujeron fallos esperados.
-En el procesador segmentado se registraron
-\num{7} pruebas aprobadas y~\num{8}
-fallos esperados, incluyendo la discrepancia
-adicional asociada a los registros de control
-y estado.
-
-Considerando los tres grupos de verificación,
-el procesador monociclo superó~\num{53}
-de las~\num{60} pruebas ejecutadas,
-mientras que el segmentado superó~\num{52}.
-Las pruebas restantes se documentaron como
-limitaciones conocidas y no se contabilizaron
-como verificaciones funcionales aprobadas.
-Estos resultados permiten identificar el
-alcance de las funcionalidades comprobadas
-y distinguir los comportamientos que cumplen
-los criterios evaluados de aquellos que
-requieren correcciones o soporte adicional.
-
-
+La verificación del contador de retiro distinguió los ciclos
+transcurridos durante las excepciones de las instrucciones
+completadas. El alcance de las pruebas comprende las direcciones,
+permisos y secuencias ejercitados. Los resultados no se extienden
+a otros niveles de privilegio.
 

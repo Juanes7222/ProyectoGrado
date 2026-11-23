@@ -1,42 +1,35 @@
 \section{Resumen de resultados de verificación}
 \label{sec:resumen_verificacion}
 
-La campaña comprende 250 ejecuciones de los bancos de pruebas sin fallos
-inesperados, distribuidas en 162 para monociclo y 88 para la arquitectura
-segmentada. En monociclo se reúnen 111 casos comunes y 51 específicos.
-La \cref{tab:resumen_verificacion} incluye los grupos de instrucciones,
-las unidades funcionales, los riesgos, el modo de paso, la carga de
-programas y los contadores.
+Las pruebas funcionales sumaron \num{268} casos. Se
+ejecutaron \num{120} pruebas comunes con monociclo, \num{51} específicas
+de ese diseño y \num{97} en la arquitectura segmentada. Ambos diseños
+aprobaron los 37 programas del grupo \texttt{rv32ui}, los ocho de
+\texttt{rv32um} y los 15 de \texttt{rv32mi}.
 
-\input{tables/tab_verification_summary}
+Se realizaron además doce ejecuciones de medición con validación
+diferencial para los seis programas de simulación en ambas
+arquitecturas. Se compararon los registros, la memoria de datos y las
+instrucciones retiradas con el modelo de referencia. Las dos variantes
+simuladas de CoreMark también superaron sus comprobaciones CRC.
 
-El resultado de la infraestructura se distingue de la conformidad funcional.
-Ambos diseños superan las 37 pruebas del conjunto base entero y las ocho
-de la extensión M. De las 15 de modo máquina, monociclo supera ocho y
-reproduce siete fallos esperados; la arquitectura segmentada supera siete
-y reproduce ocho. Así, las verificaciones funcionalmente aprobadas de
-\texttt{riscv-tests} son 53 de 60 y 52 de 60, respectivamente. Reconocer
-un fallo esperado evita ocultar una limitación, pero no convierte el
-comportamiento observado en conforme.
+\input{tables/tab_functional_scope}
 
-Las limitaciones permanecen en el tratamiento de instrucciones ilegales,
-determinados accesos desalineados y excepciones, y en una secuencia de
-dependencia entre registros de control y estado del procesador segmentado.
-Su alcance se desarrolla en la \cref{subsec:verif_rv32mi}. No se extienden
-esas comprobaciones a todas las posibles secuencias de instrucciones ni
-se declara conformidad exhaustiva con la arquitectura de instrucciones.
+La \cref{tab:cobertura_rv32im} vincula los mnemónicos con los casos
+aprobados, a partir del repertorio RV32I y la extensión M
+\parencite{RISCV2019Manual}. Las 37 instrucciones con programa propio
+de \texttt{rv32ui}, junto con \texttt{ECALL}, \texttt{EBREAK} y
+\texttt{FENCE}, constituyen las 40 instrucciones de RV32I. Las ocho
+instrucciones de la extensión M cuentan con programas propios.
 
-La campaña añade doce ejecuciones de medición con comparación diferencial,
-correspondientes a seis programas en ambas arquitecturas. Se comprueban
-registros, memoria de datos y conteo frente al modelo de referencia. En
-CoreMark de una y diez iteraciones se conservan además los códigos CRC
-observados y esperados. Estas ejecuciones se documentan por separado y
-no se suman al total de 250 casos de las suites.
+\input{tables/tab_isa_coverage}
 
-La corrección de la prioridad entre una redirección y una dependencia de
-carga, junto con la validez explícita de las instrucciones, permitió
-utilizar una frontera de retiro equivalente. Los contadores incluyen las
-instrucciones nulas legítimas y la escritura que finaliza el programa.
-Con esta evidencia se comparan los ciclos, la frecuencia máxima, las
-tasas y los recursos en el \cref{chap:resultados}, distinguiendo las
-simulaciones, las implementaciones y las observaciones físicas.
+Para \texttt{FENCE} se comprobó que el recorrido del programa que
+contiene la instrucción llega a la finalización satisfactoria. La
+implementación acepta esta codificación en ambos diseños, que utilizan
+memorias locales sin caché. El recorrido de la suite carece de un
+observador externo de memoria que permita contrastar las garantías de
+ordenamiento entre agentes. En consecuencia, la matriz documenta los
+mnemónicos ejercitados y el alcance de sus comprobaciones. Los accesos
+a registros de control y estado (CSR) y el retorno de excepción en
+modo máquina se documentan por separado en la \cref{sec:correccion_funcional}.

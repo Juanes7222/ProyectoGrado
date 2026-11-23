@@ -1,14 +1,17 @@
 \chapter{Control del divisor secuencial en RTL}
 \label{app:rtl}
 
-Este apéndice reproduce el fragmento de RTL que genera las señales de control del divisor secuencial descrito en la~\cref{subsec:alu}. No se incluye como ilustración general del estilo de codificación, que ya queda descrito en la~\cref{sec:organizacion_rtl}, sino porque hay una decisión que resulta difícil de justificar en prosa sin mostrar el código: la señal \texttt{div\_busy} no puede depender únicamente del estado de la máquina, y el motivo se entiende al ver la condición que la genera.
+Este apéndice reproduce el fragmento de RTL que genera las señales de control del divisor secuencial descrito en la~\cref{subsec:alu}. No se incluye como ilustración general del estilo de codificación, que ya queda descrito en la~\cref{sec:organizacion_rtl}, sino porque hay una decisión que resulta difícil de justificar en prosa sin mostrar el código. La señal \texttt{div\_busy} no puede depender únicamente del estado de la máquina, y el motivo se entiende al ver la condición que la genera.
 
-El fragmento se transcribe del archivo \texttt{rtl/shared/alu\_rv32im.sv} tal como aparece en el repositorio, con los comentarios originales en inglés por corresponder al código fuente. Las líneas sustituidas por puntos suspensivos corresponden al reinicio de los registros internos, a la preparación de los operandos y al cuerpo iterativo del algoritmo radix-2 restaurador; se omiten para no reproducir la unidad completa.
+El fragmento muestra el control de la división en la unidad aritmético-lógica
+compartida. Los puntos suspensivos indican el reinicio de los registros
+internos, la preparación de los operandos y el cuerpo iterativo del
+algoritmo restaurador de base dos.
 
-En el ciclo en que la división se presenta a la ALU, el estado de la máquina todavía es \texttt{DIV\_IDLE}, de modo que un \texttt{div\_busy} derivado solo del estado se desactivaría y el contador de programa avanzaría antes de que el resultado estuviera escrito. El término combinacional \texttt{is\_div\_op} cubre ese ciclo, y la señal \texttt{div\_processed} lo limita a un único ciclo para que el procesador pueda retomar la ejecución una vez concluida la operación. La misma estructura explica por qué los casos especiales de división por cero y de desbordamiento con signo pasan directamente a \texttt{DIV\_DONE}: la escritura del resultado debe ocurrir mientras la instrucción de división sigue retenida en la etapa correspondiente.
+En el ciclo en que la división se presenta a la ALU, el estado de la máquina todavía es \texttt{DIV\_IDLE}, de modo que un \texttt{div\_busy} derivado solo del estado se desactivaría y el contador de programa avanzaría antes de que el resultado estuviera escrito. El término combinacional \texttt{is\_div\_op} cubre ese ciclo, y la señal \texttt{div\_processed} lo limita a un único ciclo para que el procesador pueda retomar la ejecución una vez concluida la operación. La misma estructura explica por qué los casos especiales de división por cero y de desbordamiento con signo pasan directamente a \texttt{DIV\_DONE}. La escritura del resultado debe ocurrir mientras la instrucción de división sigue retenida en la etapa correspondiente.
 
 \begin{lstlisting}[style=svstyle,
-  caption={Control de la división secuencial en \texttt{alu\_rv32im} (fragmento de \texttt{rtl/shared/alu\_rv32im.sv}).},
+  caption={Fragmento del control de la división secuencial en \texttt{alu\_rv32im}.},
   label={lst:divisor}]
     // div_busy holds the PC while a DIV is in flight. The FSM state alone
     // is not enough on the fetch cycle: div_state is still IDLE on the

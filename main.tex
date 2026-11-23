@@ -2,12 +2,17 @@
 
 \input{config/preamble}
 
+\providecommand{\ResultadoCoreMarkFisico}{}
+\input{tables/tab_physical_coremark}
 \begin{document}
 
 \frontmatter
 
 \input{chapters/00_frontpage.tex}
 % \input{chapters/00_contraportada}
+
+\cleardoublepage
+\input{chapters/00_resumen.tex}
 
 \cleardoublepage
 \input{chapters/00_abstract.tex}
@@ -45,8 +50,7 @@
 \appendix
 \mainmatter             
 
-\input{appendices/appendix_adrs}
 \input{appendices/appendix_rtl}
-% \input{appendices/appendix_results_raw}
+\input{appendices/appendix_results_raw}
 
 \end{document}

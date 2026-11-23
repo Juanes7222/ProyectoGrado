@@ -22,11 +22,11 @@ ALM y registros & Respuesta & Ocupación del sistema completo según el informe 
 Bloques DSP y M10K & Respuesta & Recursos dedicados de procesamiento aritmético y memoria utilizados en la FPGA Cyclone V. \\
 Tipo de diseño & Independiente & Microarquitecturas monociclo y segmentada en cinco etapas. \\
 Programa & Factor secundario & Cuatro sintéticos y CoreMark de una y diez iteraciones en simulación. CoreMark de 2000 iteraciones y cuatro sintéticos en FPGA. \\
-Semilla & Factor de implementación & Cinco valores de ubicación y enrutamiento por arquitectura. No modifica la versión del diseño. \\
-Fuentes y programa & Control & Las mismas entradas congeladas dentro de cada tratamiento y el mismo ejecutable para la comparación de una carga entre arquitecturas. \\
+Semilla & Factor de implementación & Cinco valores de ubicación y enrutamiento por combinación de programa y microarquitectura. El RTL se mantuvo fijo. \\
+Fuentes y programa & Control & Mismo RTL por microarquitectura y mismo ejecutable para cada carga en ambos diseños. \\
 Dispositivo & Control & Cyclone V 5CSEMA5F31C6 de la FPGA DE1-SoC. \\
 Herramientas & Control & La misma versión de Quartus y el mismo entorno de simulación para ambos tratamientos. \\
-Restricción de entrada & Control & Período de \SI{10}{\nano\second} para caracterización. Los archivos SDC de ambos proyectos tienen el mismo contenido. \\
+Restricción de entrada & Control & Período de \SI{20}{\nano\second} para el reloj de entrada común de \SI{50}{\mega\hertz}. \\
 Relojes físicos & Condición de comparación & \SI{40}{\mega\hertz} en monociclo y \SI{50}{\mega\hertz} en segmentada. Se incluyen explícitamente al calcular tasas y tiempos. \\
 Capacidad de memoria & Configuración por entorno & En FPGA, \SI{16}{\kibi\byte} de instrucciones y \SI{4}{\kibi\byte} de datos. En las simulaciones de medición, \SI{64}{\kibi\byte} y \SI{32}{\kibi\byte}. Equivalente entre arquitecturas dentro de cada entorno. \\
 \end{longtable}

@@ -9,23 +9,18 @@
   X
 }
 
-\caption{
-  Inventario de los módulos implementados en el RTL.
-  El directorio \texttt{shared/} reúne componentes reutilizables; su uso
-  efectivo se indica en la segunda columna. Los redactores de pantalla
-  tienen implementaciones específicas para cada arquitectura.
-}
+\caption{Inventario de módulos RTL por microarquitectura.}
 \label{tab:modulos_rtl} \\
 
 \toprule
-\textbf{Módulo (archivo)} &
+\textbf{Módulo} &
 \textbf{Instanciado en} &
 \textbf{Descripción} \\
 \midrule
 \endfirsthead
 
 \toprule
-\textbf{Módulo (archivo)} &
+\textbf{Módulo} &
 \textbf{Instanciado en} &
 \textbf{Descripción} \\
 \midrule
@@ -38,7 +33,7 @@
 \endlastfoot
 
 % Shared processor modules
-\multicolumn{3}{l}{\textbf{Módulos compartidos del procesador (\texttt{shared/})}} \\
+\multicolumn{3}{l}{\textbf{Módulos compartidos del procesador}} \\
 \midrule
 
 \texttt{alu\_rv32im} &
@@ -61,8 +56,7 @@ Banco mínimo de registros de control y estado (CSR) para el modo máquina. Incl
 \texttt{top\_pipeline} &
 Genera valores inmediatos de 32 bits a partir de los formatos de instrucción I, S, B, U y J (\cref{subsec:imm_gen}) \\
 
-\texttt{perf\_counters} \newline
-(\texttt{perf\_counter.sv}) &
+\texttt{perf\_counters} &
 \texttt{top\_single\_cycle}, \newline
 \texttt{top\_pipeline} &
 Contabiliza los ciclos de reloj y las instrucciones según el criterio de cada microarquitectura. Permite seleccionar el comportamiento de conteo mediante un parámetro (\cref{subsec:perf_counters}) \\
@@ -83,7 +77,7 @@ Decodifica valores hexadecimales para su representación en los displays de siet
 Deriva el reloj de \SI{40}{\mega\hertz} del monociclo desde el oscilador de \SI{50}{\mega\hertz}. La arquitectura segmentada utiliza directamente el reloj de entrada. \\
 
 \midrule
-\multicolumn{3}{l}{\textbf{Módulos compartidos del subsistema de visualización (\texttt{shared/})}} \\
+\multicolumn{3}{l}{\textbf{Módulos compartidos del subsistema de visualización}} \\
 \midrule
 
 \texttt{step\_mode\_ctrl} &
@@ -113,7 +107,7 @@ Convierte los caracteres y sus atributos en píxeles para la salida VGA, utiliza
 
 \texttt{vga\_font\_rom} &
 \texttt{vga\_text\_mode} &
-Almacena los patrones gráficos de los caracteres, representados mediante matrices de 8 $\times$ 16 píxeles. Su contenido se inicializa desde \texttt{vga\_font\_rom.hex} (\cref{subsec:visualizacion}) \\
+Almacena los patrones gráficos de la fuente en una memoria de solo lectura. Cada carácter se representa mediante una matriz de 8 $\times$ 16 píxeles (\cref{subsec:visualizacion}) \\
 
 \texttt{vga\_mem\_shadow} &
 \texttt{top\_single\_cycle}, \newline
@@ -127,7 +121,7 @@ Mantiene una copia de la memoria de instrucciones para permitir su consulta desd
 
 % Single-cycle architecture
 \midrule
-\multicolumn{3}{l}{\textbf{Microarquitectura monociclo (\texttt{single\_cycle/})}} \\
+\multicolumn{3}{l}{\textbf{Microarquitectura monociclo}} \\
 \midrule
 
 \texttt{control\_unit} &
@@ -140,7 +134,7 @@ Memoria de datos con lectura en la segunda mitad del ciclo sobre cuatro arreglos
 
 \texttt{instruction\_memory} &
 \texttt{top\_single\_cycle} &
-Memoria de instrucciones con lectura registrada direccionada con el siguiente contador de programa (next PC), implementada en bloques M10K de acuerdo con el ADR-046 (\cref{subsec:memorias}) \\
+Memoria de instrucciones con lectura registrada direccionada con el siguiente contador de programa (next PC), implementada en bloques M10K (\cref{subsec:memorias}) \\
 
 \texttt{pc} &
 \texttt{top\_single\_cycle} &
@@ -156,7 +150,7 @@ Integra el procesador RV32IM monociclo, sus componentes de entrada y salida y la
 
 % Pipelined architecture
 \midrule
-\multicolumn{3}{l}{\textbf{Microarquitectura segmentada (\texttt{pipeline/})}} \\
+\multicolumn{3}{l}{\textbf{Microarquitectura segmentada}} \\
 \midrule
 
 \texttt{control\_unit} &
@@ -183,9 +177,7 @@ Detecta riesgos de datos asociados a dependencias después de cargas, a la ocupa
 \texttt{top\_pipeline} &
 Registro interetapa ID/EX. Transfiere la información de la decodificación a la ejecución y permite invalidar su contenido ante bifurcaciones, excepciones y dependencias después de cargas. También permite retener su estado durante las operaciones de división (\cref{subsec:interstage_regs}) \\
 
-\texttt{if\_id\_register} &
-No instanciado &
-Módulo conservado en el repositorio. En la implementación final, la frontera IF/ID utiliza la salida registrada de la memoria de instrucciones y el registro de su dirección (\cref{subsec:interstage_regs}) \\
+
 
 \texttt{instruction\_memory\_pipe} &
 \texttt{top\_pipeline} &

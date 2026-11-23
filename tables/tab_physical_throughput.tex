@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Instrucciones retiradas, CPI y tasa de procesamiento en placa.}
+\label{tab:rendimiento_placa}
+\begin{tabular}{lrrrrr}
+\toprule
+& & \multicolumn{2}{c}{CPI} & \multicolumn{2}{c}{Millones de instr./s} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Carga & Instrucciones & Mono. & Seg. & Mono. & Seg. \\
+\midrule
+Dependencias & \num{1149} & \num{1.0000} & \num{1.1271} & \num{40.00} & \num{44.36} \\
+Carga y uso & \num{1126} & \num{1.0000} & \num{1.8899} & \num{40.00} & \num{26.46} \\
+Saltos & \num{4005} & \num{1.0000} & \num{1.5001} & \num{40.00} & \num{33.33} \\
+Extensión M & \num{156} & \num{7.5385} & \num{7.7500} & \num{5.31} & \num{6.45} \\
+CoreMark (2000) & \num{627612849} & \num{1.0000} & \num{1.2784} & \num{40.00} & \num{39.11} \\
+\bottomrule
+\end{tabular}
+\tablenote{Las tasas se calcularon a \SI{40}{\mega\hertz} para el monociclo y a \SI{50}{\mega\hertz} para la arquitectura segmentada.}
+\end{table}

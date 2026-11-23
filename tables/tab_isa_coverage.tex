@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Evidencia de verificación de las instrucciones RV32IM en ambas microarquitecturas.}
+\label{tab:cobertura_rv32im}
+\begin{tabular}{p{2.7cm}p{5.7cm}p{5.0cm}}
+\toprule
+Familia & Instrucciones & Evidencia \\
+\midrule
+Aritmética y lógica entre registros &
+\texttt{ADD}, \texttt{SUB}, \texttt{SLT}, \texttt{SLTU}, \texttt{AND}, \texttt{OR},
+\texttt{XOR}, \texttt{SLL}, \texttt{SRL}, \texttt{SRA} &
+Diez programas homónimos de \texttt{rv32ui}. \\
+Aritmética y lógica con inmediatos &
+\texttt{ADDI}, \texttt{SLTI}, \texttt{SLTIU}, \texttt{ANDI}, \texttt{ORI}, \texttt{XORI},
+\texttt{SLLI}, \texttt{SRLI}, \texttt{SRAI} &
+Nueve programas homónimos de \texttt{rv32ui}. \\
+Inmediatos superiores & \texttt{LUI}, \texttt{AUIPC} &
+Dos programas homónimos de \texttt{rv32ui}. \\
+Cargas y almacenamientos &
+\texttt{LB}, \texttt{LBU}, \texttt{LH}, \texttt{LHU}, \texttt{LW},
+\texttt{SB}, \texttt{SH}, \texttt{SW} &
+Ocho programas homónimos de \texttt{rv32ui}. \\
+Control de flujo &
+\texttt{BEQ}, \texttt{BNE}, \texttt{BLT}, \texttt{BGE}, \texttt{BLTU}, \texttt{BGEU},
+\texttt{JAL}, \texttt{JALR} &
+Ocho programas homónimos de \texttt{rv32ui}. \\
+Excepciones solicitadas &
+\texttt{ECALL}, \texttt{EBREAK} &
+Casos dirigidos \texttt{test\_precise\_ecall} y
+\texttt{test\_precise\_breakpoint} en modo máquina. \\
+Ordenamiento de memoria & \texttt{FENCE} &
+Ejecución como parte de \texttt{RVTEST\_PASS}.
+El alcance comprobado es la continuación hasta la finalización satisfactoria. \\
+Multiplicación, división y resto &
+\texttt{MUL}, \texttt{MULH}, \texttt{MULHSU}, \texttt{MULHU},
+\texttt{DIV}, \texttt{DIVU}, \texttt{REM}, \texttt{REMU} &
+Ocho programas homónimos de \texttt{rv32um}. \\
+\bottomrule
+\end{tabular}
+\end{table}

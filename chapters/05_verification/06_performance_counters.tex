@@ -4,13 +4,14 @@
 Ambas microarquitecturas incorporan contadores de \SI{64}{\bit} para los
 ciclos transcurridos y las instrucciones retiradas. Su verificación permite
 comprobar que los ciclos por instrucción (CPI) y las instrucciones por
-ciclo (IPC) utilizan una frontera de medición equivalente. Los ciclos
+ciclo (IPC) se calculan hasta el mismo evento de finalización. Los ciclos
 incluyen las esperas por riesgos y operaciones de varios ciclos, mientras
 que cada instrucción del programa debe contarse una sola vez.
 
 En monociclo, el conteo comienza cuando está disponible la primera
 instrucción y se suspende el retiro durante la ocupación del divisor.
-En segmentada, la validez acompaña a la instrucción hasta escritura de
+En la segmentada, el conteo de ciclos incluye el llenado inicial.
+La validez acompaña a la instrucción hasta escritura de
 resultados (WB). Una posición invalidada no se cuenta y una instrucción
 retenida no se retira repetidamente. Este mecanismo distingue una burbuja
 de una instrucción nula legítima, aunque ambas puedan contener la

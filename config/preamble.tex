@@ -17,6 +17,8 @@
 
 \usepackage{setspace}
 \onehalfspacing               
+% Evita distribuir el espacio sobrante entre parrafos y titulos de una pagina.
+\raggedbottom
 
 \usepackage{graphicx}
 \usepackage[export]{adjustbox}
@@ -28,6 +30,12 @@
 \usepackage{float}
 \usepackage{caption}
 \usepackage{subcaption}       
+\newcommand{\tablenote}[1]{%
+  \par\smallskip
+  \begin{minipage}{\linewidth}
+    \footnotesize\textit{Nota.} #1
+  \end{minipage}\par
+}
 \graphicspath{{figures/}}     
 
 \usepackage{tikz}

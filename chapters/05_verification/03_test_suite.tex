@@ -21,6 +21,9 @@ y procedimientos auxiliares de diagnóstico utilizados durante
 el desarrollo. La~\cref{tab:suite_tests} presenta la distribución
 de las pruebas según su propósito y la microarquitectura
 evaluada.
+La \cref{sec:resumen_verificacion} resume los resultados de las
+pruebas funcionales y contabiliza por separado las ejecuciones de
+medición con validación diferencial.
 
 \input{tables/tab_suite_tests.tex}
 
@@ -36,9 +39,8 @@ de excepciones y situaciones particulares de acceso a
 memoria. Aunque el procedimiento de ejecución se adaptó
 a las interfaces de cada procesador, las condiciones de
 evaluación fueron equivalentes para el conjunto base y la extensión M.
-En modo máquina se reconocen siete fallos esperados en monociclo y ocho
-en segmentada, incluida una dependencia de registros de control y estado
-específica de esta última.
+Los casos de modo máquina incluyen las pruebas dirigidas de
+excepciones descritas en la \cref{subsec:verif_rv32mi}.
 
 Como complemento, se desarrollaron pruebas dirigidas a
 instrucciones individuales, sin depender del mecanismo de

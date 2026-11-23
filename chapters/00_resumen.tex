@@ -1,0 +1,28 @@
+\chapter{Resumen}
+\label{chap:resumen}
+
+Se implementaron en SystemVerilog y se compararon dos microarquitecturas
+RISC-V RV32IM sobre la FPGA Intel Cyclone V de la tarjeta DE1-SoC. La
+organización monociclo incorpora división iterativa y la segmentada
+distribuye el procesamiento en cinco etapas con reenvío de datos y
+control de riesgos. Un módulo de visualización permite inspeccionar
+el estado interno, avanzar por ciclos y recuperar los contadores.
+
+La regresión aprobó 268 casos. Los seis programas simulados en cada
+arquitectura coincidieron con el modelo de referencia en registros,
+memoria e instrucciones retiradas. En cinco compilaciones por diseño,
+las frecuencias máximas medias estimadas fueron de
+\SI{46.066}{\mega\hertz} para el monociclo y
+\SI{60.686}{\mega\hertz} para la segmentada. El aumento aproximado del
+\SI{31.7}{\percent} se acompañó de una mayor ocupación de lógica y
+registros. La ventaja temporal proyectada dependió de la carga. En
+CoreMark de diez iteraciones, la segmentada necesitó una ventaja de
+reloj de aproximadamente \SI{27.8}{\percent} para compensar los ciclos
+adicionales.
+
+La campaña física reunió 50 observaciones de cuatro sintéticos y
+CoreMark de 2000 iteraciones, con cinco semillas por carga y
+microarquitectura. \ResultadoCoreMarkFisico
+
+\textbf{Palabras clave.} RISC-V, RV32IM, microarquitectura, FPGA,
+DE1-SoC, verificación funcional, evaluación de desempeño.

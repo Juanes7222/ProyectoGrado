@@ -1,0 +1,59 @@
+\section{Resultados separados de la revisión corregida}
+\label{sec:resultados_revision_corregida}
+
+La corrección de las excepciones descrita en la
+\cref{sec:correccion_funcional} se sometió a una campaña de implementación
+y simulación independiente. Se completaron cinco compilaciones por
+arquitectura con las semillas uno a cinco, el mismo RTL corregido y el
+ejecutable de CoreMark de 2000 iteraciones. Las diez compilaciones
+superaron el análisis nominal de temporización bajo las restricciones
+declaradas para el dispositivo. La \cref{tab:corrected_synthesis}
+presenta sus frecuencias máximas estimadas y sus recursos.
+
+\input{tables/tab_corrected_synthesis}
+
+Ambas organizaciones conservaron 60 bloques M10K y diez bloques DSP
+en cada compilación. Los valores de la tabla corresponden al sistema
+completo, con instrumentación y visualización. La dispersión describe
+la variación entre semillas de ubicación y enrutamiento y no constituye
+un intervalo de confianza ni una medición de variación física del reloj.
+Los informes, las entradas de compilación y sus huellas se conservaron
+en \path{evidence/corrected_campaign_2026-11-17}.
+
+La inspección del proyecto con semilla cinco conservó el recorrido
+de medio período entre las memorias del monociclo. En la segmentada,
+la ruta más exigente analizada parte de la salida de memoria de datos
+y llega al registro de resultados de ejecución, a través de selección,
+reenvío y multiplicación. La ruta identificada para esta revisión se
+distingue de la que se describió para la campaña anterior. El análisis
+se realizó con el modelo lento de 1100 mV y 85 grados Celsius, sin
+recompilar los proyectos ni modificar sus bitstreams.
+
+Se regeneraron doce mediciones en simulación, correspondientes a los
+cuatro sintéticos y las variantes de una y diez iteraciones de CoreMark
+en ambas arquitecturas. En todas se comprobó la coincidencia de los
+registros, la memoria de datos y las instrucciones retiradas frente al
+modelo de referencia. Para cada programa, las dos organizaciones
+retiraron el mismo número de instrucciones. Las variantes de CoreMark
+superaron además sus comprobaciones CRC. Los informes de estas
+mediciones se conservaron por separado de las 268 pruebas de regresión.
+
+\input{tables/tab_corrected_benchmarks}
+
+La aceleración de la \cref{tab:corrected_benchmarks} se obtuvo mediante
+el cociente de duraciones proyectadas para cada par de semillas y su
+media aritmética. Se utilizaron los ciclos de esta revisión y las
+frecuencias de sus nuevas compilaciones. Es una comparación descriptiva
+que conserva la dependencia del resultado con la carga. No incorpora
+los contadores físicos de la revisión anterior ni demuestra operación
+de la placa a las frecuencias máximas estimadas.
+
+La comprobación física de la revisión corregida permanece pendiente.
+Para ajustarse al anteproyecto se automatizó una campaña de cinco
+compilaciones del mismo RTL y sus observaciones por programa y arquitectura, con
+50 unidades previstas en total. Cada lectura se vincula a una semilla,
+un ejecutable y un bitstream y exige un análisis nominal de temporización
+aprobado. Cinco reinicios de una misma configuración no sustituyen esas
+cinco implementaciones. La campaña requiere la captura real del estado
+de finalización y los contadores, además del estado de validación CRC
+de CoreMark, antes de consolidar las conclusiones físicas de esta revisión.

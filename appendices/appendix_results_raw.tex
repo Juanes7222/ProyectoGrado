@@ -1,0 +1,31 @@
+\chapter{Resultados por semilla}
+\label{app:resultados_semillas}
+
+Cada fila reúne una compilación monociclo y una segmentada con la
+misma semilla de ubicación y enrutamiento. Para cada carga, las
+cinco semillas reprodujeron los mismos conteos de ciclos en cada
+microarquitectura. Por ello, el tiempo calculado con el reloj de
+la placa produjo el mismo cociente en las cinco filas de cada
+carga. La aceleración proyectada varía con la frecuencia máxima
+estimada de cada implementación. Un cociente superior a uno
+indica un tiempo menor para la segmentada.
+
+\begin{longtable}{@{}lrrrrr@{}}
+\caption{Frecuencias máximas estimadas y aceleración segmentada por carga y semilla.}
+\label{tab:resultados_por_semilla}\\
+\toprule
+& & \multicolumn{2}{c}{Frecuencia máxima (MHz)} & \multicolumn{2}{c}{Aceleración} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Carga & Semilla & Monociclo & Segmentada & En placa & Proyectada \\
+\midrule
+\endfirsthead
+\toprule
+& & \multicolumn{2}{c}{Frecuencia máxima (MHz)} & \multicolumn{2}{c}{Aceleración} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Carga & Semilla & Monociclo & Segmentada & En placa & Proyectada \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{tables/tab_physical_seed_rows}
+\end{longtable}

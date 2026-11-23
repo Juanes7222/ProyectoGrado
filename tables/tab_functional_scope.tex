@@ -1,0 +1,17 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Alcance de la verificación funcional de ambos procesadores.}
+\label{tab:alcance_funcional}
+\begin{tabular}{p{3.1cm}p{3.6cm}p{5.1cm}}
+\toprule
+Funciones & Resultado por diseño & Alcance comprobado \\
+\midrule
+Conjunto entero base & 37 programas de \texttt{rv32ui} aprobados & Casos y secuencias ejercitados por la suite. \\
+Extensión M & Ocho programas de \texttt{rv32um} aprobados & Multiplicación, división y resto, incluidos casos límite de la suite. \\
+Modo máquina & 15 programas de \texttt{rv32mi} aprobados & Accesos a CSR, excepciones y retorno en los escenarios ejecutados. \\
+Excepciones síncronas & Nueve casos dirigidos aprobados & Causa, dirección, preservación del estado y prioridad frente a instrucciones posteriores. \\
+Cargas de desempeño & Seis ejecuciones diferenciales aprobadas & Registros, memoria e instrucciones retiradas coinciden con el modelo. \\
+\bottomrule
+\end{tabular}
+\end{table}

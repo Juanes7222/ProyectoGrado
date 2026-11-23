@@ -2,55 +2,18 @@
 \chapter{Verificación funcional}
 \label{chap:verificacion}
 
-La verificación funcional tuvo como propósito comprobar que las
-microarquitecturas monociclo y segmentada del procesador RISC-V
-ejecutaran correctamente las instrucciones implementadas, de
-acuerdo con el comportamiento definido por la arquitectura.
-Esta etapa se realizó antes de las mediciones de rendimiento,
-siguiendo el protocolo experimental establecido en
-la~\cref{sec:protocolo_verificacion}. Con ello, se buscó
-garantizar que las diferencias observadas posteriormente en
-frecuencia máxima, ciclos por instrucción (CPI) y tasa de
-procesamiento no estuvieran condicionadas por errores
-funcionales de los diseños.
+La verificación examinó si ambas microarquitecturas producían el
+estado esperado al ejecutar las mismas instrucciones. Los programas
+de \texttt{riscv-tests} incluyen sus propias comprobaciones. Los
+bancos de pruebas dirigidos examinaron además mecanismos como el
+reenvío, las detenciones, el control de flujo y el retiro de
+instrucciones.
 
-Para evaluar ambas implementaciones se estableció un plan de
-verificación que combinó pruebas comunes con otras orientadas
-a las características particulares de cada microarquitectura.
-El plan incluyó la ejecución de la suite
-\texttt{riscv-tests}~\parencite{RISCVFoundation2019}, pruebas
-dirigidas a instrucciones individuales y secuencias que
-permitieran examinar distintas condiciones de ejecución.
-En el procesador monociclo se comprobó la finalización de
-las instrucciones en un único ciclo, con excepción de las
-operaciones de división y resto, que utilizan una unidad
-iterativa de varios ciclos. En el procesador segmentado
-se evaluaron, además, los mecanismos de derivación de datos,
-las detenciones ocasionadas por dependencias y el tratamiento
-de los saltos. La organización de estas pruebas y sus
-resultados se presentan en las
-\cref{sec:organizacion_tests,sec:resumen_verificacion}.
-
-La verificación se desarrolló mediante dos métodos
-complementarios. El primero utilizó los programas de
-\texttt{riscv-tests}, que ejecutan operaciones específicas
-y comprueban sus resultados frente a los valores esperados.
-El segundo empleó un modelo de referencia desarrollado en
-Python, capaz de interpretar las instrucciones de acuerdo
-con su comportamiento arquitectónico. Este último permitió
-comparar los estados producidos por el procesador con los
-de una ejecución funcional independiente, sin reproducir
-los mecanismos internos de cada microarquitectura.
-
-La combinación de ambos métodos permitió examinar tanto
-la corrección de instrucciones concretas como el resultado
-de secuencias completas de ejecución. Esto resulta
-especialmente relevante para la arquitectura segmentada,
-donde las dependencias entre instrucciones y los cambios
-en el flujo de control pueden producir errores que no
-se manifiestan al comprobar operaciones aisladas.
-
-
+Para las cargas de desempeño se comparó el estado final del
+procesador con el de un modelo de referencia en Python. Esta
+comparación permitió comprobar que las diferencias en el número de
+ciclos correspondieran a ejecuciones que completaron el mismo
+trabajo arquitectónico.
 
 \input{chapters/05_verification/01_environment}
 \input{chapters/05_verification/02_reference_model}

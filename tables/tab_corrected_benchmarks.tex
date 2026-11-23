@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Conteos de simulación y aceleración proyectada.}
+\label{tab:corrected_benchmarks}
+\begin{tabular}{lrrrrr}
+\toprule
+Programa & Instrucciones & Ciclos mono. & Ciclos seg. & CPI seg. & Aceleración \\
+\midrule
+RAW & \num{1149} & \num{1149} & \num{1295} & \num{1.1271} & \num{1.1691} \\
+Carga y uso & \num{1126} & \num{1126} & \num{2128} & \num{1.8899} & \num{0.6972} \\
+Saltos & \num{4005} & \num{4005} & \num{6008} & \num{1.5001} & \num{0.8783} \\
+Extensión M & \num{156} & \num{1176} & \num{1209} & \num{7.7500} & \num{1.2817} \\
+CoreMark 1 & \num{329450} & \num{329484} & \num{419846} & \num{1.2744} & \num{1.0340} \\
+CoreMark 10 & \num{3153638} & \num{3153672} & \num{4030198} & \num{1.2780} & \num{1.0311} \\
+\bottomrule
+\end{tabular}
+\tablenote{La proyección utiliza las frecuencias máximas estimadas de las cinco semillas de caracterización.}
+\end{table}

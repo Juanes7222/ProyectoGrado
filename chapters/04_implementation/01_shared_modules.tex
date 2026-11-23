@@ -1,9 +1,12 @@
 ﻿\section{Módulos compartidos}
 \label{sec:modulos_compartidos}
 
-Un módulo se ubica en \texttt{rtl/shared/} cuando mantiene la misma interfaz y el mismo comportamiento en las dos microarquitecturas. Esta organización permite reutilizar los bloques funcionales y reducir las diferencias de implementación entre ambos diseños. No obstante, compartir estos módulos no implica que todas las diferencias de rendimiento puedan atribuirse exclusivamente a la organización del camino de datos y la lógica de control, ya que también intervienen las decisiones específicas de cada microarquitectura, como la implementación de las memorias. Esta decisión se encuentra documentada en ADR-004.
-
-A continuación, se describen cinco de los módulos compartidos con mayor relevancia funcional: la unidad aritmético-lógica, el banco de registros, el generador de inmediatos, la unidad de saltos y las memorias. El archivo de registros de control y estado (\texttt{csr\_file.sv}) se aborda junto con el manejo de excepciones en la~\cref{sec:pipeline}. Por su parte, los contadores de rendimiento y el controlador de los displays se presentan en la~\cref{sec:medicion_visualizacion}.
+Las dos microarquitecturas reutilizan las unidades que realizan las
+mismas operaciones. Esta base común incluye la unidad
+aritmético-lógica, el banco de registros, la generación de
+inmediatos y el cálculo de saltos. Las memorias se describen junto
+con estos bloques porque cumplen la misma función arquitectónica,
+aunque su temporización depende de cada camino de datos.
 
 \subsection{Unidad aritmético-lógica (\texttt{alu\_rv32im})}
 \label{subsec:alu}
@@ -13,12 +16,12 @@ El módulo \texttt{alu\_rv32im} reúne las operaciones aritméticas y lógicas u
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/processor/alu.pdf}
-  \caption{Diagrama de bloques de la unidad aritmético-lógica. Las operaciones del conjunto base y las cuatro variantes de multiplicación se resuelven de forma combinacional, mientras que las operaciones de división y resto se ejecutan en el divisor secuencial. Las señales \texttt{div\_busy} y \texttt{div\_done} informan al resto del procesador del estado de esa operación.}
+  \caption{Diagrama de bloques de la unidad aritmético-lógica.}
   \label{fig:bloque_alu}
 \end{figure}
 
 \paragraph{Operaciones combinacionales.}
-Las operaciones aritméticas y lógicas del conjunto RV32I incluyen suma, resta, desplazamientos, comparaciones y operaciones XOR, OR y AND. También se implementan las cuatro variantes de multiplicación de la extensión M: MUL, MULH, MULHSU y MULHU. En estos casos, los operandos ingresan a la ALU y el resultado se obtiene mediante lógica combinacional, sin requerir ciclos adicionales de ejecución.
+Las operaciones aritméticas y lógicas del conjunto RV32I incluyen suma, resta, desplazamientos, comparaciones y operaciones XOR, OR y AND. También se implementan las cuatro variantes de multiplicación de la extensión M, MUL, MULH, MULHSU y MULHU. En estos casos, los operandos ingresan a la ALU y el resultado se obtiene mediante lógica combinacional, sin requerir ciclos adicionales de ejecución.
 
 La multiplicación se expresa mediante el operador \texttt{*} de SystemVerilog. Durante la síntesis, Quartus puede utilizar los bloques DSP de precisión variable del dispositivo Cyclone~V para implementar esta operación, de acuerdo con las características del circuito y las decisiones de optimización de la herramienta~\cite{intel2018variable}. Esto permite aprovechar los recursos dedicados de la FPGA en lugar de construir necesariamente el multiplicador con lógica general.
 
@@ -40,6 +43,7 @@ Las instrucciones DIV, DIVU, REM y REMU se implementan mediante una máquina de 
 \end{description}
 
 Durante una división se retiene la instrucción y se conservan los estados que no deben avanzar.
+Las señales \texttt{div\_busy} y \texttt{div\_done} indican al procesador la ocupación y la finalización del divisor, respectivamente.
 La ocupación incluye la recepción de la operación, las 32 iteraciones aritméticas y el estado final.
 La retención comienza desde el ciclo en que se reconoce la operación, antes de que la máquina abandone
 su estado de reposo. En el programa sintético, las 30 divisiones producen \num{1020} ciclos adicionales
@@ -51,11 +55,11 @@ al estado final. El fragmento de control se reproduce en el~\cref{app:rtl}.
 \begin{figure}[H]
   \centering
   \includegraphics[width=1\textwidth]{figures/diagrams/dev_state_fsm_0.pdf}
-  \caption{Máquina de estados del divisor secuencial. La FSM permanece en \texttt{DIV\_IDLE} hasta recibir una operación de división. Para las operaciones ordinarias, ejecuta 32 iteraciones en \texttt{DIV\_RUNNING} y luego activa \texttt{div\_done} durante el estado \texttt{DIV\_DONE}.}
+  \caption{Máquina de estados del divisor secuencial.}
   \label{fig:alu_fsm}
 \end{figure}
 
-La división se implementó de forma secuencial para evitar que su lógica combinacional aumentara considerablemente la profundidad del camino crítico, una decisión establecida en ADR-008. Un divisor combinacional de~\SI{32}{\bit} podría introducir una ruta lógica considerablemente más extensa que la de las operaciones aritméticas habituales de la ALU. En consecuencia, su presencia podría limitar la frecuencia máxima de ambas microarquitecturas y dificultar la identificación de los efectos asociados con la segmentación.
+La división se implementó de forma secuencial para evitar que su lógica combinacional aumentara la profundidad del camino crítico. Un divisor combinacional de~\SI{32}{\bit} podría introducir una ruta lógica considerablemente más extensa que la de las operaciones aritméticas habituales de la ALU. En consecuencia, su presencia podría limitar la frecuencia máxima de ambas microarquitecturas y dificultar la identificación de los efectos asociados con la segmentación.
 
 A diferencia de la multiplicación, que puede aprovechar bloques DSP dedicados, la división entera requiere una lógica más compleja y puede implementarse mediante algoritmos iterativos que distribuyen el cálculo en varios ciclos~\cite{Harris2021Digital,Islam2020RVCoreP32IM}. Al utilizar una unidad secuencial, las operaciones de división dejan de formar parte del camino combinacional de ejecución ordinario. Así, la comparación de la frecuencia máxima permite evaluar con mayor claridad las diferencias introducidas por la organización de cada microarquitectura, aunque sigue dependiendo del resto de la lógica implementada en el diseño.
 
@@ -69,25 +73,25 @@ Los demás registros se implementan mediante un arreglo de flip-flops que se ini
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/processor/register_file.pdf}
-  \caption{Diagrama de bloques del banco de registros. Los dos puertos de lectura son combinacionales y el puerto de escritura es síncrono; la puerta de escritura impide modificar el registro \texttt{x0}.}
+  \caption{Diagrama de bloques del banco de registros.}
   \label{fig:bloque_registros}
 \end{figure}
 
 El módulo dispone de dos puertos de lectura combinacionales (\texttt{rs1\_data} y \texttt{rs2\_data}) y un puerto de escritura síncrono (\texttt{rd\_data}). La escritura se realiza en el flanco de subida del reloj cuando la señal \texttt{wr\_en} está activa.
 
-Esta diferencia entre los puertos de lectura y escritura tiene una implicación en la microarquitectura segmentada. Cuando una instrucción se encuentra en WB y debe escribir un registro, otra instrucción puede estar intentando leer ese mismo registro en ID. Debido a que la escritura es síncrona, el valor nuevo no está disponible necesariamente para la lectura durante ese mismo ciclo. Para resolver esta dependencia sin introducir ciclos de espera adicionales, se utiliza el mecanismo de reenvío de datos descrito en la~\cref{subsec:forwarding}. La unidad de detección de riesgos también debe considerar los casos en los que el valor requerido se encuentra en las etapas MEM o WB (ADR-040).
+Esta diferencia entre los puertos de lectura y escritura tiene una implicación en la microarquitectura segmentada. Cuando una instrucción se encuentra en WB y debe escribir un registro, otra instrucción puede estar intentando leer ese mismo registro en ID. Debido a que la escritura es síncrona, el valor nuevo no está disponible necesariamente para la lectura durante ese mismo ciclo. Para resolver esta dependencia sin introducir ciclos de espera adicionales, se utiliza el mecanismo de reenvío de datos descrito en la~\cref{subsec:forwarding}. La unidad de detección de riesgos también debe considerar los casos en los que el valor requerido se encuentra en las etapas MEM o WB.
 
 \subsection{Generador de inmediatos (\texttt{imm\_gen})}
 \label{subsec:imm_gen}
 
 El generador de inmediatos recibe la instrucción completa de~\SI{32}{\bit} y una señal de selección de~\SI{3}{\bit} (\texttt{imm\_src}), proveniente de la unidad de control. A partir de estos datos, extrae y organiza los campos correspondientes al formato de la instrucción para producir un inmediato de~\SI{32}{\bit}.
 
-La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos: I, S, B, U y J. La señal \texttt{imm\_src} permite seleccionar el formato que debe procesarse, como se muestra en la~\cref{tab:imm_formats}.
+La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos, I, S, B, U y J. La señal \texttt{imm\_src} permite seleccionar el formato que debe procesarse, como se muestra en la~\cref{tab:imm_formats}.
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/processor/imm_gen.pdf}
-  \caption{Diagrama de bloques del generador de inmediatos. El módulo separa los campos de la instrucción, elige el formato indicado por \texttt{imm\_src} y extiende el signo hasta completar los \SI{32}{\bit}.}
+  \caption{Diagrama de bloques del generador de inmediatos.}
   \label{fig:bloque_inmediatos}
 \end{figure}
 
@@ -95,7 +99,7 @@ La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos: I,
   \centering
   \caption{Formatos de inmediato RISC-V y su codificación en \texttt{imm\_src}.}
   \label{tab:imm_formats}
-  \begin{tabular}{p{2.2cm} p{1.2cm} p{3.2cm} p{6cm}}
+  \begin{tabular}{p{2.2cm} p{1.55cm} p{3.2cm} p{5.65cm}}
     \toprule
     \texttt{imm\_src}    & Formato & Instrucciones & Extracción de bits                                                                      \\
     \midrule
@@ -127,14 +131,14 @@ En los formatos B y J, utilizados para calcular destinos relativos al contador d
 \subsection{Unidad de saltos (\texttt{branch\_unit})}
 \label{subsec:branch_unit}
 
-La unidad de saltos evalúa las condiciones de las instrucciones de salto condicional e incondicional. Como resultado, genera dos señales de control: \texttt{branch}, que indica si el salto debe ejecutarse, y \texttt{mask\_pc\_lsb}, que fuerza a cero el bit menos significativo de la dirección de destino en las instrucciones JALR, conforme a la especificación de RISC-V~\cite{RISCV2019Manual}.
+La unidad de saltos evalúa las condiciones de las instrucciones de salto condicional e incondicional. Como resultado, genera dos señales de control. La señal \texttt{branch} indica si el salto debe ejecutarse y \texttt{mask\_pc\_lsb} fuerza a cero el bit menos significativo de la dirección de destino en las instrucciones JALR, conforme a la especificación de RISC-V~\cite{RISCV2019Manual}.
 
 La entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto mediante sus dos bits más significativos y utiliza los tres bits restantes para identificar la condición de comparación, cuando corresponde. La~\cref{tab:br_op} presenta esta codificación.
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/processor/branch_unit.pdf}
-  \caption{Diagrama de bloques de la unidad de saltos. El campo \texttt{br\_op[4:3]} identifica el tipo de salto y el campo \texttt{br\_op[2:0]} la condición que debe evaluar el comparador.}
+  \caption{Diagrama de bloques de la unidad de saltos.}
   \label{fig:bloque_saltos}
 \end{figure}
 
@@ -176,17 +180,16 @@ programa.
 \subsection{Memorias de instrucciones y datos}
 \label{subsec:memorias}
 
-Ambas microarquitecturas utilizan una organización Harvard, en la que las instrucciones y los datos se
-almacenan en memorias independientes (ADR-001). Estos módulos no se encuentran en \texttt{rtl/shared/}, debido
-a que cada microarquitectura requiere una organización diferente para realizar las lecturas. Sin embargo, en la
-implementación actual, las memorias de instrucciones y datos de ambas arquitecturas se infieren como bloques
-M10K de la FPGA Cyclone V. Por tanto, las diferencias se encuentran principalmente en la forma de gestionar los
-accesos y en el momento en que los datos quedan disponibles para el procesador.
+Las dos microarquitecturas usan una organización Harvard, con
+memorias independientes de instrucciones y datos. Ambas se
+implementan en bloques M10K de la FPGA Cyclone V. Cada camino de
+datos controla cuándo se realiza el acceso y cuándo queda
+disponible el valor leído.
 
 \paragraph{Memoria de instrucciones.}
 
-En la microarquitectura monociclo, la memoria de instrucciones (\texttt{instruction\_memory.sv}) utiliza
-lectura registrada y se direcciona mediante el valor siguiente del contador de programa. Esta
+En la microarquitectura monociclo, la memoria de instrucciones utiliza lectura registrada y se
+direcciona mediante el valor siguiente del contador de programa. Esta
 dirección se calcula combinacionalmente durante el ciclo en el que se ejecuta la instrucción actual, por lo que
 puede presentarse a la memoria antes del siguiente flanco de subida del reloj. En ese flanco, la memoria
 captura la dirección y entrega la instrucción correspondiente durante el ciclo siguiente. De esta manera,
@@ -195,8 +198,8 @@ entre instrucciones consecutivas. Así, una vez iniciado el flujo de ejecución,
 instrucción (CPI) de 1, siempre que no intervengan otras condiciones que detengan el procesador. Quartus
 infiere esta memoria como una ROM síncrona implementada en bloques M10K.
 
-En la microarquitectura segmentada, la memoria de instrucciones (\texttt{instruction\_memory\_pipe.sv}) también
-utiliza lectura síncrona. La dirección se presenta durante un ciclo y la instrucción obtenida queda disponible
+En la microarquitectura segmentada, la memoria de instrucciones también usa lectura síncrona. La
+dirección se presenta durante un ciclo y la instrucción obtenida queda disponible
 a través de un registro de salida asociado a la memoria. Esta organización permite utilizar el patrón de
 descripción requerido para inferir una memoria ROM síncrona y aprovechar los bloques M10K del dispositivo. Para
 orientar la síntesis hacia este tipo de recurso, el módulo incorpora el atributo de implementación \texttt{ramstyle = "M10K"} y registra el resultado de la lectura antes de entregarlo al resto del procesador.
@@ -209,26 +212,26 @@ dependencias, y la dirección de búsqueda incorpora el destino cuando se rediri
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/single_cycle/instruction_memory.pdf}
-  \caption{Diagrama de bloques de la memoria de instrucciones monociclo. La lectura es registrada y utiliza la dirección siguiente del contador de programa. Las direcciones fuera del espacio del programa devuelven una instrucción nula.}
+  \caption[Memoria de instrucciones del monociclo.]{Memoria de instrucciones del monociclo. La lectura fuera del espacio del programa devuelve una instrucción nula.}
   \label{fig:bloque_mem_instr_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/instruction_memory.pdf}
-  \caption{Diagrama de bloques de la memoria de instrucciones segmentada. La lectura síncrona permite inferir la memoria en bloques M10K y entrega la instrucción mediante un registro de salida integrado en la etapa de búsqueda (IF).}
+  \caption{Memoria de instrucciones de la arquitectura segmentada.}
   \label{fig:bloque_mem_instr_pipe}
 \end{figure}
 
 Durante la síntesis, la profundidad de la memoria de instrucciones se establece en \num{4096} palabras (\SI{16}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{16384} palabras
 (\SI{64}{\kibi\byte}), con el propósito de disponer de espacio suficiente para ejecutar programas de mayor
-tamaño, como CoreMark (ADR-047).
+tamaño, como CoreMark.
 
 \paragraph{Memoria de datos.}
 
-En la microarquitectura monociclo, la memoria de datos (\texttt{data\_memory.sv}) utiliza un esquema de lectura
-en la segunda mitad del ciclo, mediante cuatro arreglos de un byte de ancho implementados en bloques M10K
-(ADR-048). La escritura se realiza en el flanco de subida del reloj y dispone de habilitación individual para
+En la microarquitectura monociclo, la memoria de datos utiliza cuatro arreglos de un byte de ancho
+implementados en bloques M10K y realiza la lectura en la segunda mitad del ciclo. La escritura se
+realiza en el flanco de subida del reloj y dispone de habilitación individual para
 cada byte. Para las lecturas, la dirección se captura en el flanco de bajada y el dato queda disponible durante
 el resto del ciclo.
 
@@ -251,7 +254,7 @@ posición correspondiente a la dirección indicada, mientras que los otros tres 
 las operaciones de medio byte-palabra y palabra completa, se habilitan respectivamente dos o cuatro posiciones,
 de acuerdo con el acceso solicitado.
 
-En la microarquitectura segmentada, la memoria de datos (\texttt{data\_memory\_pipe.sv}) utiliza lectura y
+En la microarquitectura segmentada, la memoria de datos utiliza lectura y
 escritura síncronas. Para conservar la posibilidad de realizar accesos de uno, dos o cuatro bytes y facilitar
 la inferencia de bloques M10K, el diseño utiliza cuatro arreglos independientes de \SI{8}{\bit}, cada uno
 destinado a almacenar una de las posiciones de byte de una palabra. Esta organización permite controlar de
@@ -267,22 +270,22 @@ línea de procesamiento y en la transferencia del resultado hacia la etapa de es
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/single_cycle/data_memory.pdf}
-  \caption{Diagrama de bloques de la memoria de datos monociclo. La escritura utiliza habilitación individual por byte, mientras que la lectura captura la dirección en el flanco de bajada para disponer del dato durante la segunda mitad del ciclo. Los cuatro arreglos de almacenamiento se implementan en bloques M10K.}
+  \caption{Memoria de datos del monociclo.}
   \label{fig:bloque_mem_datos_sc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/data_memory.pdf}
-  \caption{Diagrama de bloques de la memoria de datos segmentada. Los cuatro arreglos de un byte de ancho permiten gestionar los accesos de distinta longitud. La lectura síncrona conserva la información de control y la posición de los bytes asociadas a cada solicitud.}
+  \caption{Memoria de datos de la arquitectura segmentada.}
   \label{fig:bloque_mem_datos_pipe}
 \end{figure}
 
-Durante la síntesis, la profundidad de la memoria de datos se establece en \num{1024} palabras (\SI{4}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{8192} palabras (\SI{32}{\kibi\byte}) (ADR-047).
+Durante la síntesis, la profundidad de la memoria de datos se establece en \num{1024} palabras (\SI{4}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{8192} palabras (\SI{32}{\kibi\byte}).
 
-En ambas implementaciones, el comportamiento de los accesos a direcciones desalineadas no está definido por el
-diseño. Por otra parte, las memorias se inicializan mediante archivos \texttt{.mem} independientes
-para las instrucciones y los datos, denominados \texttt{imem.mem} y \texttt{dmem.mem}, respectivamente. Ambos
-archivos se generan a partir de una misma imagen ejecutable ELF mediante el script \texttt{scripts/elf\_to\_mem\_split.py} (ADR-047). Las rutas de estos archivos se establecen mediante las macros \texttt{`IMEM\_FILE} y \texttt{`DMEM\_FILE}, definidas en \texttt{rtl/shared/mem\_config.vh} (ADR-025).
-
+Si una carga o un almacenamiento utiliza una dirección
+desalineada, el procesador genera una excepción antes de cambiar
+el estado arquitectónico. Las dos memorias se inicializan con
+imágenes separadas del mismo ejecutable ELF, una para el programa
+y otra para los datos iniciales.
 

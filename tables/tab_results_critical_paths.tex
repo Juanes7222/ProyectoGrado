@@ -1,0 +1,23 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Rutas de establecimiento más exigentes del dominio del procesador
+en la réplica cinco. Consulta de las bases ajustadas, con archivos de
+configuración idénticos a los de la campaña, en el modelo lento de
+\SI{1100}{\milli\volt} y \SI{85}{\celsius}.}
+\label{tab:rutas_limitantes}
+\begin{tabular}{p{3.6cm}p{4.1cm}p{4.1cm}}
+\toprule
+Propiedad & Monociclo & Segmentada \\
+\midrule
+Origen & Salida de la memoria de instrucciones & Dirección de registro de control en MEM/WB \\
+Destino & Registro de dirección de la memoria de datos & Resultado de la ALU en EX/MEM \\
+Flancos de lanzamiento y captura & Subida y bajada & Subida y subida siguiente \\
+Relación temporal (ns) & \num{12.500} & \num{20.000} \\
+Retardo de datos (ns) & \num{9.320} & \num{15.404} \\
+Desfase entre relojes (ns) & \num{-1.275} & \num{-0.438} \\
+Holgura de establecimiento (ns) & \num{1.795} & \num{3.988} \\
+Frecuencia máxima estimada (MHz) & \num{46.71} & \num{62.45} \\
+\bottomrule
+\end{tabular}
+\end{table}
