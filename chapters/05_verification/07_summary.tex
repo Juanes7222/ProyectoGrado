@@ -1,35 +1,38 @@
 \section{Resumen de resultados de verificación}
 \label{sec:resumen_verificacion}
 
-Las pruebas funcionales sumaron \num{268} casos. Se
-ejecutaron \num{120} pruebas comunes con monociclo, \num{51} específicas
-de ese diseño y \num{97} en la arquitectura segmentada. Ambos diseños
-aprobaron los 37 programas del grupo \texttt{rv32ui}, los ocho de
-\texttt{rv32um} y los 15 de \texttt{rv32mi}.
-
-Se realizaron además doce ejecuciones de medición con validación
-diferencial para los seis programas de simulación en ambas
-arquitecturas. Se compararon los registros, la memoria de datos y las
-instrucciones retiradas con el modelo de referencia. Las dos variantes
-simuladas de CoreMark también superaron sus comprobaciones CRC.
+La regresión archivada registró \num{268} casos aprobados,
+sin fallos ni casos omitidos. El total comprende \num{120}
+casos del banco común ejecutado con el monociclo, \num{51}
+específicos de ese diseño y \num{97} de la segmentada. Incluye
+los programas de \texttt{riscv-tests} y las pruebas dirigidas
+de excepciones de cada microarquitectura.
+La \cref{tab:alcance_funcional} resume esas comprobaciones
+junto con las ejecuciones de medición validadas con el modelo.
 
 \input{tables/tab_functional_scope}
 
-La \cref{tab:cobertura_rv32im} vincula los mnemónicos con los casos
-aprobados, a partir del repertorio RV32I y la extensión M
-\parencite{RISCV2019Manual}. Las 37 instrucciones con programa propio
-de \texttt{rv32ui}, junto con \texttt{ECALL}, \texttt{EBREAK} y
-\texttt{FENCE}, constituyen las 40 instrucciones de RV32I. Las ocho
-instrucciones de la extensión M cuentan con programas propios.
+La \cref{tab:cobertura_rv32im} vincula los mnemónicos del
+repertorio RV32I y de la extensión M con la evidencia
+disponible \parencite{RISCV2019Manual}. Para RV32I se
+identifican 37 mnemónicos con programa propio de
+\texttt{rv32ui}, dos comprobados mediante casos dirigidos
+(\texttt{ECALL} y \texttt{EBREAK}) y uno ejercitado durante
+la ruta de aprobación (\texttt{FENCE}). En este último caso,
+se observó que la ejecución de la secuencia que contiene
+\texttt{FENCE} llega a completarse. Las garantías de
+ordenamiento entre agentes requieren un observador de
+memoria ajeno al procesador y quedan fuera del alcance de
+ese caso. Las funciones adicionales de modo máquina se
+documentan en la \cref{sec:correccion_funcional}.
 
 \input{tables/tab_isa_coverage}
 
-Para \texttt{FENCE} se comprobó que el recorrido del programa que
-contiene la instrucción llega a la finalización satisfactoria. La
-implementación acepta esta codificación en ambos diseños, que utilizan
-memorias locales sin caché. El recorrido de la suite carece de un
-observador externo de memoria que permita contrastar las garantías de
-ordenamiento entre agentes. En consecuencia, la matriz documenta los
-mnemónicos ejercitados y el alcance de sus comprobaciones. Los accesos
-a registros de control y estado (CSR) y el retorno de excepción en
-modo máquina se documentan por separado en la \cref{sec:correccion_funcional}.
+Para los seis programas simulados hasta su finalización,
+la coincidencia de los estados finales observados y de los
+conteos de retiro permite comparar el desempeño de ambos
+diseños para la misma carga. El alcance de la coincidencia
+funcional se circunscribe a las pruebas y observaciones
+documentadas. El \cref{chap:resultados} examina los ciclos
+necesarios para completar cada programa y presenta por
+separado las comprobaciones realizadas en la tarjeta DE1-SoC.

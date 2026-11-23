@@ -1,413 +1,99 @@
-﻿\section{Verificación de riesgos y control de flujo}
+\section{Verificación de riesgos y control de flujo}
 \label{sec:verificacion_hazards}
 
-La ejecución simultánea de instrucciones en una arquitectura
-segmentada introduce dependencias que deben resolverse para
-mantener la corrección funcional del procesador. Una
-instrucción puede necesitar un resultado que todavía no
-se encuentra disponible, o un salto puede modificar la
-secuencia de instrucciones que se había comenzado a
-procesar. Estas situaciones se conocen como riesgos
-de datos y de control, respectivamente, y requieren
-mecanismos que regulen el avance de las instrucciones
-sin alterar los resultados establecidos por la
-arquitectura.
-
-En el procesador monociclo no se presentan estos
-riesgos entre instrucciones simultáneamente activas,
-puesto que no existe superposición temporal de su
-ejecución. Cada instrucción completa su operación
-antes de comenzar la siguiente, aunque las divisiones
-y los cálculos de resto requieren varios ciclos.
-En cambio, el procesador segmentado debe coordinar
-las instrucciones que se encuentran en distintas
-etapas, utilizando mecanismos de derivación de
-datos, detención e invalidación.
-
-Para comprobar su funcionamiento se desarrollaron
-\num{12} pruebas dirigidas, de las cuales
-\num{8} se orientaron a las dependencias de datos
-y~\num{4} al control de flujo. Estas pruebas
-utilizaron secuencias de instrucciones diseñadas
-para provocar situaciones específicas y comprobar
-que el procesador conservara los resultados
-arquitectónicos esperados. Además de verificar
-los valores finales de los registros, se examinó
-el comportamiento temporal de los mecanismos
-correspondientes cuando la prueba lo requería.
-
-
+En la arquitectura segmentada, una instrucción puede requerir
+un dato que otra aún está produciendo, o comenzar a avanzar
+por una trayectoria que deba descartarse al resolverse un
+salto. Para ejercitar estos mecanismos se aplicaron \num{12}
+pruebas dirigidas, \num{8} para dependencias de datos y
+\num{4} para control de flujo. Las doce aprobaron. Las
+comprobaciones se centraron en los operandos que recibe cada
+instrucción, los efectos de las trayectorias ejecutadas y,
+en un caso de dependencia, el paso de las instrucciones
+por la última etapa.
 
 \subsection{Riesgo de carga-uso}
 \label{subsec:hazard_load_use}
 
-Una dependencia de carga-uso aparece cuando una instrucción
-necesita utilizar el dato que una instrucción anterior
-está cargando desde memoria. En una arquitectura segmentada,
-ambas instrucciones pueden encontrarse simultáneamente
-en distintas etapas, de modo que la instrucción consumidora
-podría intentar utilizar el operando antes de que la
-lectura haya finalizado.
+Una dependencia inmediata después de una carga se produce,
+por ejemplo, cuando una instrucción \texttt{ADD} necesita
+el valor que acaba de solicitar una \texttt{LW}. Como la
+memoria de datos tiene lectura síncrona, en el diseño
+evaluado el consumidor espera en decodificación (ID)
+mientras la carga pasa por ejecución (EX) y acceso a
+memoria (MEM). En cada uno de esos dos ciclos se detiene
+la búsqueda (IF) y se introduce una burbuja en EX para
+que la carga y las instrucciones anteriores sigan avanzando.
+Cuando el dato llega a escritura de resultados (WB), puede
+reenviarse a ID y el consumidor reanuda su avance. Esta
+secuencia se deduce de la lógica descrita en la
+\cref{subsec:hazard_detection}.
 
-Esta situación se presenta, por ejemplo, cuando una
-instrucción \texttt{LW} carga un valor en un registro
-y la siguiente instrucción \texttt{ADD} utiliza ese
-mismo registro como operando. Aunque las instrucciones
-estén ordenadas correctamente en el programa, el dato
-solicitado por la carga todavía no se encuentra disponible
-cuando la suma necesita ejecutarse. Si no se resuelve
-esta dependencia, la operación aritmética puede utilizar
-un valor anterior y producir un resultado incorrecto.
+El banco reprodujo la dependencia inicializando una posición
+de memoria con un valor conocido y ejecutando la carga
+seguida de la suma. Al final se comparó el banco de registros
+con el del modelo, lo que permitió comprobar que la suma
+usara el dato recién cargado. Una segunda secuencia empleó
+una bifurcación como consumidora y comprobó que la carga y
+la bifurcación aparecieran una sola vez cada una en WB.
+La coincidencia final de los registros y el seguimiento en WB
+respaldan el avance correcto de esas secuencias. Los dos
+ciclos de espera se explican a partir del RTL y su efecto
+acumulado se examina con los contadores del programa Carga
+y uso en la \cref{sec:verificacion_cpi}.
 
-En la microarquitectura implementada, la memoria de
-datos utiliza lectura síncrona, por lo que el resultado
-de una carga no está disponible durante la etapa de
-ejecución. Para garantizar que la instrucción
-consumidora reciba el valor correcto, el procesador
-introduce dos ciclos de detención consecutivos,
-durante los cuales conserva la instrucción dependiente
-en la etapa de decodificación y permite que la carga
-continúe avanzando por las etapas posteriores.
-
-La primera detención ocurre cuando la carga se encuentra
-en la etapa de ejecución (EX) y la instrucción consumidora
-está en decodificación (ID). En esta condición, se
-detiene temporalmente la actualización del contador
-de programa y se conserva la instrucción presente en
-decodificación. Al mismo tiempo, se introduce una
-operación nula en la etapa de ejecución, lo que permite
-que la carga avance hacia el acceso a memoria sin que
-la instrucción dependiente utilice un operando incorrecto.
-
-La segunda detención se produce cuando la carga se
-encuentra en la etapa de acceso a memoria (MEM).
-Debido a la naturaleza síncrona de la lectura, el
-dato todavía no puede ser utilizado por la instrucción
-que permanece en decodificación. Por esta razón,
-se conserva nuevamente su posición mientras la
-carga continúa hacia la etapa de escritura de
-resultados (WB).
-
-Cuando la carga alcanza la etapa de escritura,
-el dato ya se encuentra disponible y puede
-transferirse directamente hacia la decodificación
-mediante el mecanismo de derivación correspondiente.
-De esta manera, la instrucción consumidora recibe
-el valor actualizado y puede continuar su ejecución
-sin introducir nuevas detenciones.
-
-La verificación se realizó mediante secuencias
-de instrucciones de carga seguidas inmediatamente
-por operaciones aritméticas dependientes. Las
-pruebas comprobaron que se produjeran las dos
-detenciones necesarias y que, después de ellas,
-la instrucción consumidora utilizara el dato
-cargado desde memoria. Los resultados obtenidos
-coincidieron con los esperados, proporcionando
-evidencia de la correcta coordinación entre
-la detección de dependencias, las detenciones
-y la derivación de datos.
-
-Este comportamiento también tiene consecuencias
-sobre el rendimiento de la arquitectura segmentada,
-puesto que cada dependencia de carga-uso resuelta
-mediante este mecanismo introduce dos ciclos
-de espera. Su efecto sobre el CPI efectivo
-depende de la frecuencia con que estas dependencias
-aparezcan durante la ejecución de cada programa.
-
-
-
-\subsection{Dependencias de datos y derivación desde etapas posteriores}
+\subsection{Dependencias de datos y reenvío desde etapas posteriores}
 \label{subsec:hazard_mem_wb}
 
-Las dependencias de lectura después de escritura
-aparecen cuando una instrucción necesita utilizar
-un registro cuyo valor está siendo calculado o
-actualizado por una instrucción anterior. En
-una arquitectura segmentada, el tratamiento de
-estas dependencias depende de la etapa en que
-se encuentra la instrucción productora y del
-momento en que su resultado está disponible.
+En una dependencia de lectura después de escritura, el
+consumidor puede recibir el valor directamente de la etapa
+en que se encuentra el productor. Una operación aritmética
+seguida de su consumidora permite ejercitar el reenvío desde
+MEM hacia EX. Al intercalar una instrucción, el dato puede
+llegar desde WB a EX. Cuando la lectura en ID coincide con
+la escritura en WB, el diseño también puede reenviar el
+dato hacia decodificación, como ocurre al liberarse la
+detención descrita en la sección anterior. Las rutas y su
+prioridad se describen en la \cref{subsec:forwarding}.
 
-Para resolver estas situaciones, el procesador
-incorpora mecanismos de derivación que permiten
-transferir directamente los resultados entre
-etapas, sin esperar necesariamente a que se
-completen su escritura y posterior lectura
-desde el banco de registros. La implementación
-contempla diferentes rutas de derivación,
-seleccionadas según la ubicación de las
-instrucciones involucradas.
-
-La primera permite transferir resultados desde
-la etapa de acceso a memoria hacia la etapa
-de ejecución. Este mecanismo resuelve, por
-ejemplo, una dependencia entre dos instrucciones
-aritméticas consecutivas. Cuando la segunda
-instrucción alcanza la etapa de ejecución,
-la primera ya ha calculado su resultado y
-se encuentra en la etapa siguiente. Por
-tanto, el valor puede transferirse directamente
-hacia los operandos de la instrucción consumidora,
-sin introducir ciclos de detención.
-
-Una segunda ruta permite obtener resultados
-desde la etapa de escritura hacia la etapa
-de ejecución. Esta se utiliza cuando la
-instrucción productora ha avanzado hasta
-la última etapa y una instrucción posterior
-necesita utilizar su resultado. En ambos
-casos, la selección del dato considera
-la instrucción más reciente que produce
-el registro requerido, evitando utilizar
-valores desactualizados cuando existen
-varias escrituras pendientes sobre
-un mismo registro.
-
-El diseño incorpora, además, una ruta de
-derivación desde la etapa de escritura
-hacia la decodificación. Esta permite
-resolver situaciones en las que una
-instrucción necesita leer un registro
-en el mismo intervalo en que una
-instrucción anterior completa su escritura.
-En lugar de depender del instante en
-que el banco de registros actualiza
-su salida, el valor se transfiere
-directamente hacia la instrucción
-que lo necesita.
-
-Esta última ruta resulta especialmente
-importante cuando una instrucción
-consumidora ha permanecido detenida
-por una dependencia anterior. Al
-reanudar su ejecución, puede coincidir
-con la instrucción productora en la
-etapa de escritura. La derivación
-hacia decodificación garantiza que
-utilice el resultado actualizado
-sin introducir una nueva detención.
-
-No todas las dependencias pueden
-resolverse inmediatamente mediante
-estos mecanismos. Cuando la
-instrucción productora es una
-carga que todavía se encuentra
-en la etapa de memoria, el
-resultado de la lectura síncrona
-aún no está disponible para
-ser transferido. En este caso,
-el procesador conserva
-temporalmente la instrucción
-consumidora hasta que la
-carga avance hacia la etapa
-de escritura.
-
-Esta distinción evita aplicar
-detenciones innecesarias a
-instrucciones aritméticas y
-lógicas cuyos resultados ya
-pueden derivarse. En particular,
-la condición de detención
-asociada a una dependencia
-en la etapa de memoria
-se restringe a las cargas,
-mientras que las operaciones
-con resultados disponibles
-continúan mediante las rutas
-de derivación.
-
-La verificación se realizó
-mediante secuencias de
-instrucciones con dependencias
-entre registros, utilizando
-tanto operaciones consecutivas
-como instrucciones separadas
-por otras operaciones. Estas
-secuencias permitieron evaluar
-las distintas rutas de
-derivación y comprobar que
-el procesador seleccionara
-el dato correcto según
-la posición de las
-instrucciones involucradas.
-
-Los resultados confirmaron
-que las dependencias entre
-operaciones aritméticas
-se resolvieran sin
-detenciones adicionales
-cuando sus resultados
-ya estaban disponibles.
-También se comprobó
-el comportamiento de
-la derivación hacia
-decodificación y la
-conservación del valor
-cero del registro
-\texttt{x0}, evitando
-dependencias falsas
-sobre este registro.
-
-
+Se usaron secuencias con sumas consecutivas, sumas separadas
+por una instrucción nula y cadenas de operaciones
+dependientes. En cada caso, el banco comparó los registros
+de propósito general al final de la secuencia con los del
+modelo. También se ejecutó una suma con
+\texttt{x0} como destino, seguida por una instrucción que
+leía ese registro, para comprobar que el consumidor
+recibiera cero. Los resultados coincidieron con el modelo
+y respaldan la selección del operando en esos casos. La
+comparación de registros al final de una ventana fija
+comprueba el efecto del reenvío sobre el programa. La
+ausencia de detenciones por resultados aritméticos
+disponibles se explica mediante las condiciones de control
+del RTL.
 
 \subsection{Ramas condicionales y saltos}
 \label{subsec:hazard_control}
 
-Los riesgos de control aparecen
-cuando una instrucción modifica
-la dirección de ejecución del
-programa mientras otras
-instrucciones ya se encuentran
-en distintas etapas del
-procesador. En estas condiciones,
-es posible que algunas
-instrucciones obtenidas
-previamente no pertenezcan
-a la trayectoria que finalmente
-debe ejecutarse.
+Mientras se resuelve una bifurcación en EX, la búsqueda
+continúa por las direcciones secuenciales. Si la bifurcación
+se toma, el procesador redirige la búsqueda e invalida
+las instrucciones más jóvenes de esa trayectoria. Si la
+condición resulta falsa, conserva el avance secuencial.
+Para observar el efecto de esta decisión se ejecutó
+\texttt{BEQ} con operandos iguales y distintos. En el
+primer caso se comprobó que el registro correspondiente a
+la escritura descartada conservara su valor y que se
+ejecutara la instrucción del destino. En el segundo se
+verificó la escritura de la trayectoria secuencial.
 
-La microarquitectura segmentada
-utiliza una estrategia de
-predicción estática en la
-que se supone que las
-bifurcaciones condicionales
-no serán tomadas. Bajo
-esta estrategia, el procesador
-continúa obteniendo
-instrucciones desde las
-direcciones secuenciales
-mientras se determina
-el resultado de la condición
-de salto.
-
-Cuando la bifurcación
-no se toma, las instrucciones
-obtenidas corresponden
-al flujo correcto y
-pueden continuar su
-ejecución sin necesidad
-de invalidarlas. En
-cambio, cuando la
-bifurcación se toma,
-el procesador debe
-descartar las instrucciones
-que pertenecen a la
-trayectoria secuencial
-incorrecta y continuar
-desde la dirección
-de destino calculada.
-
-Este procedimiento se
-realiza mediante el
-mecanismo de invalidación,
-que impide que las
-instrucciones descartadas
-modifiquen el estado
-arquitectónico. La
-redirección del contador
-de programa permite
-reanudar la búsqueda
-desde la dirección
-correcta. Aunque
-estas operaciones
-introducen una
-penalización temporal
-en los saltos tomados,
-son necesarias para
-mantener el orden
-de ejecución definido
-por el programa.
-
-La verificación de las
-bifurcaciones condicionales
-se realizó mediante
-secuencias que producen
-tanto saltos tomados
-como no tomados.
-En el primer caso,
-se colocaron operaciones
-de escritura en las
-direcciones que debían
-descartarse después
-del salto. Al finalizar
-la ejecución, se
-comprobó que dichas
-operaciones no hubieran
-modificado sus registros
-de destino y que
-las instrucciones
-situadas en la
-dirección correcta
-se hubieran ejecutado.
-
-En las pruebas de
-bifurcaciones no
-tomadas se comprobó
-el comportamiento
-opuesto. Las
-instrucciones
-secuenciales debían
-continuar su ejecución,
-sin ser invalidadas
-ni provocar cambios
-incorrectos en
-el flujo del programa.
-Los resultados
-permitieron comprobar
-la selección de
-la trayectoria
-correspondiente a
-cada condición.
-
-También se evaluaron
-las instrucciones
-de salto incondicional
-\texttt{JAL} y
-\texttt{JALR}. A
-diferencia de las
-bifurcaciones
-condicionales, estas
-instrucciones siempre
-modifican el flujo
-secuencial y requieren
-que el procesador
-continúe desde
-la dirección de
-destino correspondiente.
-
-Las pruebas verificaron
-que las instrucciones
-situadas en las
-posiciones descartadas
-no alteraran el estado
-arquitectónico y que
-el registro de enlace
-conservara la dirección
-de retorno, correspondiente
-a la instrucción siguiente
-al salto. Para
-\texttt{JALR} se
-comprobó, además,
-que el bit menos
-significativo de
-la dirección de
-destino se estableciera
-en cero, conforme
-a la especificación
-RISC-V.
-
-En conjunto, estas
-comprobaciones permitieron
-verificar que el
-procesador seleccionara
-correctamente las
-trayectorias de
-ejecución evaluadas
-y evitara que las
-instrucciones
-descartadas produjeran
-modificaciones
-indebidas en los
-registros arquitectónicos.
+Las pruebas de \texttt{JAL} y \texttt{JALR} también
+comprobaron, mediante los registros de destino, que se
+ejecutara la instrucción de la trayectoria elegida y se
+suprimiera la escritura vigilada en el camino descartado.
+Para \texttt{JAL} se comprobó además que el registro de
+enlace recibiera la dirección de la instrucción siguiente.
+El caso dirigido de \texttt{JALR} partió de un destino
+alineado y verificó la redirección indirecta a esa dirección.
+Estos resultados respaldan la selección y la invalidación
+de las trayectorias observadas. Su costo en ciclos se
+examina con el programa Saltos en el \cref{chap:resultados}.

@@ -1,138 +1,49 @@
-﻿\section{Organización de la suite de pruebas}
+\section{Organización de la suite de pruebas}
 \label{sec:organizacion_tests}
 
-La verificación funcional de ambas microarquitecturas se organizó
-mediante un conjunto de pruebas automatizadas que abarca el
-comportamiento de las instrucciones, los mecanismos de control
-y las condiciones particulares de ejecución de cada procesador.
-Las pruebas se distribuyeron entre procedimientos comunes a
-ambas implementaciones y comprobaciones específicas de las
-arquitecturas monociclo y segmentada. Esta organización permitió
-utilizar criterios de evaluación equivalentes para las
-funcionalidades compartidas y, al mismo tiempo, examinar los
-mecanismos que distinguen a cada diseño.
-
-El conjunto desarrollado comprende pruebas de conformidad con
-la arquitectura de instrucciones, verificaciones individuales
-de operaciones, pruebas de resolución de riesgos y
-comprobaciones de los contadores de rendimiento. También se
-incluyeron pruebas de integración con programas compilados
-y procedimientos auxiliares de diagnóstico utilizados durante
-el desarrollo. La~\cref{tab:suite_tests} presenta la distribución
-de las pruebas según su propósito y la microarquitectura
-evaluada.
-La \cref{sec:resumen_verificacion} resume los resultados de las
-pruebas funcionales y contabiliza por separado las ejecuciones de
-medición con validación diferencial.
+Los grupos de la \cref{tab:suite_tests} se aplicaron según el
+comportamiento que debía observarse. Los mismos programas de
+\texttt{riscv-tests} se ejecutaron en ambos diseños, mientras que
+las pruebas dirigidas del proyecto utilizaron secuencias y
+aserciones adaptadas a cada mecanismo. La
+\cref{sec:resumen_verificacion} reúne los resultados de la
+regresión. Las ejecuciones de medición con validación diferencial
+se documentan en la \cref{sec:modelo_referencia}.
 
 \input{tables/tab_suite_tests.tex}
 
-Las pruebas del conjunto de instrucciones se realizaron
-mediante la suite \texttt{riscv-tests}, utilizando los mismos
-programas para ambas microarquitecturas. Se ejecutaron
-\num{37} pruebas correspondientes al conjunto base entero
-RV32I, \num{8} asociadas a las operaciones de multiplicación
-y división de la extensión M, y \num{15} orientadas a
-funcionalidades de modo máquina. Estas últimas comprenden
-operaciones sobre registros de control y estado, tratamiento
-de excepciones y situaciones particulares de acceso a
-memoria. Aunque el procedimiento de ejecución se adaptó
-a las interfaces de cada procesador, las condiciones de
-evaluación fueron equivalentes para el conjunto base y la extensión M.
-Los casos de modo máquina incluyen las pruebas dirigidas de
-excepciones descritas en la \cref{subsec:verif_rv32mi}.
+En el banco común ejecutado con el monociclo, las pruebas de la
+unidad aritmético-lógica inicializaron operandos y compararon el
+resultado del registro de destino con el esperado. También
+vigilaron los registros ajenos a la operación para detectar
+escrituras indebidas. Las pruebas dirigidas de bifurcaciones
+ejercitaron las seis condiciones de RV32I con trayectorias
+tomadas y no tomadas, incluidos desplazamientos hacia direcciones
+anteriores. En cada caso se comprobó la dirección que debía
+seguir la ejecución. Estos ensayos proporcionaron observaciones
+directas que complementan el resultado comunicado en \texttt{tohost}.
 
-Como complemento, se desarrollaron pruebas dirigidas a
-instrucciones individuales, sin depender del mecanismo de
-finalización utilizado por \texttt{riscv-tests}. Estas
-permitieron comprobar operaciones aritméticas y lógicas,
-desplazamientos, comparaciones y carga de valores inmediatos.
-Para cada operación se utilizaron distintas combinaciones
-de operandos, verificando tanto el resultado obtenido
-como la conservación de los registros que no debían
-modificarse. Este último criterio permite detectar
-escrituras incorrectas que podrían pasar inadvertidas
-si únicamente se examinara el registro de destino.
+Las pruebas de integración examinaron el control del avance y la
+carga de programas. En modo de paso se comprobó que el procesador
+conservara su estado durante la retención y avanzara al habilitarlo.
+En el monociclo se verificó que una división en curso conservara
+su estado mientras se retenía la ejecución y que el cociente se
+escribiera al completarse la operación tras reanudar el avance.
+En la segmentada se comprobó que la liberación aplicara la
+redirección de una bifurcación tomada que había quedado pendiente.
 
-Las instrucciones de control de flujo se evaluaron
-mediante secuencias que contemplan las seis condiciones
-de bifurcación de RV32I. Se utilizaron combinaciones de
-operandos que producen saltos tomados y no tomados,
-incluyendo desplazamientos hacia direcciones anteriores
-del programa. Estas pruebas permitieron comprobar tanto
-la evaluación de las condiciones como la selección de
-la siguiente dirección de ejecución. Adicionalmente,
-se incorporaron pruebas diferenciales que contrastan
-el estado arquitectónico del procesador con el
-producido por el modelo de referencia en Python.
+Las pruebas del cargador inspeccionaron las escrituras de un
+programa de Fibonacci y, en la segmentada, comprobaron además
+su ejecución después de la carga. Para CoreMark de 2000 iteraciones
+se realizó por separado una comprobación de arranque de
+\num{2000} ciclos en simulación. El banco siguió el contador de
+programa y comprobó que la ejecución no terminara esa ventana
+con un estancamiento prolongado. La comprobación de finalización
+y del estado de salida de ese ejecutable se realizó en placa,
+según la \cref{sec:resultados_placa}.
 
-Para la microarquitectura segmentada se desarrollaron
-pruebas específicas de los mecanismos necesarios
-para mantener la corrección cuando varias instrucciones
-se encuentran simultáneamente en ejecución. En primer
-lugar, se comprobó el avance de las instrucciones
-a través de las cinco etapas, verificando que su
-progresión correspondiera con la organización temporal
-del diseño.
-
-Posteriormente, se evaluaron las dependencias de datos
-mediante secuencias de instrucciones consecutivas.
-Las pruebas contemplaron la derivación de resultados
-desde etapas posteriores hacia la etapa de ejecución,
-así como la disponibilidad de valores durante la
-decodificación. También se comprobaron las detenciones
-necesarias cuando una instrucción utiliza inmediatamente
-el resultado de una carga desde memoria. Se incluyeron
-casos destinados a verificar que el registro \texttt{x0}
-no genere dependencias falsas, dado que su contenido
-debe permanecer en cero.
-
-El control de flujo se examinó mediante bifurcaciones
-tomadas y saltos incondicionales, incluyendo las
-instrucciones \texttt{JAL} y \texttt{JALR}. En estas
-situaciones se verificó que el procesador seleccionara
-la dirección de destino correcta e invalidara las
-instrucciones que ya no pertenecieran a la secuencia
-de ejecución. Asimismo, se incorporaron pruebas
-sobre los contadores de rendimiento para comprobar
-su comportamiento ante distintas condiciones de
-avance, detención e invalidación de instrucciones.
-
-En el procesador monociclo, las pruebas específicas
-se orientaron a comprobar la relación entre los
-ciclos transcurridos y las instrucciones completadas.
-Para las instrucciones que finalizan en un único
-ciclo, se espera una correspondencia de un ciclo
-por instrucción. Sin embargo, las operaciones de
-división y resto requieren varios ciclos debido
-al funcionamiento iterativo de la unidad aritmética.
-Por esta razón, las pruebas que incluyen estas
-operaciones deben considerar su latencia adicional
-y no exigir un CPI efectivo igual a uno durante
-toda la ejecución.
-
-Finalmente, se incorporaron pruebas complementarias
-para examinar el funcionamiento del procesador
-con programas de mayor complejidad. Entre ellas
-se incluyó una ejecución parcial de CoreMark,
-limitada a los primeros~\num{2000} ciclos, con
-el propósito de observar el avance del programa
-y detectar posibles estancamientos durante la
-ejecución de código compilado. Esta comprobación
-se utilizó como prueba de integración y no como
-una medición válida del rendimiento de CoreMark.
-También se emplearon procedimientos auxiliares
-para registrar los contadores de ejecución y
-facilitar el diagnóstico durante el desarrollo.
-
-Las pruebas destinadas exclusivamente a reproducir
-errores específicos e inspeccionar señales internas
-se mantuvieron separadas de la verificación regresiva.
-Esta distinción permite diferenciar los casos que
-forman parte de la evaluación funcional sistemática
-de aquellos utilizados como apoyo durante la
-depuración. Los resultados de las pruebas de
-conformidad y las limitaciones identificadas se
-desarrollan en las siguientes secciones.
-
-
+Los bancos utilizados para inspeccionar señales durante la
+depuración se emplearon como apoyo para localizar divergencias.
+Los resultados de la regresión corresponden a los casos
+registrados en los informes archivados, incluidos los ensayos de
+integración y seguimiento que formaron parte de la ejecución.

@@ -1,87 +1,109 @@
-\documentclass[tikz,border=10pt]{standalone}
+\documentclass[tikz,border=5pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[spanish]{babel}
 \usepackage{lmodern}
-\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shadows.blur,babel}
+\usetikzlibrary{arrows.meta,calc,backgrounds,babel}
 
 \definecolor{ink}{HTML}{24344A}
-\definecolor{muted}{HTML}{607188}
+\definecolor{muted}{HTML}{52647A}
 \definecolor{blueA}{HTML}{235A9F}
 \definecolor{blueSoft}{HTML}{EDF5FD}
 \definecolor{tealA}{HTML}{147A71}
 \definecolor{tealSoft}{HTML}{EAF8F4}
-\definecolor{amberA}{HTML}{AF6B19}
+\definecolor{amberA}{HTML}{9C5B13}
 \definecolor{amberSoft}{HTML}{FFF5E7}
-\definecolor{lineA}{HTML}{9FB0C3}
+\definecolor{lineA}{HTML}{B9C7D5}
 \definecolor{paneA}{HTML}{F7F9FC}
 
 \begin{document}
 \begin{tikzpicture}[
-  font=\sffamily\small,
-  >=Stealth,
-  every node/.style={text=ink},
-  card/.style={draw=lineA,rounded corners=3.5pt,fill=white,line width=.85pt,
-     minimum width=4.45cm,minimum height=1.12cm,align=center,inner sep=5pt},
-  primary/.style={card,draw=blueA!65,fill=blueSoft},
-  verification/.style={card,draw=tealA!65,fill=tealSoft},
-  decision/.style={card,draw=amberA!70,fill=amberSoft},
-  small/.style={font=\scriptsize,text=muted},
-  arrow/.style={-{Stealth[length=2.5mm,width=1.6mm]},line width=1pt,draw=lineA,rounded corners=4pt},
-  mainArrow/.style={arrow,draw=blueA},
-  testArrow/.style={arrow,draw=amberA},
-  diffArrow/.style={arrow,draw=tealA},
-  pill/.style={rounded corners=6pt,fill=white,draw=lineA!65,font=\scriptsize,inner xsep=6pt,inner ysep=3pt},
-  zone/.style={rounded corners=8pt,draw=lineA!50,fill=paneA,line width=.7pt,inner sep=13pt},
-  sectionTitle/.style={font=\scriptsize\bfseries, align=left, inner sep=0pt}
+    font=\sffamily\small,
+    every node/.style={text=ink},
+    card/.style={
+        draw=lineA, fill=white, rounded corners=3pt,
+        line width=.65pt, minimum height=1.05cm,
+        minimum width=4.95cm, align=center, inner sep=4pt
+    },
+    primary/.style={card, draw=blueA!75, fill=blueSoft},
+    reference/.style={card, draw=tealA!75, fill=tealSoft},
+    result/.style={card, draw=amberA!75, fill=amberSoft},
+    preparation/.style={primary, minimum width=3.65cm},
+    detail/.style={font=\scriptsize, text=muted},
+    section/.style={font=\sffamily\bfseries\small, anchor=west, inner sep=0pt},
+    annotation/.style={font=\sffamily\scriptsize, align=center, inner sep=2pt, fill=white},
+    arrow/.style={-{Stealth[length=2mm,width=1.5mm]}, line width=.8pt, rounded corners=3pt},
+    mainArrow/.style={arrow, draw=blueA},
+    resultArrow/.style={arrow, draw=amberA},
+    referenceArrow/.style={arrow, draw=tealA},
+    panel/.style={draw=lineA, fill=paneA, rounded corners=6pt, line width=.55pt}
 ]
 
-% Preparación de las cargas de prueba
-\node[primary] (programs) at (2.4,0) {\textbf{Programas de prueba}\\[-1pt]{\scriptsize Ensamblador RISC-V y C}};
-\node[primary] (compile) at (8.4,0) {\textbf{Compilación y enlace}\\[-1pt]{\scriptsize Ejecutable ELF}};
-\node[primary] (memories) at (14.4,0) {\textbf{Preparación de memorias}\\[-1pt]{\scriptsize Instrucciones y datos iniciales}};
+\begin{scope}[on background layer]
+    \draw[panel] (-6.12,.96) rectangle (6.12,-.85);
+    \draw[panel] (-6.12,-1.95) rectangle (6.12,-5.55);
+    \draw[panel] (-6.12,-6.48) rectangle (6.12,-10.08);
+\end{scope}
+
+\node[section,text=blueA] at (-5.92,.70) {01 Preparación común};
+\node[section,text=blueA] at (-5.92,-2.20) {02 Ejecución};
+\node[section] at (-5.92,-6.73) {03 Verificación};
+
+\node[preparation] (programs) at (-4.02,-.10)
+    {\textbf{Programas de prueba}\\[-1pt]{\scriptsize Ensamblador RISC-V y C}};
+\node[preparation] (compile) at (0,-.10)
+    {\textbf{Compilación y enlace}\\[-1pt]{\scriptsize Ejecutable ELF}};
+\node[preparation] (memories) at (4.02,-.10)
+    {\textbf{Preparación de memorias}\\[-1pt]{\scriptsize Instrucciones y datos iniciales}};
+
 \draw[mainArrow] (programs.east) -- (compile.west);
 \draw[mainArrow] (compile.east) -- (memories.west);
 
-% Ejecuciones independientes sobre una misma carga
-\node[primary] (cocotb) at (4.35,-3.95) {\textbf{Banco de pruebas cocotb}\\[-1pt]{\scriptsize Reloj, reinicio y supervisión}};
-\node[primary] (dut) at (4.35,-6.05) {\textbf{Procesador bajo prueba}\\[-1pt]{\scriptsize Monociclo o segmentado · RTL}};
-\node[verification] (reference) at (12.45,-6.05) {\textbf{Modelo funcional en Python}\\[-1pt]{\scriptsize Ejecución secuencial de la ISA}};
+\coordinate (distribution) at (0,-1.40);
+\draw[blueA,line width=.8pt,rounded corners=3pt]
+    (memories.south) |- (distribution);
+\fill[blueA] (distribution) circle (1.5pt);
+\node[font=\sffamily\scriptsize,anchor=north,inner sep=2pt] at (0,-.93)
+    {Mismo programa y estado inicial};
 
-% Distribución de los mismos datos iniciales
-\coordinate (branch) at (14.4,-1.55);
-\draw[mainArrow] (memories.south) -- (branch) -| (reference.north);
-\draw[mainArrow] (branch) -| (cocotb.north);
-\node[pill,anchor=south] at (8.45,-1.5) {Mismo programa y estado inicial};
-\draw[mainArrow] (cocotb.south) -- node[right,small,xshift=3pt]{controla} (dut.north);
+\node[primary] (testbench) at (-3.32,-3.15)
+    {\textbf{Banco de pruebas cocotb}\\[-1pt]{\scriptsize Reloj, reinicio y supervisión}};
+\node[primary] (processor) at (-3.32,-4.70)
+    {\textbf{Procesador bajo prueba}\\[-1pt]{\scriptsize Monociclo o segmentado (RTL)}};
+\node[reference] (model) at (3.32,-3.15)
+    {\textbf{Modelo de referencia en Python}\\[-1pt]{\scriptsize Ejecución secuencial de la ISA}};
+\node[reference] (expected) at (3.32,-4.70)
+    {\textbf{Estado arquitectónico esperado}\\[-1pt]{\scriptsize Registros, PC y CSR pertinentes}};
 
-% Vías de evaluación
-\node[decision] (monitor) at (4.35,-9.1) {\textbf{Supervisión de \texttt{tohost}}\\[-1pt]{\scriptsize Escritura de resultado y plazo máximo}};
-\node[decision] (verdict) at (4.35,-11.4) {\textbf{Veredicto del programa}\\[-1pt]{\scriptsize Aprobado · Fallido · Tiempo agotado}};
-\node[verification] (compare) at (12.45,-9.1) {\textbf{Comparación arquitectónica}\\[-1pt]{\scriptsize Registros, PC y CSR pertinentes}};
-\node[verification] (match) at (12.45,-11.4) {\textbf{Resultado diferencial}\\[-1pt]{\scriptsize Coincidencia o discrepancia}};
+\draw[mainArrow] (distribution) -| (testbench.north);
+\draw[referenceArrow] (distribution) -| (model.north);
+\draw[mainArrow] (testbench.south) -- (processor.north);
+\draw[referenceArrow] (model.south) -- (expected.north);
 
-\draw[testArrow] (dut.south) -- (monitor.north);
-\draw[testArrow] (monitor.south) -- (verdict.north);
-\draw[diffArrow] (reference.south) -- (compare.north);
-\draw[diffArrow] (compare.south) -- (match.north);
-\draw[diffArrow] (dut.east) -- ++(.8,0) |- (compare.west);
+\node[result,minimum height=1.30cm] (monitor) at (-3.32,-7.78)
+    {{\scriptsize\color{amberA}\bfseries A. Verificación por resultado}\\[2pt]
+     \textbf{Supervisión de \texttt{tohost}}\\[-1pt]
+     {\scriptsize Escritura y límite de ciclos}};
+\node[result] (testResult) at (-3.32,-9.46)
+    {\textbf{Resultado de la prueba}\\[-1pt]{\scriptsize Aprobada, fallida o tiempo agotado}};
+\node[reference,minimum height=1.30cm] (comparison) at (3.32,-7.78)
+    {{\scriptsize\color{tealA}\bfseries B. Verificación diferencial}\\[2pt]
+     \textbf{Comparación arquitectónica}\\[-1pt]
+     {\scriptsize Estado obtenido y estado esperado}};
+\node[reference] (diffResult) at (3.32,-9.46)
+    {\textbf{Resultado diferencial}\\[-1pt]{\scriptsize Coincidencia o discrepancia}};
 
-% Marcos suaves y rótulos de sección, dibujados en segundo plano
-\begin{scope}[on background layer]
-\node[zone,fit=(programs)(compile)(memories),inner xsep=13pt,inner ysep=19pt] (preparationZone) {};
-\node[zone,fit=(cocotb)(dut),inner xsep=16pt,inner ysep=16pt] (rtlZone) {};
-\node[zone,fit=(reference),inner xsep=16pt,inner ysep=16pt] (refZone) {};
-\node[zone,fit=(monitor)(verdict),inner xsep=16pt,inner ysep=17pt] (tohostZone) {};
-\node[zone,fit=(compare)(match),inner xsep=16pt,inner ysep=17pt] (diffZone) {};
-\end{scope}
+\draw[resultArrow] (processor.south) -- (monitor.north);
+\draw[referenceArrow] (expected.south) -- (comparison.north);
+\draw[referenceArrow] (processor.east) -- (0,-4.70)
+    -- (0,-7.78) -- (comparison.west);
 
-% Rótulos de sección alineados limpiamente en 2 líneas sin hyphenation
-\node[sectionTitle,text=blueA,anchor=south west] at ([xshift=2pt,yshift=4pt]preparationZone.north west) {01 PREPARACIÓN COMÚN};
-\node[sectionTitle,text=blueA,anchor=south west] at ([xshift=2pt,yshift=4pt]rtlZone.north west) {02 SIMULACIÓN\\DEL PROCESADOR};
-\node[sectionTitle,text=tealA,anchor=south west] at ([xshift=2pt,yshift=4pt]refZone.north west) {MODELO\\INDEPENDIENTE};
-\node[sectionTitle,text=amberA,anchor=south west] at ([xshift=2pt,yshift=4pt]tohostZone.north west) {03A VERIFICACIÓN\\POR RESULTADO};
-\node[sectionTitle,text=tealA,anchor=south west] at ([xshift=2pt,yshift=4pt]diffZone.north west) {03B VERIFICACIÓN\\DIFERENCIAL};
+\node[annotation,text=amberA] at (-3.32,-6.00) {Escritura en \texttt{tohost}};
+\node[annotation,text=tealA] at (0,-6.00) {Estado\\obtenido};
+\node[annotation,text=tealA] at (3.32,-6.00) {Estado esperado};
+
+\draw[resultArrow] (monitor.south) -- (testResult.north);
+\draw[referenceArrow] (comparison.south) -- (diffResult.north);
 
 \end{tikzpicture}
 \end{document}

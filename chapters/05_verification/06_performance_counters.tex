@@ -1,67 +1,73 @@
 \section{Verificación de contadores de rendimiento}
 \label{sec:verificacion_cpi}
 
-Ambas microarquitecturas incorporan contadores de \SI{64}{\bit} para los
-ciclos transcurridos y las instrucciones retiradas. Su verificación permite
-comprobar que los ciclos por instrucción (CPI) y las instrucciones por
-ciclo (IPC) se calculan hasta el mismo evento de finalización. Los ciclos
-incluyen las esperas por riesgos y operaciones de varios ciclos, mientras
-que cada instrucción del programa debe contarse una sola vez.
+Los contadores de \SI{64}{\bit} de ciclos e instrucciones
+retiradas proporcionan los datos para calcular los ciclos por
+instrucción (CPI) y las instrucciones por ciclo (IPC). Según
+la \cref{subsec:medicion_cpi}, en monociclo el conteo comienza
+cuando está disponible la primera instrucción válida, mientras
+que en la segmentada incluye el llenado de las etapas. En ambos
+diseños la ventana se cierra al retirarse la instrucción que
+escribe un valor distinto de cero en \texttt{tohost}. Ese
+retiro forma parte de los conteos. Como en la segmentada la
+escritura se observa en MEM antes del retiro, el banco espera a
+la confirmación de que el programa terminó y comprueba que los
+contadores activos coincidan con sus copias congeladas.
 
-En monociclo, el conteo comienza cuando está disponible la primera
-instrucción y se suspende el retiro durante la ocupación del divisor.
-En la segmentada, el conteo de ciclos incluye el llenado inicial.
-La validez acompaña a la instrucción hasta escritura de
-resultados (WB). Una posición invalidada no se cuenta y una instrucción
-retenida no se retira repetidamente. Este mecanismo distingue una burbuja
-de una instrucción nula legítima, aunque ambas puedan contener la
-codificación \texttt{0x00000013}. Los saltos y los almacenamientos se
-cuentan también, aunque no escriban en el banco de registros.
+En los 45 casos de contadores del monociclo se comprobó la
+aprobación de cada programa y el balance entre los ciclos
+transcurridos y las instrucciones retiradas. Un monitor contó
+por separado los ciclos de espera del divisor y los ciclos
+asociados a instrucciones que provocaron excepciones. Los
+casos sin división aprobaron cuando los ciclos, descontados
+los de excepción, coincidieron con las instrucciones
+retiradas. Esto respalda el retiro de una instrucción
+ordinaria por ciclo en las condiciones ensayadas. En los
+casos de división y resto se comprobó el balance con ambos
+aportes. El ciclo de una instrucción que provoca una
+excepción y la espera de una división contribuyen al CPI
+efectivo aunque durante ellos no haya retiro.
 
-La finalización se reconoce al retirarse la instrucción que escribe un
-valor no nulo en \texttt{tohost}. Esa instrucción queda incluida en ambos
-contadores. Los valores activos y las copias de finalización se congelan
-simultáneamente y permanecen estables hasta el reinicio. Por tanto, observar
-la escritura desde la etapa de memoria no basta para leer los valores
-definitivos en la arquitectura segmentada. El banco de pruebas espera el
-retiro y comprueba la igualdad de ambas vistas.
+En la segmentada, la validez de cada instrucción permite
+contabilizar en WB instrucciones nulas legítimas, saltos y
+almacenamientos y omitir posiciones invalidadas. Mientras
+el divisor mantiene la operación en EX, el control impide
+que se vuelva a contar la instrucción retenida en WB. Dos
+casos dirigidos comprobaron el reinicio de los contadores y su
+evolución durante una secuencia corta. Los otros dos
+contrastaron los valores obtenidos con una dependencia
+inmediata después de una carga o con una división frente a
+una secuencia de referencia. Como esas aserciones leen los
+contadores después de ventanas de distinta duración, su
+aprobación acredita las desigualdades ensayadas. Para
+interpretar el costo de las esperas se recurrió a programas
+que se simularon hasta el mismo evento de finalización.
 
-Las cuatro pruebas específicas del procesador segmentado comprueban el
-reinicio de los contadores, su evolución monótona y el aumento de ciclos
-ante una carga seguida de un consumidor y ante una división. Sus resultados
-deben interpretarse según sus aserciones. Mostrar que esas secuencias
-consumen más ciclos no establece por sí solo la penalización exacta de
-cada mecanismo. La descomposición cuantitativa se contrasta con los
-programas sintéticos en el \cref{chap:resultados}.
-
-Los cuatro sintéticos se ejecutaron con la versión corregida del protocolo
-de retiro. La \cref{tab:cpi_sinteticos} presenta los contadores originales
-y sus cocientes. Para cada programa coinciden las instrucciones con el
-modelo de referencia y entre ambas microarquitecturas.
+La \cref{tab:cpi_sinteticos} presenta los conteos y cocientes
+de los cuatro programas sintéticos. En cada caso, el número
+de instrucciones retiradas coincidió entre los dos diseños y
+con el número de pasos del modelo. La coincidencia permite
+examinar las diferencias de ciclos para la misma carga.
 
 \input{tables/tab_counter_validation}
 
-En Dependencias se obtienen \num{1.0000} ciclos por instrucción en
-monociclo y \num{1.1271} en segmentada. La derivación evita las esperas
-entre las sumas, mientras que el programa conserva el costo de sus saltos
-y del llenado inicial. En Carga y uso, los \num{2128} ciclos y
-\num{1126} instrucciones de la arquitectura segmentada producen
-\num{1.8899} ciclos por instrucción. El valor incluye las dependencias,
-las instrucciones auxiliares y los saltos, por lo que no representa una
-penalización unitaria de carga.
+En Dependencias, el monociclo registró un CPI de \num{1.0000}
+y la segmentada de \num{1.1271}. En esta última, los resultados
+de las sumas pueden reenviarse y el conteo total incluye los
+saltos del bucle y el llenado inicial. El CPI de \num{1.8899}
+en Carga y uso reúne las esperas de las instrucciones
+dependientes, el control de flujo y la ejecución de las
+instrucciones auxiliares. La \cref{subsec:descomposicion_ciclos}
+reconstruye la contribución de cada mecanismo a partir de la
+secuencia del programa y del funcionamiento del diseño.
 
-El programa Saltos obtiene \num{1.5001} ciclos por instrucción en
-segmentada y la extensión M obtiene \num{7.5385} en monociclo y
-\num{7.7500} en segmentada. El costo elevado del último caso responde
-al divisor iterativo compartido. La diferencia de \num{1020} ciclos
-respecto al número de instrucciones en monociclo se corresponde con
-34 ciclos adicionales por cada una de las 30 divisiones de esa carga.
-Este exceso se distingue de las iteraciones internas del algoritmo.
-
-Las evidencias de los seis programas medidos en simulación, incluidos
-CoreMark de una y diez iteraciones, comparan 32 registros, los
-\num{32768} bytes de datos y el conteo de retiro con el modelo. Los
-resultados respaldan la coherencia de los contadores para esas cargas.
-La exclusión de instrucciones nulas legítimas de la instrumentación
-anterior quedó sustituida por la validez explícita y no se mantiene como
-limitación de la campaña final.
+En Extensión M, el monociclo acumuló \num{1020} ciclos por
+encima del número de instrucciones retiradas, equivalentes a
+\num{34} ciclos adicionales por cada una de las \num{30}
+divisiones ordinarias de esa carga. Este balance mide el
+exceso sobre el retiro ordinario dentro de la ventana del
+programa. Para la segmentada se obtuvo el mismo aporte de
+la división al descontar del conteo los retiros, el llenado
+inicial y el costo reconstruido de los saltos. Las iteraciones
+internas del divisor y el intervalo hasta el retiro corresponden
+a eventos distintos.

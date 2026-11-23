@@ -1,19 +1,20 @@
-﻿
 \chapter{Verificación funcional}
 \label{chap:verificacion}
 
-La verificación examinó si ambas microarquitecturas producían el
-estado esperado al ejecutar las mismas instrucciones. Los programas
-de \texttt{riscv-tests} incluyen sus propias comprobaciones. Los
-bancos de pruebas dirigidos examinaron además mecanismos como el
-reenvío, las detenciones, el control de flujo y el retiro de
-instrucciones.
+La verificación examinó si las microarquitecturas monociclo y
+segmentada producían los resultados exigidos por la arquitectura
+del conjunto de instrucciones (ISA) RV32IM en los casos evaluados.
+Con el protocolo de la \cref{sec:protocolo_verificacion}, se
+ejecutaron los programas autocomprobables de \texttt{riscv-tests} y
+se aplicaron pruebas dirigidas a los mecanismos que determinan
+cómo avanza y se retira cada instrucción.
 
-Para las cargas de desempeño se comparó el estado final del
-procesador con el de un modelo de referencia en Python. Esta
-comparación permitió comprobar que las diferencias en el número de
-ciclos correspondieran a ejecuciones que completaron el mismo
-trabajo arquitectónico.
+Para los programas de medición se comprobó además que ambas
+microarquitecturas alcanzaran el estado final esperado y retiraran
+el número de instrucciones calculado por un modelo de referencia
+en Python. Esa comprobación permite interpretar las diferencias
+de ciclos para el mismo programa a partir de ejecuciones que
+coinciden en los resultados arquitectónicos observados.
 
 \input{chapters/05_verification/01_environment}
 \input{chapters/05_verification/02_reference_model}

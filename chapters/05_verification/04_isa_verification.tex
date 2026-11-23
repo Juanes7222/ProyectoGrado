@@ -1,157 +1,89 @@
-﻿\section{Verificación del conjunto de instrucciones}
+\section{Verificación del conjunto de instrucciones}
 \label{sec:verificacion_isa}
 
-Ambos procesadores ejecutaron los mismos programas de
-\texttt{riscv-tests}. Cada programa aplica operandos conocidos a
-una operación y comprueba el estado que esta produce. Al finalizar,
-comunica el resultado con una escritura en \texttt{tohost}, según el
-mecanismo descrito en la \cref{sec:entorno_verificacion}. Se
-evaluaron el conjunto base RV32I, la extensión M y determinadas
-funciones de modo máquina.
+Los programas de \texttt{riscv-tests} \parencite{RISCVFoundation2019}
+ejercitaron el conjunto base RV32I, la extensión M y determinadas
+funciones de modo máquina. Cada programa comprobó los resultados
+de su propia secuencia y comunicó el veredicto en \texttt{tohost},
+según el mecanismo de la \cref{sec:entorno_verificacion}. La
+\cref{tab:cobertura_rv32im} relaciona las instrucciones con los
+casos que las ejercitaron.
 
 \subsection{RV32I, conjunto base entero}
 \label{subsec:verif_rv32i}
 
-La verificación del conjunto base RV32I se
-realizó mediante las~\num{37} pruebas del
-grupo \texttt{rv32ui}. Estas abarcan las
-operaciones aritméticas y lógicas, los
-desplazamientos, las comparaciones, las
-instrucciones de carga y almacenamiento,
-y los mecanismos de control de flujo.
-También se incluyen instrucciones para la construcción de valores
-inmediatos. El alcance se limita a los programas efectivamente ejecutados,
-sin atribuir a este grupo pruebas de sincronización de memoria que no
-forman parte de sus 37 casos.
-
-Las pruebas de operaciones aritméticas y
-lógicas comprobaron que las instrucciones
-produjeran los resultados esperados para
-distintas combinaciones de operandos.
-Se contemplaron valores como cero,
-potencias de dos y límites de la
-representación entera de~\SI{32}{\bit}.
-Estas condiciones permiten detectar
-errores asociados al manejo de signos,
-los desplazamientos y las comparaciones
-entre valores con y sin signo.
-
-Las operaciones de acceso a memoria se
-evaluaron mediante instrucciones de carga
-y almacenamiento de bytes, medias palabras
-y palabras completas. Además del valor
-recuperado, estas pruebas permiten comprobar
-la extensión de signo en las cargas y la
-selección de los bytes correspondientes
-durante las escrituras. Por su parte,
-las instrucciones de salto se verificaron
-con condiciones que modifican o conservan
-el flujo secuencial del programa.
-
-Como resultado, tanto la microarquitectura
-monociclo como la segmentada superaron
-las~\num{37} pruebas ejecutadas del
-grupo \texttt{rv32ui}. Esto proporciona
-evidencia de que ambas implementaciones
-producen los resultados esperados para
-las instrucciones y condiciones incluidas
-en este conjunto. No obstante, la aprobación
-de estas pruebas no implica por sí sola
-una demostración exhaustiva de conformidad
-para todas las secuencias posibles
-de ejecución.
-
+Los \num{37} programas del grupo \texttt{rv32ui} se ejecutaron
+con éxito en ambas microarquitecturas. En las pruebas aritméticas
+y lógicas se utilizaron operandos que permiten distinguir, entre
+otros efectos, el tratamiento del signo en los desplazamientos
+y las comparaciones. Los programas de acceso a memoria
+comprobaron el valor recuperado al leer bytes, medias palabras
+y palabras, incluida la extensión de signo de las cargas que la
+requieren. Las pruebas de almacenamiento examinaron los efectos
+de escribir con esos tamaños y las de control de flujo
+comprobaron que la ejecución siguiera la trayectoria esperada.
+La aprobación se refiere a los operandos, accesos y secuencias
+incluidos en esos programas.
 
 \subsection{RV32M, extensión de multiplicación y división}
 \label{subsec:verif_rv32m}
 
-La verificación de la extensión M se realizó
-mediante las~\num{8} pruebas del grupo
-\texttt{rv32um}, correspondientes a las
-cuatro instrucciones de multiplicación
-(\texttt{MUL}, \texttt{MULH}, \texttt{MULHU}
-y \texttt{MULHSU}) y las cuatro operaciones
-de división y resto (\texttt{DIV},
-\texttt{DIVU}, \texttt{REM} y \texttt{REMU}).
+Las \num{8} pruebas de \texttt{rv32um} aprobaron en ambos diseños.
+Las de multiplicación comprobaron la mitad baja del producto
+(\texttt{MUL}) y las variantes que devuelven la mitad alta con
+distintas combinaciones de signo (\texttt{MULH}, \texttt{MULHU}
+y \texttt{MULHSU}). Las de división y resto (\texttt{DIV},
+\texttt{DIVU}, \texttt{REM} y \texttt{REMU}) incluyeron divisiones
+por cero y el desbordamiento con signo que se obtiene al dividir
+el menor entero representable entre menos uno. La aprobación
+indica que ambas microarquitecturas devolvieron los valores
+especificados para los operandos evaluados.
 
-En las operaciones de multiplicación se
-comprobaron tanto los bits menos significativos
-del producto como los más significativos,
-considerando las diferentes combinaciones
-de operandos con y sin signo. Estas pruebas
-permiten verificar que el resultado se
-interprete correctamente según la variante
-de multiplicación ejecutada.
-
-Para las operaciones de división y resto
-se utilizaron operandos positivos, negativos
-y casos límite definidos por la arquitectura.
-Entre ellos se incluyeron la división por
-cero y el desbordamiento producido al dividir
-el menor entero representable con signo
-entre menos uno. Estas situaciones requieren
-resultados específicos según la ISA y
-permiten comprobar que el procesador
-no dependa únicamente del comportamiento
-habitual de la división aritmética.
-
-Ambas microarquitecturas utilizan la misma
-unidad de división iterativa, basada en
-un algoritmo de restauración de base dos.
-Por tanto, el procedimiento aritmético
-empleado para obtener el cociente y el
-resto es compartido. Sin embargo, los
-ciclos observados durante la ejecución
-de estas instrucciones pueden diferir
-debido a la forma en que cada
-microarquitectura inicia la operación,
-espera su finalización e incorpora
-el resultado al estado arquitectónico.
-
-Los resultados aritméticos permitieron superar las ocho pruebas de la
-extensión M en ambos diseños. Estas pruebas establecen corrección para
-los operandos evaluados, pero no definen por sí solas una latencia
-universal de división. El balance del programa sintético de medición
-registra 34 ciclos adicionales por división ordinaria en ambas
-microarquitecturas. Esa cantidad se distingue de las 32 iteraciones
-internas y del intervalo completo hasta retirar la instrucción.
-
-
+Ambos diseños comparten un divisor iterativo de restauración
+en base dos. La comprobación aritmética se complementó con el
+balance de ciclos de la \cref{sec:verificacion_cpi}, que examina
+cómo se incorpora la espera del divisor al conteo de cada
+procesador. Las 32 iteraciones internas corresponden al
+algoritmo de división ordinaria. La espera contabilizada y
+el retiro dependen de cómo se integra la unidad en cada diseño.
 
 \subsection{Modo máquina y excepciones síncronas}
 \label{subsec:verif_rv32mi}
 \label{sec:correccion_funcional}
 
-Ambas microarquitecturas superaron los 15 programas del grupo
-\texttt{rv32mi}. Los casos examinan accesos a los registros de
-control y estado (CSR), contadores arquitectónicos, excepciones y
-retorno al programa. Se comprobaron también las operaciones de
-lectura y escritura de CSR con y sin cambios al registro de
-control. El repertorio evaluado se limita al modo máquina.
+En la revisión evaluada, los 15 programas seleccionados del
+grupo \texttt{rv32mi} aprobaron en cada microarquitectura. Los
+bancos exigieron el valor de aprobación para todos los casos,
+incluidos los que en una revisión previa se registraban como
+fallos esperados. Se ejercitaron accesos a los CSR, contadores
+arquitectónicos y secuencias de entrada al manejador y retorno
+al programa. El resultado se circunscribe a las funciones y
+condiciones de modo máquina ejercitadas.
 
-Para las excepciones síncronas se ejecutaron nueve casos dirigidos
-en cada diseño. Se comprobó que una instrucción ilegal, una
-dirección desalineada o una excepción solicitada por el programa
-transfirieran el control al manejador y conservaran la información
-necesaria para identificar su origen. El registro \texttt{mepc}
-guarda la dirección de la instrucción que provocó la excepción,
-\texttt{mcause} identifica la causa y \texttt{mtval} conserva el
-valor asociado en los casos evaluados. En modo máquina,
-\texttt{ECALL} produjo la causa 11 y \texttt{EBREAK} la causa 3,
-según la especificación privilegiada \parencite{RISCVPriv2019Manual}.
+Para comprobar que una excepción se atienda en el punto
+correcto del programa, se ejecutaron además nueve casos
+dirigidos por diseño. Cada secuencia instaló un manejador y
+provocó una excepción mediante una codificación ilegal, un
+acceso o un salto desalineado, una llamada de entorno o un
+punto de interrupción. El banco comprobó que el manejador
+leyera la dirección de la instrucción que provocó la excepción
+en \texttt{mepc}, la causa en \texttt{mcause} y el valor esperado,
+cuando correspondía, en \texttt{mtval}. Las causas esperadas en
+modo máquina eran 11 para \texttt{ECALL} y 3 para \texttt{EBREAK},
+según la especificación privilegiada
+\parencite{RISCVPriv2019Manual}.
 
-Los casos dirigidos comprobaron que la instrucción que provoca una
-excepción y las instrucciones posteriores descartadas preserven el
-estado arquitectónico que corresponde a ese punto del programa.
-Entre las condiciones ensayadas se incluyeron la cancelación de una
-división y el bloqueo de un almacenamiento posterior. En la
-segmentada, las pruebas de operandos dependientes de un CSR
-comprobaron que el consumidor reciba el valor del productor cuando
-este llega a la etapa de escritura de resultados.
-
-La verificación del contador de retiro distinguió los ciclos
-transcurridos durante las excepciones de las instrucciones
-completadas. El alcance de las pruebas comprende las direcciones,
-permisos y secuencias ejercitados. Los resultados no se extienden
-a otros niveles de privilegio.
-
+Los nueve casos aprobaron, incluidas las secuencias en las que
+a la instrucción que provoca la excepción le sigue una división
+o una escritura a \texttt{tohost}. Además de verificar la llegada
+al manejador, el banco comprobó que los registros y las posiciones
+de memoria vigilados conservaran sus valores. En el caso de
+\texttt{tohost}, el monitor debía reconocer la escritura posterior
+del manejador e ignorar la que se había descartado. Estos
+resultados respaldan la preservación del estado en las secuencias
+probadas. En la arquitectura segmentada, el RTL retiene también
+al consumidor de un resultado CSR hasta que el dato está
+disponible en la etapa de escritura de resultados. El paso de
+\texttt{mcsr} comprueba el resultado software de su secuencia de
+accesos, mientras que la temporización de esa retención se
+establece a partir de la lógica de detección de riesgos.
