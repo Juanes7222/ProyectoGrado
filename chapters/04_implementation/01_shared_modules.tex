@@ -193,6 +193,13 @@ implementan en bloques M10K de la FPGA Cyclone V. Cada camino de
 datos controla cuándo se realiza el acceso y cuándo queda
 disponible el valor leído.
 
+La organización interna de cada bloque admite distintas combinaciones de
+ancho y profundidad. En configuraciones de un puerto, un bloque puede
+organizarse, por ejemplo, en \num{256} palabras de 32 bits o en
+\num{1024} palabras de 8 bits \parencite[cap.~2]{intel2016cyclone}.
+Las dimensiones adoptadas para cada memoria corresponden al arreglo
+lógico completo y pueden requerir varios bloques físicos.
+
 \paragraph{Memoria de instrucciones.}
 
 En la microarquitectura monociclo, la memoria de instrucciones utiliza lectura registrada y se

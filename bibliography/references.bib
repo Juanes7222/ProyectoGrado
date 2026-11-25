@@ -6,14 +6,18 @@
   title     = {Computer Architecture: A Quantitative Approach},
   edition   = {6th},
   publisher = {Morgan Kaufmann},
-  year      = {2017}
+  year      = {2017},
+  isbn      = {978-0-12-811905-1},
+  url       = {https://shop.elsevier.com/books/computer-architecture/hennessy/978-0-12-811905-1}
 }
 
 @book{Harris2021Digital,
   author    = {Harris, Sarah L. and Harris, David M.},
   title     = {Digital Design and Computer Architecture: {RISC-V} Edition},
   publisher = {Morgan Kaufmann},
-  year      = {2021}
+  year      = {2021},
+  isbn      = {978-0-12-820064-3},
+  url       = {https://shop.elsevier.com/books/digital-design-and-computer-architecture-risc-v-edition/harris/978-0-12-820064-3}
 }
 
 @book{Chu2011FPGA,
@@ -23,64 +27,63 @@
   publisher = {Wiley},
   address   = {Hoboken, NJ},
   year      = {2018},
-  isbn      = {978-1-119-28266-2}
+  isbn      = {978-1-119-28266-2},
+  url       = {https://www.wiley.com/en-ie/fpga-prototyping-by-systemverilog-examples-xilinx-microblaze-mcs-soc-edition-p-9781119282662}
 }
 
 @manual{RISCV2019Manual,
-  title        = {The {RISC-V} Instruction Set Manual, Volume {I}: Unprivileged {ISA},
-                  Version 20191213},
-  author       = {Waterman, Andrew and Asanovi\'{c}, Krste},
+  title        = {The {RISC-V} Instruction Set Manual, Volume {I}: Unprivileged {ISA}},
+  editor       = {Waterman, Andrew and Asanovi{\'c}, Krste},
+  version      = {20191213},
   organization = {RISC-V Foundation},
-  year         = {2019},
-  url          = {https://github.com/riscv/riscv-isa-manual/releases/tag/Ratified-IMAFDQC}
+  date         = {2019-12},
+  url          = {https://github.com/riscv/riscv-isa-manual/releases/tag/Ratified-IMAFDQC},
+  urldate      = {2026-11-24}
 }
 
 @manual{RISCVPriv2019Manual,
-  title        = {The {RISC-V} Instruction Set Manual, Volume {II}: Privileged Architecture,
-                  Version 20190608},
-  author       = {Waterman, Andrew and Asanovi\'{c}, Krste and Hauser, John},
+  title        = {The {RISC-V} Instruction Set Manual, Volume {II}: Privileged Architecture},
+  editor       = {Waterman, Andrew and Asanovi{\'c}, Krste},
+  version      = {20190608-Priv-MSU-Ratified},
   organization = {RISC-V Foundation},
-  year         = {2019},
-  url          = {https://github.com/riscv/riscv-isa-manual/releases/tag/Ratified-20190608}
+  date         = {2019-06},
+  url          = {https://github.com/riscv/riscv-isa-manual/releases/tag/Ratified-IMFDQC-and-Priv-v1.11},
+  urldate      = {2026-11-24}
 }
 
-@standard{IEEE2017SystemVerilog,
-  title        = {IEEE Standard for SystemVerilog--Unified Hardware Design, Specification, and Verification Language}, 
-  journal      = {IEEE Std 1800-2017 (Revision of IEEE Std 1800-2012)}, 
-  year         = {2018},
-  volume       = {},
-  number       = {},
-  pages        = {1-1315},
-  keywords     = {IEEE Standards;Programming languages;Hardware design languages;Design automation;Computer interfaces;assertions;design automation;design verification;hardware description language;HDL;HDVL;IEEE 1800;PLI;programming language interface;SystemVerilog;Verilog®;VPI},
-  doi          = {10.1109/IEEESTD.2018.8299595},
+@manual{IEEE2017SystemVerilog,
+  title        = {{IEEE} Standard for {SystemVerilog}: Unified Hardware Design,
+                  Specification, and Verification Language},
+  number       = {IEEE Std 1800-2017},
   organization = {IEEE Standards Association},
+  date         = {2018-02-22},
+  doi          = {10.1109/IEEESTD.2018.8299595}
 }
 
 @misc{EEMBC2009CoreMark,
   author       = {{EEMBC}},
   title        = {{CoreMark} -- {CPU} Benchmark},
-  howpublished = {\url{https://www.eembc.org/coremark/}},
   year         = {2009},
-  note         = {Embedded Microprocessor Benchmark Consortium}
+  note         = {Página de EEMBC en \url{https://www.eembc.org/coremark/}},
+  url          = {https://github.com/eembc/coremark}
 }
 
 @software{RISCVFoundation2019,
-  author       = {{RISC-V Foundation}},
+  author       = {{RISC-V Software Source}},
   title        = {riscv-tests: {RISC-V} {ISA} tests},
-  year         = {2019},
   publisher    = {GitHub},
   url          = {https://github.com/riscv-software-src/riscv-tests},
-  note         = {Repositorio de conformidad de la RISC-V Foundation; versión fijada
-                  como submódulo del proyecto}
+  note         = {Commit fijado en el submódulo versionado del proyecto
+                  \texttt{3df703cd52d5f0d8224e3c50bf03c6cb70efff98}}
 }
 
-@misc{cocotbDocs,
+@manual{cocotbDocs,
   author       = {{cocotb contributors}},
-  title        = {cocotb -- Coroutine based cosimulation library for writing {VHDL}
-                  and {Verilog} testbenches in {Python}},
-  year         = {2024},
-  howpublished = {\url{https://www.cocotb.org}},
-  note         = {Versión 2.0.1 utilizada en este trabajo; consultado en marzo de 2026}
+  title        = {cocotb Documentation},
+  version      = {2.0.1},
+  date         = {2025-11-15},
+  url          = {https://docs.cocotb.org/en/v2.0.1/},
+  urldate      = {2026-11-24}
 }
 
 @software{xpackRISCVGCC1420,
@@ -95,7 +98,7 @@
   author = {{Terasic Technologies}},
   title  = {{DE1-SoC} Development and Education Kit},
   year   = {2013},
-  url    = {https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&CategoryNo=167&No=836}
+  url    = {https://www.terasic.com.tw/cgi-bin/page/archive.pl?CategoryNo=139&Language=English&No=836&PartNo=2}
 }
 
 @manual{Terasic2019DE1SoCManual,
@@ -105,8 +108,8 @@
   date         = {2019-01-28},
   note         = {Manual para revisiones F/G; sección 3.6.6, figura 3-22 y tabla 3-16.
                   Copia consultada: DE1-SoC\_User\_manual\_revf.pdf},
-  url          = {https://www.terasic.com.tw/cgi-bin/page/archive.pl?CategoryNo=167&Language=English&No=836&PartNo=4},
-  urldate      = {2026-11-17}
+  url          = {https://community.altera.com/t5/s/jgyke29768/attachments/jgyke29768/fpga-device/73098/1/DE1-SoC_User_manual_revf.pdf},
+  urldate      = {2026-11-24}
 }
 
 @manual{AnalogDevices2010ADV7123,
@@ -133,7 +136,7 @@
   author       = {{Altera Corporation}},
   title        = {{report\_clocks (::quartus::sta)}},
   organization = {Quartus Prime Tcl API Help},
-  url          = {https://resources.altera.com/quartushelp/25.1/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clocks.htm},
+  url          = {https://resources.altera.com/quartushelp/current/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clocks.htm},
   urldate      = {2026-11-24}
 }
 
@@ -141,23 +144,42 @@
   author       = {{Altera Corporation}},
   title        = {{report\_clock\_fmax\_summary (::quartus::sta)}},
   organization = {Quartus Prime Tcl API Help},
-  url          = {https://resources.altera.com/quartushelp/25.1/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clock_fmax_summary.htm},
+  url          = {https://resources.altera.com/quartushelp/current/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clock_fmax_summary.htm},
+  urldate      = {2026-11-24}
+}
+
+@manual{Altera2017Settings,
+  author       = {{Altera Corporation}},
+  title        = {{Quartus Prime Standard Edition Settings File Reference Manual}},
+  version      = {17.1},
+  date         = {2017-05-08},
+  url          = {https://docs.altera.com/r/docs/d815780/current},
+  urldate      = {2026-11-24}
+}
+
+@online{AlteraCreateTimingNetlist,
+  author       = {{Altera Corporation}},
+  title        = {{create\_timing\_netlist (::quartus::sta)}},
+  organization = {Quartus Prime Tcl API Help},
+  url          = {https://resources.altera.com/quartushelp/current/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_create_timing_netlist.htm},
   urldate      = {2026-11-24}
 }
 
 @manual{intel2016cyclone,
-  author = {{Intel Corporation}},
+  author = {{Altera Corporation}},
   title  = {Cyclone {V} Device Handbook: Volume 1: Device Interfaces and Integration},
-  year   = {2016}
+  number = {CV-5V2},
+  date   = {2016-06-10},
+  url    = {https://courses.cs.washington.edu/courses/cse371/references/Cyclone_V_Device_Handbook_Vol_1.pdf}
 }
 
 @manual{intel2018variable,
-  author      = {{Intel Corporation}},
-  year        = {2018},
-  title       = {Variable-Precision {DSP} Block in {Cyclone\textregistered{} V} Devices},
-  type        = {Application note},
-  institution = {Intel Corporation},
-  url         = {https://www.intel.com/content/www/us/en/docs/programmable/683694/current/variable-precision-dsp-block.html}
+  author       = {{Altera Corporation}},
+  title        = {Cyclone {V} Device Overview: Variable-Precision {DSP} Block},
+  number       = {683694},
+  date         = {2026-03-16},
+  url          = {https://docs.altera.com/r/docs/683694/current/cyclone-v-device-overview/variable-precision-dsp-block},
+  urldate      = {2026-11-24}
 }
 
 @article{Najjar2018Pipeline,
@@ -167,9 +189,9 @@
   volume  = {9},
   number  = {10},
   year    = {2018},
-  doi     = {10.14569/IJACSA.2018.091047}
+  doi     = {10.14569/IJACSA.2018.091047},
+  url     = {https://thesai.org/Downloads/Volume9No10/Paper_47-Pipeline_Hazards_Resolution.pdf}
 }
-
 
 @inproceedings{Heinz2019Catalog,
   author    = {Heinz, Carsten and Lavan, Yannick and Hofmann, Jaco and Koch, Andreas},
@@ -179,7 +201,8 @@
   pages     = {1--8},
   year      = {2019},
   publisher = {IEEE},
-  doi       = {10.1109/ReConFig48160.2019.8994796}
+  doi       = {10.1109/ReConFig48160.2019.8994796},
+  url       = {https://www.esa.informatik.tu-darmstadt.de/assets/publications/materials/2019/heinz_reconfig19.pdf}
 }
 
 @misc{Islam2020RVCoreP32IM,
@@ -219,17 +242,40 @@
   volume  = {15},
   number  = {2},
   year    = {2024},
-  doi     = {10.14569/IJACSA.2024.0150229}
+  doi     = {10.14569/IJACSA.2024.0150229},
+  url     = {https://thesai.org/Downloads/Volume15No2/Paper_29-Performance_Optimised_Design.pdf}
 }
 
 @inproceedings{Lazzeri2024Comparison,
   author    = {Lazzeri, Elia and Forlin, Bruno Endres and Furano, Gianluca
                and Ottavi, Marco and Cassano, Luca},
   title     = {An Experimental Comparison of {RISC-V} Processors:
-               Performance, Power, Area and Security},
+               Performance, Power, Area and Security (Special Session Paper)},
   booktitle = {2024 {IEEE} International Symposium on Defect and Fault Tolerance
                in {VLSI} and Nanotechnology Systems (DFT)},
   pages     = {1--6},
   year      = {2024},
-  doi       = {10.1109/DFT63277.2024.10753540}
+  doi       = {10.1109/DFT63277.2024.10753540},
+  url       = {https://research.utwente.nl/en/publications/an-experimental-comparison-of-risc-v-processors-performance-power}
+}
+
+@inproceedings{LaGala2024SingleCycle,
+  author    = {La Gala, Andrea and Chiariello, Matteo and Malanchini, Mirco
+               and Tambaro, Mattia and De Matteis, Marcello},
+  title     = {Design and Test-Verification of a Single-Cycle {RISC-V} Microprocessor on {FPGA}},
+  booktitle = {2024 31st {IEEE} International Conference on Electronics, Circuits and Systems ({ICECS})},
+  pages     = {1--4},
+  year      = {2024},
+  publisher = {IEEE},
+  doi       = {10.1109/ICECS61496.2024.10848919},
+  url       = {https://boa.unimib.it/handle/10281/554841}
+}
+
+@inproceedings{Medek2024SingleCycle,
+  author    = {Medek, Jan and Golasowski, Ond{\v r}ej and {\v S}t{\v e}panovsk{\'y}, Michal},
+  title     = {Single-cycle {RISC-V} processor microarchitecture design and implementation},
+  booktitle = {Proceedings of the 12th Prague Embedded Systems Workshop},
+  pages     = {9--13},
+  year      = {2024},
+  url       = {https://pesw.fit.cvut.cz/2024/PESW-2024_Proceedings.pdf}
 }

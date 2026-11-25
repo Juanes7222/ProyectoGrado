@@ -298,9 +298,10 @@ etapas de búsqueda, decodificación, ejecución y escritura del resultado
 durante un mismo ciclo de reloj. Sin embargo, esta organización presenta
 una dificultad cuando se implementa en una FPGA que utiliza memoria
 embebida para almacenar las instrucciones. Los bloques M10K de la familia
-Cyclone V funcionan de forma síncrona, la dirección de lectura se registra
-en un flanco del reloj y el dato correspondiente queda disponible después
-de ese evento, para su uso en el ciclo siguiente \parencite{intel2016cyclone}.
+Cyclone V funcionan de forma síncrona. La dirección de lectura se captura
+en un flanco del reloj y la disponibilidad del dato depende de si la
+salida de la memoria también se configura con registro
+\parencite[cap.~2]{intel2016cyclone}.
 Esta característica condiciona la forma en que se accede a las instrucciones
 y debe tenerse en cuenta al diseñar el procesador.
 
@@ -358,7 +359,7 @@ las restricciones impuestas por la memoria de la FPGA.
 \section{Estado del arte}
 \label{sec:estado_arte}
 
-\subsection{Implementaciones monociclo de RV32I/RV32IM en FPGA}
+\subsection{Implementaciones monociclo de RISC-V en FPGA}
 
 Los procesadores monociclo constituyen una de las formas más sencillas de organizar la ejecución de instrucciones.
 Como explican \textcite{Harris2021Digital}, en esta arquitectura cada instrucción se completa en
@@ -383,13 +384,15 @@ máxima y el CPI efectivo no dependen únicamente de que la arquitectura sea mon
 decisiones adoptadas para implementar el acceso a instrucciones y datos, así como de la posible utilización de
 unidades que requieran varios ciclos para completar una operación.
 
-% La cobertura de la ISA constituye, por tanto, una limitación relevante en las implementaciones monociclo revisadas.
-% En la tabla \cref{tab:nucleos_comparados} no se identificó un diseño monociclo que incorpore la extensión M de
-% RISC-V. Esta extensión añade operaciones de multiplicación y división que amplían las exigencias del camino de
-% datos y pueden requerir unidades funcionales con características temporales diferentes. Su implementación puede
-% afectar tanto la frecuencia máxima como la cantidad de recursos utilizados, especialmente cuando las operaciones se
-% resuelven mediante lógica combinacional o mediante unidades que necesitan varios ciclos para entregar el resultado
-% \parencite{RISCV2019Manual}.
+\textcite{LaGala2024SingleCycle} implementaron un procesador RV32I
+monociclo en una tarjeta Cmod S7 con FPGA Spartan-7. Los autores reportan
+una frecuencia objetivo de 12~MHz y una utilización de \num{4671} LUT,
+\num{3964} flip-flops y \num{2.5} bloques de memoria dedicada. Por su
+parte, \textcite{Medek2024SingleCycle} implementaron un núcleo RV32I
+monociclo en una Basys~3 con FPGA Artix-7. Definieron una restricción de
+20~ns en Vivado y reportaron que el diseño cumplía la temporización a
+50~MHz. Cada frecuencia corresponde a las condiciones de implementación
+descritas en su estudio.
 
 
 \subsection{Implementaciones segmentadas de RV32I/RV32IM en FPGA}
@@ -404,12 +407,14 @@ control, que pueden requerir mecanismos de derivación de resultados, paradas te
 instrucciones. Por tanto, el CPI efectivo puede ser superior a uno, según las instrucciones ejecutadas y la forma
 en que se resuelven estos riesgos.
 
-Entre los trabajos revisados se encuentran implementaciones que reportan resultados de frecuencia para distintas
-configuraciones de la ISA. \textcite{Islam2020RVCoreP32IM}, por ejemplo, informan frecuencias de
-174~MHz para la configuración RV32I y de 169~MHz para RV32IM en una FPGA Artix-7 de grado de velocidad --1. Estos
-resultados permiten observar que la incorporación de la extensión M puede modificar las condiciones temporales del
-diseño. Sin embargo, la diferencia entre ambas frecuencias no debe atribuirse exclusivamente a la extensión M sin
-considerar las decisiones de implementación y las condiciones de síntesis utilizadas.
+\textcite[tabla~I]{Islam2020RVCoreP32IM} reportan frecuencias de 174~MHz
+para RV32I y de 169~MHz para sus dos variantes RV32IM en una FPGA
+Artix-7 de grado de velocidad $-1$, con memorias de instrucciones y de
+datos de \SI{4}{\kibi\byte} cada una. Con \SI{64}{\kibi\byte} por
+memoria, las frecuencias fueron de 164~MHz para RV32I y 162~MHz para
+ambas variantes RV32IM. La variación dentro de una misma configuración
+de la ISA muestra que la capacidad de memoria también debe considerarse
+al comparar la frecuencia alcanzada en cada implementación.
 
 Por su parte, \textcite{Li2024NRP} presentan resultados de rendimiento mediante la métrica CoreMark/MHz,
 que permite relacionar el desempeño obtenido con la frecuencia de operación. Aunque este indicador facilita la
@@ -472,9 +477,9 @@ enrutamiento y ejecutan Dhrystone, CoreMark y Embench en las plataformas evaluad
 una referencia para comparar núcleos bajo un entorno común, pero no documenta el procedimiento de cinco
 semillas de ubicación y enrutamiento adoptado en el presente proyecto.
 
-Los resultados muestran que no todos los núcleos ofrecen el mismo equilibrio entre rendimiento y utilización de
-recursos. Algunas implementaciones, como PicoRV32, priorizan un diseño compacto que requiere menos LUT y
-flip-flops, mientras que otras utilizan más recursos para alcanzar un mayor rendimiento. Los autores reportan
+Los resultados muestran que los núcleos ofrecen distintos equilibrios entre rendimiento y utilización de
+recursos. PicoRV32 es un ejemplo de diseño orientado a reducir la ocupación de lógica, mientras que otras
+implementaciones utilizan más recursos para alcanzar un mayor rendimiento. Los autores reportan
 valores que van desde menos de 0{,}5 hasta más de 2{,}5~CoreMark/MHz, lo que permite apreciar las diferencias entre
 las implementaciones evaluadas. En otras palabras, un núcleo que ocupa menos recursos no necesariamente ofrece el
 mayor rendimiento, del mismo modo que una implementación más compleja no garantiza por sí sola una mejor relación
@@ -548,13 +553,6 @@ un búfer que almacena las direcciones de destino. Con este mecanismo se busca
 anticipar el resultado de las instrucciones de salto y reducir las interrupciones
 en el flujo de ejecución.
 
-Las soluciones se validan mediante simulaciones del procesador, en las que se
-compara su comportamiento antes y después de incorporar los mecanismos de
-resolución de riesgos. Los autores reportan que la combinación del reenvío de
-datos y las detenciones temporales reduce los ciclos de espera ocasionados por
-las dependencias entre instrucciones. Asimismo, el predictor de saltos permite
-disminuir el costo asociado a las instrucciones de control.
-
 
 \subsection{Efecto de la extensión M en el rendimiento y el área}
 
@@ -597,12 +595,13 @@ procesadores. A continuación, se presentan los aspectos más relevantes que jus
 
 \subsubsection{Ausencia de comparaciones controladas directas}
 
-En los trabajos analizados, es habitual encontrar implementaciones de una sola microarquitectura, sin una variante
-alternativa que permita comparar directamente sus resultados bajo las mismas condiciones experimentales. Por
-ejemplo, \textcite{Li2024NRP} describen un procesador RV32I segmentado sobre una FPGA Artix-7, mientras que
-\textcite{Wei2024NEORV32} evalúan configuraciones del núcleo NEORV32 y reportan recursos sobre la DE1-SoC. Por su parte, el catálogo
-presentado por \textcite{Heinz2019Catalog} reúne procesadores RISC-V con diferentes organizaciones
-microarquitecturales.
+En los trabajos analizados es habitual encontrar implementaciones de una sola
+microarquitectura. Los antecedentes monociclo describen núcleos RV32I
+\parencite{LaGala2024SingleCycle,Medek2024SingleCycle}, mientras que
+\textcite{Li2024NRP} describen un procesador RV32I segmentado sobre una
+FPGA Artix-7. Otros trabajos evalúan configuraciones de un mismo núcleo,
+como NEORV32 \parencite{Wei2024NEORV32}, o reúnen procesadores con
+distintas organizaciones, como el catálogo de \textcite{Heinz2019Catalog}.
 
 Aunque estos trabajos aportan información sobre la implementación y el comportamiento de distintos procesadores,
 sus resultados no permiten determinar directamente qué diferencias se producen al utilizar una arquitectura

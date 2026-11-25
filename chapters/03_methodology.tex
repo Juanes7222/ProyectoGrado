@@ -392,13 +392,25 @@ correspondientes a los \SI{4}{\kibi\byte} de la memoria física
 permite representar toda la ventana en ese arreglo. La preparación
 de las imágenes utiliza el mismo direccionamiento.
 
-El programa contrasta los CRC obtenidos con los esperados y
-comunica el resultado mediante su estado de salida. Como el
-temporizador de la adaptación de CoreMark a la placa devuelve
-cero, el tiempo y las iteraciones por segundo se calcularon con
-los ciclos registrados y el reloj de ejecución. La tasa obtenida
-describe el ejecutable evaluado y queda fuera del procedimiento
-de validación de una puntuación oficial de CoreMark.
+El programa verifica la corrección de los resultados mediante la
+comparación de los códigos de redundancia cíclica (CRC) obtenidos
+durante la ejecución con los valores esperados y comunica el
+resultado de esta comprobación mediante su estado de salida.
+
+Debido a que la adaptación de CoreMark a la FPGA no proporciona
+una medición directa del tiempo de ejecución, este se calcula a
+partir del número de ciclos registrados y la frecuencia nominal
+de operación. Con el tiempo obtenido y el número de iteraciones
+completadas se determina la tasa de procesamiento de cada
+microarquitectura, expresada en iteraciones por segundo.
+
+El protocolo oficial de CoreMark establece, entre otras
+condiciones, una duración mínima de ejecución de diez segundos
+y la validación de los resultados para las configuraciones de
+entrada especificadas \parencite{EEMBC2009CoreMark}. Dado que
+la evaluación no sigue íntegramente este protocolo, los valores
+obtenidos se utilizan como métricas de desempeño dentro del
+estudio y no como puntuaciones oficiales de CoreMark.
 
 \section{Entorno de desarrollo y herramientas}
 \label{sec:entorno}
@@ -594,14 +606,21 @@ de captura. En la interfaz de vídeo se verificaron las 25 señales
 dirigidas al convertidor digital-analógico y las dos señales
 de sincronización del monitor.
 
-Las implementaciones que superaron estas comprobaciones se
-sometieron a un análisis adicional de sensibilidad temporal
-de la interfaz de vídeo VGA (\textit{Video Graphics Array}),
-compuesto por 120 casos de evaluación. En este análisis se
-comprobó el cumplimiento del presupuesto de desfase de
-$\pm\SI{0.5}{\nano\second}$, tanto con el modelo de carga
-definido en el proyecto como con cargas de \SI{10}{\pico\farad}
-en las señales de datos y de reloj.
+Las implementaciones que cumplieron las restricciones temporales
+del procesador se sometieron a un análisis adicional de
+sensibilidad temporal de la interfaz de vídeo VGA
+(\textit{Video Graphics Array}). Este análisis comprendió
+120 condiciones de evaluación destinadas a comprobar el
+cumplimiento de las restricciones temporales de la interfaz
+ante variaciones en las condiciones consideradas por el
+modelo de temporización.
+
+El propósito de esta comprobación fue garantizar que el
+incremento de la frecuencia de operación del procesador no
+comprometiera el cumplimiento temporal del módulo de
+visualización. De esta manera, la selección de frecuencias
+consideró las restricciones del sistema completo y no
+únicamente las correspondientes al procesador.
 
 Como parte de las comprobaciones previas a la ejecución sobre
 la tarjeta, se verificó que el contenido de inicialización de
