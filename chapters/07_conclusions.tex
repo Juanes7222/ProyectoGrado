@@ -1,68 +1,302 @@
 \chapter{Conclusiones y trabajo futuro}
 \label{chap:conclusiones}
 
-La segmentación redujo el tiempo de ejecución cuando su mayor
-frecuencia compensó los ciclos adicionales de la carga. En la
-FPGA Cyclone V, la frecuencia máxima media estimada pasó de
-\SI{46.066}{\mega\hertz} a \SI{60.686}{\mega\hertz}. El
-sistema segmentado utilizó un \SI{21.2}{\percent} más de
-elementos lógicos adaptativos y un \SI{22.5}{\percent} más de
-registros. La cantidad de bloques M10K y de procesamiento
-digital de señales fue igual en ambos diseños.
+La comparación experimental entre las microarquitecturas monociclo y
+segmentada del procesador RISC-V RV32IM permitió determinar que, bajo
+las condiciones de implementación y ejecución establecidas sobre la
+FPGA Intel Cyclone V de la tarjeta DE1-SoC, la segmentación en cinco
+etapas proporciona una ventaja en frecuencia de operación, aunque
+esta no se traduce necesariamente en una reducción del tiempo de
+ejecución para todas las cargas de trabajo.
 
-En la DE1-SoC, a \SI{40}{\mega\hertz} en monociclo y
-\SI{50}{\mega\hertz} en segmentada, la segmentación redujo el tiempo
-derivado de los contadores en \SI{9.83}{\percent} para las dependencias
-aritméticas y en \SI{17.76}{\percent} para la extensión M. En la
-extensión M, el reloj más rápido compensó el pequeño aumento de ciclos
-respecto al costo común del divisor iterativo. En carga y uso y en
-saltos, la segmentada tardó un \SI{51.19}{\percent} y un
-\SI{20.01}{\percent} más, respectivamente.
+De los cinco programas evaluados, \textit{Dependencias},
+\textit{Extensión M} y CoreMark de 2000 iteraciones presentaron un
+menor tiempo nominal de ejecución en la microarquitectura segmentada
+y satisficieron el criterio descriptivo establecido para la evaluación
+de la hipótesis. Estos resultados, obtenidos a partir de cinco pares
+de implementaciones por carga de trabajo, proporcionan respaldo
+descriptivo a la hipótesis de investigación bajo las condiciones
+experimentales consideradas, conforme a lo presentado en la
+\cref{sec:resultados_hipotesis}.
 
-En CoreMark de 2000 iteraciones, la segmentada tardó un
-\SI{2.27}{\percent} más en placa. Para igualar el tiempo necesitaba
-una ventaja de reloj de \SI{27.84}{\percent}, superior al
-\SI{25}{\percent} de los relojes configurados. La aceleración media
-proyectada al utilizar las frecuencias máximas estimadas fue de
-\num{1.0307}. El resultado en placa quedó por debajo del criterio
-descriptivo adoptado para la carga de referencia.
+Ambas microarquitecturas retiraron la misma cantidad de instrucciones
+para cada programa. Sin embargo, el procesador segmentado requirió
+un mayor número de ciclos de reloj en todas las cargas evaluadas,
+lo que se reflejó en valores superiores de ciclos por instrucción
+(CPI). A pesar de ello, la menor duración de sus ciclos de reloj
+permitió reducir el tiempo nominal de ejecución en aquellos programas
+donde el incremento de frecuencia fue suficiente para compensar
+los ciclos adicionales.
+
+Los resultados de los programas sintéticos permitieron identificar
+las condiciones en las que la segmentación proporciona una ventaja
+de desempeño. En \textit{Dependencias}, la derivación de datos
+permitió encadenar operaciones aritméticas consecutivas sin introducir
+detenciones, reduciendo el costo adicional asociado a las dependencias
+entre instrucciones. En \textit{Extensión M}, el uso de la misma
+unidad de división iterativa en ambos diseños hizo que las operaciones
+de división tuvieran el mismo costo en ciclos para el programa
+evaluado. En consecuencia, la mayor frecuencia de operación del
+procesador segmentado permitió completar estas operaciones en
+menos tiempo.
+
+Por el contrario, en los programas \textit{Carga y uso} y
+\textit{Saltos}, las detenciones provocadas por las dependencias
+inmediatas de memoria y las redirecciones del flujo de ejecución
+introdujeron una cantidad de ciclos adicionales que no pudo ser
+compensada por el incremento de frecuencia. En ambos casos,
+el procesador monociclo presentó un menor tiempo nominal de
+ejecución en las cinco parejas de implementaciones evaluadas.
+
+CoreMark de 2000 iteraciones presentó el menor margen de ventaja
+entre las cargas favorables a la microarquitectura segmentada.
+Las reducciones del tiempo nominal de ejecución se encontraron
+entre el \SI{0.33}{\percent} y el \SI{5.69}{\percent}, dependiendo
+de la semilla de ajuste utilizada. Además, fue la única carga
+en la que cambió la microarquitectura favorecida respecto a la
+evaluación preliminar realizada a frecuencias fijas.
+
+Dado que los conteos de ciclos e instrucciones retiradas
+permanecieron constantes entre ambas evaluaciones, este cambio
+se explica por las diferencias en las frecuencias de operación.
+El procedimiento común de búsqueda, cierre temporal y validación
+funcional permitió identificar configuraciones en las que el
+procesador segmentado alcanzó una frecuencia suficiente para
+compensar el mayor número de ciclos requerido por CoreMark.
+
+En conjunto, los resultados muestran que la conveniencia de
+utilizar una microarquitectura segmentada no depende únicamente
+de la frecuencia máxima que pueda alcanzar. También intervienen
+la cantidad de ciclos requeridos para ejecutar los programas,
+la efectividad de los mecanismos de resolución de riesgos y
+los recursos físicos necesarios para implementar dichos mecanismos.
+Por tanto, la elección entre ambas organizaciones debe considerar
+las características de las cargas de trabajo y las restricciones
+de la plataforma sobre la cual se realiza la implementación.
+
 
 \section{Cumplimiento de los objetivos}
 \label{sec:cumplimiento_objetivos}
 
-\begin{enumerate}
-  \item Se desarrollaron e implementaron en SystemVerilog los dos
-  procesadores. La arquitectura segmentada incorpora mecanismos para
-  reenviar resultados, retener consumidores y redirigir la búsqueda.
+Se desarrollaron en SystemVerilog las dos microarquitecturas del
+procesador RISC-V RV32IM previstas en la investigación. Ambas
+comparten la implementación de sus principales unidades funcionales,
+incluida la unidad de división iterativa, lo que permite reducir
+las diferencias asociadas a los mecanismos de procesamiento
+aritmético y centrar la comparación en la organización del camino
+de datos y su lógica de control.
 
-  \item Se verificaron ambos diseños mediante \texttt{riscv-tests},
-  pruebas dirigidas y comparación con un modelo de referencia.
-  La regresión aprobó \num{268} casos. Se ejercitaron las 40
-  instrucciones de RV32I y las ocho de la extensión M. Para
-  \texttt{FENCE}, se verificó el avance hasta la finalización del
-  programa que la contiene. El alcance de cada comprobación se
-  documenta en la \cref{tab:cobertura_rv32im}.
+La microarquitectura segmentada incorpora los mecanismos necesarios
+para coordinar el procesamiento simultáneo de instrucciones.
+Entre ellos se encuentran la derivación de resultados entre etapas,
+las detenciones requeridas cuando un dato todavía no se encuentra
+disponible y la invalidación de las instrucciones incorporadas
+desde una trayectoria de ejecución que posteriormente se descarta.
+Estos mecanismos permitieron mantener la corrección funcional
+del procesador ante los riesgos de datos y de control evaluados.
 
-  \item Se implementó el módulo de visualización como apoyo docente.
-  La interfaz permite inspeccionar estados internos, controlar el
-  avance por ciclos y consultar los contadores.
+La verificación funcional mediante \texttt{riscv-tests} y los
+bancos de pruebas desarrollados con cocotb permitió ejercitar
+el conjunto de instrucciones RV32IM por mnemónico. Las pruebas
+realizadas abarcaron tanto el comportamiento de las instrucciones
+individuales como las situaciones asociadas a la organización
+interna de ambas microarquitecturas.
 
-  \item Se caracterizaron la frecuencia máxima y los recursos mediante
-  cinco compilaciones por arquitectura. Se completaron 50 observaciones
-  físicas de cuatro programas sintéticos y CoreMark, con cinco
-  semillas por carga y diseño. Se compararon los ciclos por instrucción,
-  la tasa de procesamiento y el tiempo derivado de los contadores
-  a los relojes desplegados, como se presenta en la
-  \cref{sec:resultados_placa}.
-\end{enumerate}
+En particular, la prueba de la instrucción \texttt{FENCE} permitió
+comprobar la finalización correcta de la secuencia evaluada.
+No obstante, su alcance no comprende una verificación exhaustiva
+de las garantías de ordenamiento entre diferentes agentes de
+memoria, conforme a las limitaciones de cobertura descritas en
+la \cref{tab:cobertura_rv32im}.
 
+En los programas simulados hasta su finalización, los registros,
+el contenido de la memoria de datos y el número de instrucciones
+retiradas coincidieron con los resultados obtenidos mediante
+el modelo de referencia. La verificación se complementó con
+la ejecución sobre la tarjeta DE1-SoC, donde las 50 configuraciones
+seleccionadas reprodujeron los conteos esperados en dos arranques
+por configuración. Las ejecuciones de CoreMark de 2000 iteraciones
+también registraron un estado satisfactorio de las comprobaciones
+internas de sus códigos de redundancia cíclica (CRC), según lo
+presentado en la \cref{sec:resultados_placa}.
+
+La comparación experimental permitió relacionar el comportamiento
+microarquitectural de los procesadores con las características
+temporales y la utilización de recursos de sus implementaciones
+sobre la FPGA. Las frecuencias nominales validadas se encontraron
+entre \SI{44}{\mega\hertz} y \SI{46}{\mega\hertz} para el
+procesador monociclo, y entre \SI{59}{\mega\hertz} y
+\SI{62}{\mega\hertz} para el segmentado.
+
+En las implementaciones correspondientes a CoreMark de 2000
+iteraciones, la microarquitectura segmentada requirió, en promedio,
+un \SI{21.4}{\percent} más de módulos lógicos adaptativos (ALM)
+y un \SI{23.1}{\percent} más de registros que la monociclo.
+Por otra parte, ambas utilizaron la misma cantidad de bloques
+de memoria dedicados M10K y de bloques de procesamiento digital
+de señales (DSP).
+
+Estos resultados permiten identificar un compromiso entre el
+desempeño y la utilización de recursos. La implementación segmentada
+alcanzó mayores frecuencias de operación a cambio de una mayor
+ocupación lógica y de registros. Sin embargo, el beneficio de
+este incremento de recursos depende de que la mayor frecuencia
+permita compensar los ciclos adicionales introducidos durante
+la ejecución de los programas. Dado que los recuentos corresponden
+a los sistemas completos, las diferencias de ocupación no pueden
+atribuirse exclusivamente a la segmentación del procesador.
+
+Como complemento al desarrollo de ambas microarquitecturas, se
+implementó un módulo de visualización que permite consultar
+los estados internos del procesador y recuperar los conteos
+de desempeño al finalizar la ejecución de los programas.
+
+El funcionamiento del modo de ejecución paso a paso se comprobó
+mediante simulación. Este mecanismo permite examinar los cambios
+de estado del procesador entre ciclos de reloj y proporciona
+un medio para estudiar el avance de las instrucciones, las
+dependencias de datos y las redirecciones del flujo de ejecución.
+De esta manera, el módulo constituye una herramienta de apoyo
+para el estudio de la arquitectura de computadores. No obstante,
+la evaluación de su efectividad como recurso de aprendizaje
+requiere un estudio específico con estudiantes.
+
+Los objetivos de desarrollo, verificación funcional, comparación
+experimental e implementación del módulo de visualización se
+abordaron dentro del alcance establecido para la investigación.
+Las conclusiones obtenidas se circunscriben a las cargas de
+trabajo, las organizaciones de memoria y las configuraciones
+evaluadas sobre la tarjeta DE1-SoC.
+
+Las dos ejecuciones realizadas por configuración permitieron
+comprobar la repetibilidad de los conteos y del estado de salida
+de los programas, mientras que las cinco semillas de ajuste
+permitieron caracterizar la variabilidad introducida por el
+proceso de ubicación y enrutamiento. Asimismo, los tiempos
+nominales de ejecución se calcularon a partir de las frecuencias
+de las configuraciones validadas, sin realizar una medición
+instrumental directa de la señal de reloj.
+
+Por tanto, aunque los conteos de ciclos y las instrucciones
+retiradas permiten analizar el comportamiento de las
+microarquitecturas para los programas evaluados, las frecuencias
+máximas estimadas y los recuentos de recursos dependen de las
+características físicas de la FPGA Intel Cyclone V y del flujo
+de implementación utilizado. Estos últimos resultados no pueden
+generalizarse directamente a otras plataformas o tecnologías
+de fabricación.
+
+
+\newpage
 \section{Trabajo futuro}
 \label{sec:trabajo_futuro}
 
-La espera posterior a una carga, el costo de las redirecciones y la
-ruta que atraviesa el multiplicador ofrecen puntos concretos para
-estudiar optimizaciones. Su evaluación debe considerar en conjunto los
-ciclos, la temporización física y la ocupación. Una caracterización
-jerárquica permitiría cuantificar el costo de la instrumentación y
-del módulo de visualización. El uso de la interfaz en actividades
-de clase permitiría examinar su aporte al aprendizaje.
+Los resultados obtenidos permiten identificar oportunidades de
+mejora relacionadas con los mecanismos de ejecución de la
+microarquitectura segmentada, la instrumentación utilizada para
+caracterizar su desempeño y el alcance de la evaluación
+experimental.
+
+Una primera línea de trabajo consiste en reducir las penalizaciones
+introducidas por las dependencias inmediatas entre instrucciones
+de carga y sus consumidoras. Los resultados del programa
+\textit{Carga y uso} mostraron que las detenciones asociadas
+a este tipo de dependencia constituyen una de las principales
+limitaciones de la implementación segmentada desarrollada.
+Por esta razón, se propone estudiar alternativas en la
+organización de los accesos a memoria y en los mecanismos
+de derivación, con el propósito de evaluar si es posible
+poner el dato cargado a disposición de la instrucción
+dependiente en un ciclo anterior.
+
+De manera similar, los resultados del programa \textit{Saltos}
+mostraron que las redirecciones frecuentes del flujo de ejecución
+pueden reducir las ventajas obtenidas mediante la segmentación.
+Una posible mejora consiste en evaluar la resolución de las
+instrucciones de salto en una etapa anterior a la de ejecución,
+con el propósito de reducir la cantidad de ciclos introducidos
+por los cambios en el flujo del programa.
+
+Ambas modificaciones deberían evaluarse de manera independiente,
+verificando inicialmente su corrección funcional y caracterizando
+posteriormente su efecto sobre el número de ciclos, la frecuencia
+de operación validada y la utilización de recursos físicos.
+La reducción de las penalizaciones no garantiza por sí sola
+una mejora en el desempeño, puesto que la incorporación de
+lógica adicional puede incrementar el retardo de las rutas
+que limitan la frecuencia de operación. En consecuencia, la
+evaluación de estas alternativas debe considerar su efecto
+conjunto sobre el tiempo de ejecución.
+
+Otra línea de trabajo consiste en ampliar la instrumentación
+del procesador mediante contadores específicos de eventos
+microarquitecturales. Los contadores utilizados en la investigación
+permiten obtener el número total de ciclos e instrucciones
+retiradas, pero no distinguen directamente la contribución
+individual de cada mecanismo de ejecución.
+
+La incorporación de contadores asociados a las detenciones
+por dependencias de memoria, las redirecciones del flujo de
+control y las operaciones de varios ciclos permitiría caracterizar
+con mayor detalle el comportamiento de cargas que combinan
+diferentes patrones de ejecución, como CoreMark. Para ello,
+también sería necesario definir criterios de contabilización
+que permitan distinguir los eventos concurrentes y evitar
+atribuir un mismo ciclo de espera a varias causas de manera
+incorrecta.
+
+Esta instrumentación podría complementarse con programas de
+prueba que combinen distintas proporciones de operaciones
+aritméticas, accesos a memoria, dependencias de datos y saltos.
+De esta manera, sería posible identificar con mayor precisión
+qué características de una carga de trabajo favorecen a cada
+microarquitectura y cuáles contribuyen al incremento de su
+CPI efectivo.
+
+En cuanto a la caracterización temporal, el reducido margen
+de aceleración observado en CoreMark justifica estudiar un
+conjunto más amplio de configuraciones de reloj, con menores
+incrementos de frecuencia entre los puntos de búsqueda.
+La evaluación de configuraciones adicionales admitidas por
+el lazo de enganche de fase (PLL) permitiría determinar si
+existen puntos de operación que satisfagan las restricciones
+temporales y funcionales y que no hayan sido considerados
+durante la búsqueda realizada en esta investigación.
+
+Asimismo, ampliar el número de semillas de ajuste y repetir
+las pruebas sobre otras unidades de la tarjeta DE1-SoC
+permitiría caracterizar con mayor detalle la variabilidad
+asociada al proceso de implementación y explorar las posibles
+diferencias entre dispositivos físicos. El control experimental
+de la tensión y la temperatura, junto con la medición
+instrumental de la señal de reloj, permitiría complementar
+las estimaciones proporcionadas por TimeQuest con mediciones
+directas de las condiciones de operación del circuito.
+
+También se propone realizar una caracterización independiente
+del costo asociado a los componentes auxiliares de los
+procesadores. La comparación de implementaciones con y sin
+los módulos de instrumentación y visualización permitiría
+estimar su contribución a la utilización de recursos y a las
+restricciones temporales del sistema. Esto facilitaría la
+distinción entre los recursos requeridos por el núcleo del
+procesador y aquellos destinados a la observación de sus
+estados internos y a la obtención de métricas de desempeño.
+
+Finalmente, una línea de trabajo relacionada con el componente
+educativo consiste en evaluar la utilidad del módulo de
+visualización en cursos de arquitectura de computadores.
+Para ello, podrían diseñarse actividades en las que los
+estudiantes utilicen el modo de ejecución paso a paso para
+predecir y comprobar el avance de las instrucciones entre
+etapas, identificar dependencias de datos y explicar los
+cambios de estado producidos por los mecanismos de resolución
+de riesgos.
+
+La aplicación de estas actividades, acompañada de instrumentos
+de evaluación del aprendizaje, permitiría determinar si la
+observación directa del comportamiento del procesador contribuye
+a mejorar la comprensión de los conceptos asociados a la
+segmentación. Esto complementaría la verificación técnica
+del módulo desarrollado con evidencia sobre su efectividad
+como herramienta de apoyo docente.

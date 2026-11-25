@@ -1,0 +1,15 @@
+\begin{table}[H]
+\centering
+\small
+\sisetup{group-digits=integer,group-minimum-digits=4,group-separator={\,}}
+\caption{Frecuencia máxima estimada y recursos de las configuraciones validadas para CoreMark.}
+\label{tab:fc_full_recursos}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Métrica & Monociclo & Segmentada & Variación \\
+\midrule
+\inputtablerows{evidence/campana_frecuencia_fc-full/latex/tables/resumen_recursos_filas.tex}
+\bottomrule
+\end{tabular}
+\tablenote{Media y desviación estándar muestral de cinco semillas por microarquitectura. Se indica un valor único cuando es constante. La variación se calcula a partir del cociente de medias, con el monociclo como referencia. La Fmax se obtuvo en el modelo lento a \SI{85}{\celsius} y \SI{1100}{\milli\volt}.}
+\end{table}

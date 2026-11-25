@@ -1,0 +1,19 @@
+% Generado por scripts/frequency_latex.py a partir de la exportación auditada.
+\begin{tikzpicture}
+\definecolor{fcmono}{HTML}{24557B}
+\definecolor{fcseg}{HTML}{B65536}
+\definecolor{fcgrid}{HTML}{E1E7EC}
+\begin{axis}[width=.72\linewidth,height=5.5cm,scale only axis,axis lines=left,axis line style={gray!70},tick align=outside,tick label style={font=\small},label style={font=\small},xmajorgrids,grid style={fcgrid},ytick style={draw=none},y dir=reverse,ytick={1,2,3,4,5},yticklabels={{Dependencias},{Carga y uso},{Saltos},{Extensión M},{CoreMark (2000)}},ymin=.5,ymax=5.5,scaled x ticks=false,xticklabel style={/pgf/number format/use comma,/pgf/number format/1000 sep={\,}},legend style={at={(0,1.06)},anchor=south west,legend columns=2,column sep=5pt,cells={anchor=west},draw=none,font=\small,fill=none},xlabel={Aceleración \(S=T_{\mathrm{mono}}/T_{\mathrm{seg}}\)},height=6.1cm,enlarge x limits=.11]
+  \addplot[gray!75,dashed,no marks,line width=.8pt] coordinates {(1,0.5) (1,5.5)};
+  \addlegendentry{Igual tiempo}
+  \addplot[only marks,fcmono,mark=square*,mark size=2.4pt,error bars/.cd,x dir=both,x explicit,error bar style={line width=.85pt}] coordinates {(1.10907335907,0.73) +- (0,0) (0.661419172932,1.73) +- (0,0) (0.833263981358,2.73) +- (0,0) (1.2158808933,3.73) +- (0,0) (0.977809792965,4.73) +- (0,0)};
+  \addlegendentry{Relojes fijos}
+  \addplot[only marks,black!55,mark=o,mark size=2.4pt,error bars/.cd,x dir=both,x explicit,error bar style={line width=.85pt}] coordinates {(1.17004742436,1) +- (0.0548067039899,0) (0.697782336379,2) +- (0.0326851281095,0) (0.879074740387,3) +- (0.041177125028,0) (1.28272696832,4) +- (0.0600847758725,0) (1.03071133399,5) +- (0.0128150878976,0)};
+  \addlegendentry{Proyección preliminar a \(f_{\max}\)}
+  \addplot[only marks,fcseg,mark=diamond*,mark size=2.4pt,error bars/.cd,x dir=both,x explicit,error bar style={line width=.85pt}] coordinates {(1.19662634741,1.27) +- (0.0383743009765,0) (0.713633234932,2.27) +- (0.0228853197186,0) (0.899043896675,3.27) +- (0.0288312062966,0) (1.31186553201,4.27) +- (0.0420698765951,0) (1.0351368444,5.27) +- (0.023677321871,0)};
+  \addlegendentry{Relojes validados}
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:0.985809793,4.73) {\num{0.9778}};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:1.051526422,5) {\num{1.0307}};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:1.066814166,5.27) {\num{1.0351}};
+\end{axis}
+\end{tikzpicture}

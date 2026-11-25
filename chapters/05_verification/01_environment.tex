@@ -1,60 +1,131 @@
 \section{Entorno de verificación}
 \label{sec:entorno_verificacion}
 
-En las simulaciones con Icarus Verilog, los bancos de pruebas en
-cocotb~\cite{cocotbDocs} controlaron el reloj y el reinicio,
-inicializaron las memorias y observaron el estado del diseño descrito
-en SystemVerilog. El acceso a las memorias y señales internas mediante
-la interfaz de programación de Verilog (VPI) permitió aplicar los
-mismos criterios de aceptación a ambos procesadores, con las
-adaptaciones necesarias para las interfaces de cada uno.
+La verificación funcional de ambas microarquitecturas se realizó
+mediante el simulador Icarus Verilog y los bancos de pruebas
+desarrollados en Python con cocotb~\cite{cocotbDocs}. Estos bancos
+de pruebas permitieron controlar las señales de reloj y reinicio,
+inicializar las memorias de instrucciones y datos, y observar el
+comportamiento de los componentes internos del procesador descritos
+en SystemVerilog.
 
-Los programas compilados con \texttt{riscv-none-elf-gcc}
-\parencite{xpackRISCVGCC1420} se prepararon a partir de ejecutables
-en formato ELF (\textit{Executable and Linkable Format}). De cada
-ejecutable se extrajeron las secciones correspondientes a las
-memorias de instrucciones y de datos para generar dos imágenes de
-palabras de \SI{32}{\bit}. Las posiciones sin contenido del
-ejecutable se rellenaron con la instrucción nula \texttt{NOP}
-(\texttt{ADDI x0, x0, 0}, codificada como \texttt{0x00000013})
-en la memoria de instrucciones y con ceros en la memoria de datos.
+La comunicación entre cocotb y el diseño simulado se realizó
+mediante la interfaz de programación de Verilog (VPI, por sus siglas
+en inglés), que permite acceder a las señales internas y a los
+elementos de almacenamiento durante la simulación. De esta manera,
+fue posible utilizar los mismos criterios de aceptación para ambas
+microarquitecturas, realizando únicamente las adaptaciones
+necesarias para acceder a las señales y estructuras de memoria
+propias de cada diseño.
 
-En \texttt{riscv-tests}, cada programa comunica el resultado de
-sus comprobaciones mediante una escritura en la dirección de
-\texttt{tohost}, que el banco de pruebas obtiene de la tabla de
-símbolos del ejecutable. El valor \num{1} indica aprobación. En la
-ruta de fallo, la expresión
-$(\text{TESTNUM} \ll 1) \mid 1$ codifica el número de la comprobación
-fallida. Si el banco agota el plazo sin detectar la escritura, la
-ejecución se registra como tiempo agotado (\texttt{TIMEOUT}). El
-plazo de \num{200000} ciclos utilizado en los casos del conjunto base
-se amplió para las pruebas de división y resto, la batería de modo
-máquina y las cargas de medición que requerían una ventana mayor.
+Los programas utilizados durante la verificación se compilaron
+mediante \texttt{riscv-none-elf-gcc}
+\parencite{xpackRISCVGCC1420}, generando archivos ejecutables en
+formato ELF (\textit{Executable and Linkable Format}). Para cargar
+estos programas en el procesador, se extrajeron de cada ejecutable
+las secciones destinadas a las memorias de instrucciones y datos,
+a partir de las cuales se generaron dos imágenes de memoria
+organizadas en palabras de \SI{32}{\bit}.
 
-El monitor examina la interfaz de escritura de la memoria de datos
-en los flancos descendentes del reloj. En la arquitectura
-segmentada, la observación corresponde a una instrucción válida
-en la etapa de memoria cuya escritura puede efectuarse. Esta
-condición permite descartar, por ejemplo, una escritura cancelada
-por una excepción anterior. Para validar además el estado final
-y los contadores de los programas de medición, el banco espera a
-que se retire la instrucción que completó el programa, como se
-explica en la \cref{sec:verificacion_cpi}.
+Las posiciones de memoria que no contenían información procedente
+del ejecutable se inicializaron con valores predeterminados. En la
+memoria de instrucciones se utilizó la instrucción de operación nula
+\texttt{NOP}, equivalente a \texttt{ADDI x0, x0, 0} y representada
+mediante el código hexadecimal \texttt{0x00000013}. Esta instrucción
+permite inicializar las posiciones restantes sin introducir
+modificaciones en los registros de propósito general. Por su parte,
+las posiciones restantes de la memoria de datos se inicializaron
+con ceros.
 
-La \cref{fig:flujo_verificacion} muestra la preparación común y
-los dos criterios de comprobación empleados. La escritura en
-\texttt{tohost} comunica el resultado que determinó el programa,
-mientras que la comparación descrita en la \cref{sec:modelo_referencia}
-contrasta el estado observado con el calculado de forma independiente.
+Los programas autocomprobables de \texttt{riscv-tests} incorporan
+sus propios mecanismos para determinar si los resultados de las
+operaciones realizadas coinciden con los valores esperados.
+Al finalizar la ejecución, cada programa comunica el resultado
+de sus comprobaciones mediante una escritura en la dirección
+de memoria asociada al símbolo \texttt{tohost}. El banco de
+pruebas obtiene esta dirección a partir de la tabla de símbolos
+del archivo ejecutable, lo que permite identificarla sin depender
+de una dirección de memoria fija.
+
+La escritura del valor \num{1} indica que el programa completó
+satisfactoriamente sus comprobaciones. Cuando se detecta un fallo,
+el programa genera un código mediante la expresión
+
+\[
+    (\texttt{TESTNUM} \ll 1) \mathbin{\mid} 1,
+\]
+
+donde \texttt{TESTNUM} identifica el número de la comprobación
+que produjo el fallo. El desplazamiento de un bit hacia la
+izquierda permite conservar este identificador en los bits
+superiores, mientras que la operación OR establece el bit menos
+significativo en uno. De esta manera, el banco de pruebas puede
+determinar tanto el resultado de la ejecución como la comprobación
+específica que no fue superada.
+
+Para evitar que una ejecución permanezca indefinidamente activa
+sin comunicar un resultado, se estableció un límite en el número
+de ciclos de simulación. Si el banco de pruebas alcanza este
+límite sin detectar la escritura correspondiente en
+\texttt{tohost}, la ejecución se clasifica como tiempo de espera
+agotado (\texttt{TIMEOUT}).
+
+Para las pruebas del conjunto base se estableció un límite de
+\num{200000} ciclos de reloj. Este valor se amplió en las pruebas
+de división y cálculo del resto, las pruebas correspondientes
+al modo máquina y las cargas utilizadas para la medición del
+desempeño, debido a que estos programas requieren una ventana de
+ejecución mayor.
+
+La detección de las escrituras en \texttt{tohost} se realizó
+mediante un monitor que examina la interfaz de escritura de la
+memoria de datos en los flancos descendentes del reloj. En la
+microarquitectura segmentada, el monitor comprueba además que
+la escritura corresponda a una instrucción válida en la etapa
+de acceso a memoria y que su ejecución no haya sido cancelada
+por los mecanismos de control del procesador.
+
+Esta comprobación evita interpretar como una finalización válida
+una solicitud de escritura que no deba producir efectos sobre
+la memoria, como puede ocurrir cuando una excepción anterior
+invalida la instrucción que intenta realizarla.
+
+En los programas utilizados para la medición del desempeño,
+la detección de una escritura en \texttt{tohost} no constituye
+por sí sola el final de la verificación. El banco de pruebas
+espera hasta que se retire la instrucción responsable de dicha
+escritura, con el propósito de obtener el estado arquitectural
+y los conteos correspondientes a la finalización del programa.
+Este procedimiento garantiza que la instrucción de finalización
+quede incluida en los conteos, conforme a lo establecido en la
+\cref{sec:verificacion_cpi}.
+
+La \cref{fig:flujo_verificacion} presenta el procedimiento común
+de preparación de los programas y las dos estrategias de
+comprobación utilizadas durante la verificación funcional.
+
+La primera estrategia se basa en el resultado comunicado por
+los propios programas autocomprobables mediante la dirección
+\texttt{tohost}. La segunda consiste en comparar el estado
+arquitectural observado durante la simulación con los resultados
+obtenidos mediante un modelo de referencia independiente,
+cuyo funcionamiento se describe en la
+\cref{sec:modelo_referencia}.
+
+Ambas estrategias permiten examinar la corrección funcional
+desde perspectivas complementarias. Mientras que los programas
+autocomprobables verifican el cumplimiento de condiciones
+específicas durante su ejecución, el modelo de referencia
+permite contrastar los resultados producidos por el procesador
+con aquellos obtenidos mediante una implementación independiente.
 
 \begin{figure}[H]
     \centering
-
-    \includegraphics[
-        width=0.9\textwidth
-    ]{figures/diagrams/verification.pdf}
-
-    \caption[Flujo de verificación funcional.]{Flujo de verificación funcional mediante \texttt{tohost} y comparación con el modelo de referencia.}
-
+    \includegraphics[width=0.9\textwidth]
+        {figures/diagrams/verification.pdf}
+    \caption[Flujo de verificación funcional.]
+        {Flujo de verificación funcional mediante la comprobación
+        del resultado comunicado a través de \texttt{tohost}
+        y la comparación con el modelo de referencia.}
     \label{fig:flujo_verificacion}
 \end{figure}

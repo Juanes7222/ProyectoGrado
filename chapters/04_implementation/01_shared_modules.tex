@@ -34,23 +34,30 @@ Las instrucciones DIV, DIVU, REM y REMU se implementan mediante una máquina de 
   \item[DIV\_IDLE] Es el estado de reposo. Al recibir una división se comprueban los casos especiales.
   Con divisor cero se obtiene \texttt{0xFFFFFFFF} en DIV y DIVU, o el dividendo en REM y REMU.
   En el desbordamiento con signo $-2^{31}/-1$, el resultado es \texttt{0x80000000} en DIV
-  y cero en REM. Estos casos pasan directamente al estado final y evitan las 32 iteraciones
-  del cálculo ordinario, manteniendo la coordinación necesaria para escribir el resultado.
+  y cero en REM. En ambos casos, el resultado se registra durante la recepción de la
+  operación y la máquina pasa directamente al estado final.
 
-  \item[DIV\_RUNNING] Ejecuta las~\num{32}~iteraciones del algoritmo radix-2 restaurador. La máquina permanece en este estado durante~\num{32}~ciclos de reloj.
+  \item[DIV\_RUNNING] Ejecuta una iteración del algoritmo radix-2 restaurador por ciclo,
+  con el contador interno de~\num{0} a~\num{31}. En el último flanco de este estado,
+  se registra el cociente o el resto y se activa \texttt{div\_done}.
 
-  \item[DIV\_DONE] Es un estado de un ciclo en el que se activa la señal \texttt{div\_done}. Al finalizar, la máquina retorna a DIV\_IDLE.
+  \item[DIV\_DONE] Mantiene disponible el resultado durante un ciclo de cierre.
+  Durante ese ciclo, \texttt{div\_done} y \texttt{div\_busy} permanecen activas.
+  Ambas señales se desactivan al regresar a DIV\_IDLE y el procesador puede avanzar
+  en el ciclo siguiente.
 \end{description}
 
-Durante una división se retiene la instrucción y se conservan los estados que no deben avanzar.
-Las señales \texttt{div\_busy} y \texttt{div\_done} indican al procesador la ocupación y la finalización del divisor, respectivamente.
-La ocupación incluye la recepción de la operación, las 32 iteraciones aritméticas y el estado final.
-La retención comienza desde el ciclo en que se reconoce la operación, antes de que la máquina abandone
-su estado de reposo. En el programa sintético, las 30 divisiones producen \num{1020} ciclos adicionales
-en ambas microarquitecturas, equivalentes a 34 ciclos de ocupación adicional por operación respecto
-al ciclo base de una instrucción. Ese valor se distingue de la latencia de retiro y de las 32
-iteraciones del cálculo. Los casos especiales evitan el recorrido iterativo y pasan directamente
-al estado final. El fragmento de control se reproduce en el~\cref{app:rtl}.
+Si se numera como ciclo~\num{1} aquel en el que la unidad recibe la operación,
+las \num{32} iteraciones de una división ordinaria se ejecutan en los ciclos~\num{2}
+a~\num{33}. El resultado queda registrado al final del ciclo~\num{33},
+\num{32} períodos después del flanco que aceptó la operación. La retención
+abarca también el ciclo~\num{34}, en el que transcurre el cierre. Por tanto, en
+ejecución continua, el divisor retiene el avance durante \num{34} ciclos en ambas
+microarquitecturas. En la división por cero y el desbordamiento con signo, la
+retención se reduce a \num{2} ciclos, uno de recepción y otro de cierre. El retiro
+de la instrucción se contabiliza después y depende del camino de datos de cada
+microarquitectura (\cref{sec:monociclo,sec:pipeline}). El fragmento de control se
+reproduce en el~\cref{app:rtl}.
 
 \begin{figure}[H]
   \centering
@@ -288,4 +295,26 @@ desalineada, el procesador genera una excepción antes de cambiar
 el estado arquitectónico. Las dos memorias se inicializan con
 imágenes separadas del mismo ejecutable ELF, una para el programa
 y otra para los datos iniciales.
+
+\paragraph{Ordenamiento de los accesos a memoria.}
+
+Ambas microarquitecturas se diseñaron como procesadores de
+un solo núcleo, con ejecución en orden y acceso directo a
+las memorias internas, sin utilizar memorias caché ni
+mecanismos de reordenamiento de las operaciones de memoria.
+Bajo esta organización, los accesos se realizan siguiendo
+el orden establecido por el programa, por lo que no se
+requiere incorporar un mecanismo adicional de ordenamiento.
+
+Por esta razón, la instrucción \texttt{FENCE} se implementó
+como una operación nula, alternativa contemplada por la
+especificación RISC-V para implementaciones sencillas
+\parencite[cap.~2]{RISCV2019Manual}. La unidad de excepciones
+reconoce su codificación como una instrucción válida,
+mientras que la unidad de control permite continuar la
+ejecución sin modificar el contenido del banco de registros
+ni de la memoria de datos. De esta manera, se conserva la
+compatibilidad con los programas RV32I que utilizan esta
+instrucción, sin incorporar recursos de hardware que no
+resultan necesarios para la organización de memoria adoptada.
 

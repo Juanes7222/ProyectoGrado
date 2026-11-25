@@ -32,7 +32,7 @@
   author       = {Waterman, Andrew and Asanovi\'{c}, Krste},
   organization = {RISC-V Foundation},
   year         = {2019},
-  url          = {https://riscv.org/wp-content/uploads/2019/12/riscv-spec-20191213.pdf}
+  url          = {https://github.com/riscv/riscv-isa-manual/releases/tag/Ratified-IMAFDQC}
 }
 
 @manual{RISCVPriv2019Manual,
@@ -45,9 +45,15 @@
 }
 
 @standard{IEEE2017SystemVerilog,
-  title        = {{IEEE} Standard for {SystemVerilog} ({IEEE} 1800-2017)},
+  title        = {IEEE Standard for SystemVerilog--Unified Hardware Design, Specification, and Verification Language}, 
+  journal      = {IEEE Std 1800-2017 (Revision of IEEE Std 1800-2012)}, 
+  year         = {2018},
+  volume       = {},
+  number       = {},
+  pages        = {1-1315},
+  keywords     = {IEEE Standards;Programming languages;Hardware design languages;Design automation;Computer interfaces;assertions;design automation;design verification;hardware description language;HDL;HDVL;IEEE 1800;PLI;programming language interface;SystemVerilog;Verilog®;VPI},
+  doi          = {10.1109/IEEESTD.2018.8299595},
   organization = {IEEE Standards Association},
-  year         = {2017}
 }
 
 @misc{EEMBC2009CoreMark,
@@ -56,15 +62,6 @@
   howpublished = {\url{https://www.eembc.org/coremark/}},
   year         = {2009},
   note         = {Embedded Microprocessor Benchmark Consortium}
-}
-
-@techreport{arm2022coremark,
-  author      = {{Arm Limited}},
-  title       = {{CoreMark} benchmarking for {Arm Cortex} processors},
-  type        = {Application note},
-  institution = {Arm Limited},
-  year        = {2022},
-  url         = {https://developer.arm.com/documentation/101458/latest}
 }
 
 @software{RISCVFoundation2019,
@@ -122,34 +119,30 @@
   urldate      = {2026-11-17}
 }
 
-@manual{Intel2018TimingAnalyzer,
+@manual{Intel2024TimingAnalyzer,
   author       = {{Intel Corporation}},
   title        = {{Intel Quartus Prime Standard Edition User Guide}: Timing Analyzer},
   number       = {683068},
   version      = {18.1},
-  date         = {2018-09-24},
-  note         = {Secciones 2.3.5.2 y 2.3.6 sobre restricciones de salida y modelo de placa},
-  url          = {https://docs.altera.com/r/docs/683068/18.1/intel-quartus-prime-standard-edition-user-guide/creating-delay-and-skew-constraints?contentId=7DBadRrKQFHsUulgwNSLaA},
-  urldate      = {2026-11-17}
+  date         = {2024-02-21},
+  url          = {https://docs.altera.com/r/docs/683068/current},
+  urldate      = {2026-11-24}
 }
 
-@manual{Altera2017Settings,
+@online{AlteraReportClocks,
   author       = {{Altera Corporation}},
-  title        = {{Altera Quartus Prime Standard Edition Settings File Reference Manual}},
-  number       = {MNL-Q21005},
-  date         = {2017-05-08},
-  note         = {Entrada BOARD\_MODEL\_FAR\_C, p. 4; incluye soporte para Cyclone V},
-  url          = {https://community.altera.com/t5/s/jgyke29768/attachments/jgyke29768/quartus-prime/90012/1/mnl_qsf_reference-683084-666591.pdf},
-  urldate      = {2026-11-17}
-}
-
-@online{AlteraCreateTimingNetlist,
-  author       = {{Altera Corporation}},
-  title        = {create\_timing\_netlist (::quartus::sta)},
+  title        = {{report\_clocks (::quartus::sta)}},
   organization = {Quartus Prime Tcl API Help},
-  url          = {https://resources.altera.com/quartushelp/current/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_create_timing_netlist.htm},
-  urldate      = {2026-11-17},
-  note         = {Opción -force\_dat para repetir la anotación de retardos al cambiar la carga}
+  url          = {https://resources.altera.com/quartushelp/25.1/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clocks.htm},
+  urldate      = {2026-11-24}
+}
+
+@online{AlteraReportClockFmaxSummary,
+  author       = {{Altera Corporation}},
+  title        = {{report\_clock\_fmax\_summary (::quartus::sta)}},
+  organization = {Quartus Prime Tcl API Help},
+  url          = {https://resources.altera.com/quartushelp/25.1/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clock_fmax_summary.htm},
+  urldate      = {2026-11-24}
 }
 
 @manual{intel2016cyclone,
@@ -177,14 +170,6 @@
   doi     = {10.14569/IJACSA.2018.091047}
 }
 
-@inproceedings{Yi2020CPI,
-  author    = {Yi, Li and Li, Cong and Guo, Jianmei},
-  title     = {{CPI} for Runtime Performance Measurement: The Good, the Bad, and the Ugly},
-  booktitle = {2020 {IEEE} International Symposium on Workload Characterization (IISWC)},
-  pages     = {106--113},
-  year      = {2020},
-  doi       = {10.1109/IISWC50251.2020.00019}
-}
 
 @inproceedings{Heinz2019Catalog,
   author    = {Heinz, Carsten and Lavan, Yannick and Hofmann, Jaco and Koch, Andreas},

@@ -1,0 +1,88 @@
+\section{Validación funcional en placa}
+\label{sec:verificacion_placa}
+
+La validación funcional sobre la tarjeta DE1-SoC tuvo como propósito
+comprobar que las implementaciones que satisficieron las restricciones
+temporales también ejecutaran correctamente los programas a las
+frecuencias de operación seleccionadas. Para ello, se siguió el
+procedimiento establecido en la \cref{sec:protocolo_revision}.
+
+Cada arranque se realizó programando nuevamente la FPGA con el mismo
+archivo de configuración, mientras se mantenía activo el reinicio del
+procesador. Una vez iniciada la ejecución, se esperó hasta que el
+indicador \texttt{HALTED} de la consola de visualización señalara la
+finalización del programa. En ese momento, se consultaron el estado
+de salida y los valores de los contadores de ciclos e instrucciones
+retiradas, conservados desde el instante de finalización.
+
+Para aceptar una configuración se exigió que el programa comunicara
+un estado de éxito igual a uno y que los conteos de ciclos e
+instrucciones retiradas coincidieran exactamente con sus respectivos
+valores de referencia. Estas condiciones debían satisfacerse en dos
+arranques independientes de la misma configuración, con el propósito
+de comprobar la repetibilidad funcional de la implementación.
+
+En los cuatro programas sintéticos se utilizaron como referencia
+los conteos obtenidos durante las ejecuciones preliminares, los
+cuales se contrastaron con los resultados de la simulación del mismo
+ejecutable sobre la microarquitectura correspondiente. El número de
+ciclos se obtuvo mediante los contadores del diseño simulado,
+mientras que el modelo de referencia desarrollado en Python permitió
+comprobar el estado arquitectónico final y el número de instrucciones
+retiradas.
+
+Durante la ejecución de estos programas sobre la tarjeta, el registro
+\texttt{x10} conservó el código escrito por el programa en la dirección
+de memoria asociada a \texttt{tohost}. Esto permitió consultar el
+resultado de la ejecución mediante la consola de visualización y
+comprobar su correspondencia con el estado de salida esperado.
+
+Para CoreMark de 2000 iteraciones se empleó un procedimiento diferente,
+puesto que esta variante no se simuló hasta su finalización. Los
+conteos de referencia se obtuvieron de las ejecuciones preliminares
+sobre la tarjeta, utilizando el mismo archivo ejecutable y verificando
+el resultado de las comprobaciones internas de sus códigos de
+redundancia cíclica (CRC).
+
+El estado de éxito conservado en el registro \texttt{x5} indicó que
+el programa había superado las comprobaciones correspondientes a
+las operaciones sobre listas, matrices y máquinas de estados.
+Durante la validación en placa se consultó este estado mediante la
+consola de visualización, sin realizar una lectura individual de
+cada CRC. La comparación de los valores individuales se efectuó
+en las variantes de CoreMark de una y diez iteraciones simuladas
+hasta su finalización, como se describe en la
+\cref{sec:modelo_referencia}.
+
+Las implementaciones utilizadas durante la búsqueda de frecuencias
+se obtuvieron a partir de una revisión del diseño que permite
+parametrizar la configuración del reloj mediante los módulos
+superiores y los archivos de compilación. Como consecuencia de
+estas modificaciones, las huellas digitales de los archivos fuente
+difieren de las correspondientes a la revisión utilizada en la
+regresión funcional mediante simulación.
+
+Para mantener la trazabilidad entre ambas etapas de verificación,
+los manifiestos de la campaña relacionan cada arranque con el
+ejecutable utilizado, el archivo de configuración de la FPGA y
+los conteos de referencia correspondientes. Esta información permite
+identificar las condiciones bajo las cuales se obtuvo cada resultado
+y distinguir la evidencia asociada a cada revisión del diseño.
+
+Como resultado del procedimiento de validación, se aceptaron las
+50 configuraciones previstas en el diseño experimental, cada una
+con dos arranques satisfactorios. En las 100 ejecuciones se obtuvo
+una coincidencia exacta con los conteos de referencia. Asimismo,
+las 20 ejecuciones correspondientes a CoreMark de 2000 iteraciones
+registraron un estado de éxito en sus comprobaciones internas.
+
+En cada uno de los 25 pares experimentales, ambas microarquitecturas
+ejecutaron el mismo archivo binario y retiraron la misma cantidad
+de instrucciones. Esta concordancia permitió realizar la comparación
+del desempeño a partir de los ciclos empleados y las frecuencias
+nominales de operación de las configuraciones validadas.
+
+Cada configuración aceptada aportó una observación al análisis
+comparativo. Los dos arranques realizados por configuración
+permitieron comprobar la repetibilidad de los resultados funcionales,
+sin constituir réplicas independientes del proceso de implementación.

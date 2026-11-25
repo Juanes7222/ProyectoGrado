@@ -10,19 +10,23 @@ el estado interno, avanzar por ciclos y recuperar los contadores.
 
 La regresión aprobó 268 casos. Los seis programas simulados en cada
 arquitectura coincidieron con el modelo de referencia en registros,
-memoria e instrucciones retiradas. En cinco compilaciones por diseño,
-las frecuencias máximas medias estimadas fueron de
-\SI{46.066}{\mega\hertz} para el monociclo y
-\SI{60.686}{\mega\hertz} para la segmentada. El aumento aproximado del
-\SI{31.7}{\percent} se acompañó de una mayor ocupación de lógica y
-registros. La ventaja temporal proyectada dependió de la carga. En
-CoreMark de diez iteraciones, la segmentada necesitó una ventaja de
-reloj de aproximadamente \SI{27.8}{\percent} para compensar los ciclos
-adicionales.
+memoria e instrucciones retiradas. La evaluación en placa reunió 50
+configuraciones de cuatro cargas sintéticas y CoreMark de 2000
+iteraciones. Se evaluaron cinco pares de implementaciones por carga
+con las frecuencias seleccionadas mediante cierre temporal y
+validación funcional.
 
-La campaña física reunió 50 observaciones de cuatro sintéticos y
-CoreMark de 2000 iteraciones, con cinco semillas por carga y
-microarquitectura. \ResultadoCoreMarkFisico
+En CoreMark, las frecuencias máximas medias estimadas por TimeQuest
+fueron \SI{\FcCoremarkFmaxMono}{\mega\hertz} para el monociclo y
+\SI{\FcCoremarkFmaxSeg}{\mega\hertz} para la segmentada. Las frecuencias
+validadas promediaron \SI{\FcCoremarkClockMono}{\mega\hertz} y
+\SI{\FcCoremarkClockSeg}{\mega\hertz}, respectivamente. Con los ciclos
+registrados en placa, los tiempos nominales medios fueron
+\SI{\FcCoremarkTimeMono}{\second} y \SI{\FcCoremarkTimeSeg}{\second}.
+La aceleración media de la segmentada fue \num{\FcCoremarkSpeedup}.
+Las cargas Dependencias, Extensión M y CoreMark satisficieron el
+criterio descriptivo de la hipótesis. En Carga y uso y Saltos, el aumento
+de la frecuencia fue insuficiente para compensar los ciclos adicionales.
 
 \textbf{Palabras clave.} RISC-V, RV32IM, microarquitectura, FPGA,
 DE1-SoC, verificación funcional, evaluación de desempeño.

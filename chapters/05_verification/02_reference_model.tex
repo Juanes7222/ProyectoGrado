@@ -1,59 +1,123 @@
 \section{Modelo de referencia en Python}
 \label{sec:modelo_referencia}
 
-El modelo de referencia interpreta cada instrucción y actualiza el
-estado arquitectónico con la biblioteca estándar de Python. En cada
-paso lee la instrucción indicada por el contador de programa y calcula
-sus efectos sobre los registros, la memoria y el flujo de ejecución.
-Como opera en pasos de instrucción, puede servir de referencia para
-ambas microarquitecturas con independencia de los ciclos que cada una
-requiere para producir un resultado.
+Como complemento a los programas autocomprobables y las pruebas
+dirigidas, se desarrolló un modelo de referencia utilizando la
+biblioteca estándar de Python. Su propósito es reproducir el
+comportamiento de las instrucciones a nivel arquitectónico,
+sin representar los mecanismos internos ni las características
+temporales de las microarquitecturas implementadas en SystemVerilog.
+
+En cada paso de ejecución, el modelo obtiene la instrucción
+correspondiente a la dirección indicada por el contador de programa,
+la interpreta y actualiza el contenido de los registros, la memoria
+de datos y el flujo de ejecución, según la operación correspondiente.
+Dado que el modelo ejecuta una instrucción por paso y no reproduce
+el comportamiento del procesador ciclo a ciclo, puede utilizarse
+como referencia común para ambas microarquitecturas,
+independientemente del número de ciclos de reloj que cada una
+requiera para completar una instrucción.
 
 El modelo representa los \num{32} registros de propósito general
-de \SI{32}{\bit}, incluido \texttt{x0}, cuyo valor es siempre cero.
-La memoria de datos admite accesos por byte, media palabra y palabra,
-con el byte menos significativo en la dirección menor
-(\textit{little-endian}). El modelo ejecuta las operaciones de
-RV32I y de la extensión M utilizadas en las comparaciones e
-incluye operaciones sobre registros de control y estado (CSR) de
-la extensión Zicsr y un tratamiento básico de las excepciones
-solicitadas por el programa. Su intérprete avanza como si hubiera
-ejecutado una operación nula cuando encuentra una codificación
-que no reconoce. El tratamiento de excepciones de la revisión
-evaluada se contrastó con la especificación privilegiada de
-RISC-V~\cite{RISCVPriv2019Manual} mediante las comprobaciones
-dirigidas de la \cref{subsec:verif_rv32mi}.
+de \SI{32}{\bit} definidos por RV32I, incluido el registro
+\texttt{x0}, cuyo valor permanece siempre en cero. La memoria de
+datos admite accesos por byte, media palabra y palabra, siguiendo
+el orden de almacenamiento de menor peso primero
+(\textit{little-endian}), en el cual el byte menos significativo
+de un dato ocupa la dirección de memoria más baja.
 
-Cuatro pruebas dirigidas del monociclo contrastaron el banco de
-registros y el contador de programa con el modelo después de
-cada paso observado. Se incluyeron una suma, una bifurcación
-tomada, una secuencia de cinco instrucciones con accesos a
-memoria y una llamada de entorno (\texttt{ECALL}) que debía
-redirigir el flujo al manejador. Estos casos aprobaron con las
-aserciones de cada prueba. En particular, la comprobación de
-\texttt{ECALL} comparó el destino de la redirección con el
-modelo. La información de la excepción en los CSR del
-procesador se comprobó mediante el banco de pruebas específico.
+El intérprete implementa las operaciones de RV32I y de la
+extensión M utilizadas en las comparaciones. También incorpora
+operaciones sobre los registros de control y estado (CSR, por
+sus siglas en inglés), correspondientes a la extensión Zicsr,
+y un tratamiento básico de las excepciones solicitadas
+explícitamente por el programa.
 
-En los programas de medición, el modelo recibió las mismas
-imágenes de \SI{64}{\kibi\byte} para instrucciones y
-\SI{32}{\kibi\byte} para datos que se cargaron en la simulación.
-Al llegar a la escritura de finalización, se compararon los
-registros de propósito general y los \num{32768} bytes de
-memoria de datos, así como el número de pasos del modelo y el
-conteo de instrucciones retiradas por el procesador. La
-comparación representó \texttt{x0} mediante su valor
-arquitectónico fijo y leyó \texttt{x1} a \texttt{x31} del
-banco de registros. El seguimiento instrucción por instrucción
-en la arquitectura segmentada se reservó para localizar
-divergencias de flujo o de escritura durante el diagnóstico.
+Una limitación del modelo es que, al encontrar una codificación
+de instrucción que no reconoce, continúa la ejecución como si
+se tratara de una operación nula. Por tanto, su comportamiento
+en estas situaciones no constituye una referencia suficiente
+para verificar el tratamiento de instrucciones ilegales.
+La comprobación del manejo de excepciones en la revisión
+evaluada del procesador se realizó mediante pruebas dirigidas,
+tomando como referencia la especificación privilegiada de
+RISC-V~\cite{RISCVPriv2019Manual}, conforme a lo descrito en
+la \cref{subsec:verif_rv32mi}.
 
-Las doce ejecuciones de medición, correspondientes a seis
-programas por dos microarquitecturas, aprobaron la comparación
-final. En las variantes de CoreMark de una y diez iteraciones
-también coincidieron los códigos de redundancia cíclica (CRC)
-observados y esperados para listas, matrices y máquinas de estados.
-El acuerdo con el modelo se refiere al estado final y al retiro
-observados en estas cargas. Las comprobaciones de las
-instrucciones y del avance entre etapas se desarrollan en la
+Para comprobar la concordancia entre el modelo de referencia
+y la microarquitectura monociclo, se realizaron cuatro pruebas
+dirigidas en las que se compararon el contenido del banco de
+registros y el valor del contador de programa después de cada
+paso observado. Estas pruebas comprendieron una operación de
+suma, una bifurcación tomada, una secuencia de cinco instrucciones
+con accesos a memoria y una instrucción de llamada al entorno
+(\texttt{ECALL}), cuya ejecución debía redirigir el flujo del
+programa hacia el manejador de excepciones.
+
+En los cuatro casos se satisficieron las condiciones de aceptación
+establecidas mediante las aserciones de los bancos de pruebas.
+En particular, para la instrucción \texttt{ECALL} se comprobó
+que la dirección hacia la cual se redirigió el flujo de ejecución
+coincidiera con la obtenida mediante el modelo de referencia.
+La información asociada a la excepción, almacenada en los
+registros de control y estado del procesador, se verificó
+mediante un banco de pruebas específico.
+
+En los programas utilizados para la medición del desempeño,
+se inicializó el modelo de referencia con las mismas imágenes
+de memoria empleadas durante la simulación de ambas
+microarquitecturas, correspondientes a \SI{64}{\kibi\byte}
+de memoria de instrucciones y \SI{32}{\kibi\byte} de memoria
+de datos. De esta manera, las tres implementaciones partieron
+del mismo contenido de memoria.
+
+La comparación se realizó después del retiro de la instrucción
+responsable de comunicar la finalización del programa mediante
+una escritura en la dirección de memoria asociada a
+\texttt{tohost}. En ese momento, se contrastó el contenido de
+los registros de propósito general y de los \num{32768} bytes
+de la memoria de datos con los resultados obtenidos mediante
+el modelo de referencia.
+
+También se comparó el número de instrucciones ejecutadas por
+el modelo con el conteo de instrucciones retiradas por cada
+procesador. Esta comprobación permite identificar posibles
+diferencias en el flujo de ejecución que no necesariamente
+se manifiestan en el contenido final de los registros o de
+la memoria.
+
+Para realizar la comparación del banco de registros, se utilizó
+el valor arquitectónico fijo de cero para \texttt{x0}, mientras
+que los valores de \texttt{x1} a \texttt{x31} se obtuvieron
+directamente del banco de registros del procesador simulado.
+
+En la microarquitectura segmentada, el seguimiento individual
+de las instrucciones se reservó para el diagnóstico de
+divergencias durante la verificación. Este seguimiento permitió
+localizar diferencias en el flujo de ejecución o en las
+escrituras realizadas por el procesador. Sin embargo, el criterio
+de aceptación de los programas de medición se estableció
+a partir de la comparación del estado arquitectónico final
+y del número de instrucciones retiradas.
+
+Las doce ejecuciones correspondientes a los seis programas
+simulados en ambas microarquitecturas superaron la comparación
+con el modelo de referencia. En todos los casos coincidieron
+el contenido final de los registros, la totalidad de la memoria
+de datos y el número de instrucciones retiradas.
+
+Adicionalmente, en las variantes de CoreMark de una y diez
+iteraciones, los códigos de redundancia cíclica (CRC) obtenidos
+coincidieron con los valores esperados para las operaciones
+sobre listas, matrices y máquinas de estados.
+
+Estos resultados proporcionan evidencia de la concordancia
+funcional entre ambas microarquitecturas y el modelo de
+referencia para los programas evaluados. No obstante, la
+comparación del estado final no constituye por sí sola una
+verificación exhaustiva del comportamiento de cada instrucción
+durante la ejecución. Por esta razón, se complementó con las
+pruebas específicas del conjunto de instrucciones y de los
+mecanismos de resolución de riesgos, cuyos resultados se
+presentan en la
 \cref{sec:verificacion_isa,sec:verificacion_hazards}.

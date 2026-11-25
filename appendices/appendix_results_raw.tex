@@ -1,17 +1,54 @@
 \chapter{Resultados por semilla}
 \label{app:resultados_semillas}
 
+\section{Frecuencias validadas en placa}
+
+La \cref{tab:fc_full_pares} reúne las configuraciones de cada par,
+con sus frecuencias validadas y el tiempo nominal calculado a partir
+de los contadores. Un valor de \(S\) mayor que uno corresponde a un
+tiempo menor de la segmentada. La columna de unidad se aplica a ambos
+tiempos de la fila.
+
+\begingroup
+\small
+\setstretch{1}
+\begin{longtable}{@{}lrrrrrcr@{}}
+\caption{Frecuencias, tiempos y aceleración de los 25 pares a las frecuencias validadas.}
+\label{tab:fc_full_pares}\\
+\toprule
+& & \multicolumn{2}{c}{Frecuencia (MHz)} & \multicolumn{2}{c}{Tiempo nominal} & & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Carga & Semilla & Mono. & Seg. & Mono. & Seg. & Unidad & \(S\) \\
+\midrule
+\endfirsthead
+\toprule
+& & \multicolumn{2}{c}{Frecuencia (MHz)} & \multicolumn{2}{c}{Tiempo nominal} & & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Carga & Semilla & Mono. & Seg. & Mono. & Seg. & Unidad & \(S\) \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\inputtablerows{evidence/campana_frecuencia_fc-full/latex/tables/pares_filas.tex}
+\end{longtable}
+\endgroup
+
+\section{Evaluación preliminar a frecuencias fijas}
+
 Cada fila reúne una compilación monociclo y una segmentada con la
 misma semilla de ubicación y enrutamiento. Para cada carga, las
 cinco semillas reprodujeron los mismos conteos de ciclos en cada
 microarquitectura. Por ello, el tiempo calculado con el reloj de
-la placa produjo el mismo cociente en las cinco filas de cada
-carga. La aceleración proyectada varía con la frecuencia máxima
-estimada de cada implementación. Un cociente superior a uno
-indica un tiempo menor para la segmentada.
+operación de la evaluación preliminar produjo el mismo cociente en
+las cinco filas de cada carga. La aceleración proyectada varía
+con la frecuencia máxima estimada de cada implementación. Un
+cociente superior a uno indica un tiempo menor para la segmentada.
 
+\begingroup
+\small
+\setstretch{1}
 \begin{longtable}{@{}lrrrrr@{}}
-\caption{Frecuencias máximas estimadas y aceleración segmentada por carga y semilla.}
+\caption{Frecuencias máximas estimadas y aceleración segmentada en la evaluación preliminar.}
 \label{tab:resultados_por_semilla}\\
 \toprule
 & & \multicolumn{2}{c}{Frecuencia máxima (MHz)} & \multicolumn{2}{c}{Aceleración} \\
@@ -29,3 +66,18 @@ Carga & Semilla & Monociclo & Segmentada & En placa & Proyectada \\
 \endfoot
 \input{tables/tab_physical_seed_rows}
 \end{longtable}
+\endgroup
+
+\section{Resúmenes de referencia}
+
+Se conservan los resúmenes de caracterización y desempeño a
+reloj fijo y los conteos de simulación con sus proyecciones.
+En la \cref{tab:corrected_benchmarks}, estas proyecciones se
+obtuvieron al combinar los conteos simulados con las frecuencias
+máximas estimadas de los cinco pares preliminares de CoreMark
+de 2000 iteraciones.
+
+\input{tables/tab_corrected_synthesis}
+\input{tables/tab_physical_throughput}
+\input{tables/tab_physical_campaign}
+\input{tables/tab_corrected_benchmarks}

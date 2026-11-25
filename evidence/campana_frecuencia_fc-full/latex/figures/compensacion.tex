@@ -1,0 +1,28 @@
+% Generado por scripts/frequency_latex.py a partir de la exportación auditada.
+\begin{tikzpicture}
+\definecolor{fcmono}{HTML}{24557B}
+\definecolor{fcseg}{HTML}{B65536}
+\definecolor{fcgrid}{HTML}{E1E7EC}
+\begin{axis}[width=.81\linewidth,height=6.8cm,scale only axis,axis lines=left,tick label style={font=\small,/pgf/number format/use comma},label style={font=\small},grid=major,grid style={fcgrid},legend style={at={(.5,1.06)},anchor=south,legend columns=3,column sep=5pt,cells={anchor=west},draw=none,font=\footnotesize},xlabel={Incremento de ciclos (\%)},ylabel={Incremento de frecuencia (\%)},xmin=0,xmax=100,ymin=0,ymax=50]
+  \addplot[draw=none,fill=fcseg!11,fill opacity=.82,forget plot] coordinates {(0,50) (50,50) (50,50) (0,0) (0,0) (0,50)};
+  \addplot[draw=none,fill=fcmono!10,fill opacity=.82,forget plot] coordinates {(0,0) (0,0) (50,50) (100,50) (100,0) (0,0)};
+  \addplot[gray!80,dashed,no marks,line width=.8pt] coordinates {(0,0) (50,50)};
+  \addlegendentry{Igual tiempo}
+  \addplot[only marks,black!83,mark size=2.1pt,mark=*] coordinates {(12.7067014795,40.9090909091) (12.7067014795,32.6086956522) (12.7067014795,32.6086956522) (12.7067014795,30.4347826087) (12.7067014795,37.7777777778)};
+  \addlegendentry{Dependencias}
+  \addplot[only marks,black!83,mark size=2.1pt,mark=square*] coordinates {(88.9875666075,40.9090909091) (88.9875666075,32.6086956522) (88.9875666075,32.6086956522) (88.9875666075,30.4347826087) (88.9875666075,37.7777777778)};
+  \addlegendentry{Carga y uso}
+  \addplot[only marks,black!83,mark size=2.1pt,mark=triangle*] coordinates {(50.0124843945,40.9090909091) (50.0124843945,32.6086956522) (50.0124843945,32.6086956522) (50.0124843945,30.4347826087) (50.0124843945,37.7777777778)};
+  \addlegendentry{Saltos}
+  \addplot[only marks,black!83,mark size=2.1pt,mark=diamond*] coordinates {(2.80612244898,40.9090909091) (2.80612244898,32.6086956522) (2.80612244898,32.6086956522) (2.80612244898,30.4347826087) (2.80612244898,37.7777777778)};
+  \addlegendentry{Extensión M}
+  \addplot[only marks,black!83,mark size=2.1pt,mark=pentagon*] coordinates {(27.836723358,34.7826086957) (27.836723358,35.5555555556) (27.836723358,28.2608695652) (27.836723358,30.4347826087) (27.836723358,32.6086956522)};
+  \addlegendentry{CoreMark (2000)}
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=fcseg,font=\small\bfseries] at (axis cs:1,47) {Menor tiempo en segmentada};
+  \node[font=\scriptsize,inner sep=2pt,anchor=east,text=fcmono,font=\small\bfseries] at (axis cs:98,3) {Menor tiempo en monociclo};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=black!78] at (axis cs:13.30670148,32.60869565) {\(\times 2\)};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=black!78] at (axis cs:89.58756661,32.60869565) {\(\times 2\)};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=black!78] at (axis cs:50.61248439,32.60869565) {\(\times 2\)};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=black!78] at (axis cs:3.406122449,32.60869565) {\(\times 2\)};
+\end{axis}
+\end{tikzpicture}

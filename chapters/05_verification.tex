@@ -1,20 +1,42 @@
 \chapter{Verificación funcional}
 \label{chap:verificacion}
 
-La verificación examinó si las microarquitecturas monociclo y
-segmentada producían los resultados exigidos por la arquitectura
-del conjunto de instrucciones (ISA) RV32IM en los casos evaluados.
-Con el protocolo de la \cref{sec:protocolo_verificacion}, se
-ejecutaron los programas autocomprobables de \texttt{riscv-tests} y
-se aplicaron pruebas dirigidas a los mecanismos que determinan
-cómo avanza y se retira cada instrucción.
+La verificación funcional tuvo como propósito comprobar que las
+microarquitecturas monociclo y segmentada ejecutaran correctamente
+las instrucciones del repertorio RV32IM, conforme al comportamiento
+definido por la arquitectura del conjunto de instrucciones
+(ISA, por sus siglas en inglés). Para ello, se siguió el protocolo
+establecido en la \cref{sec:protocolo_verificacion}, que comprende
+la ejecución de los programas autocomprobables de \texttt{riscv-tests}
+y la aplicación de pruebas dirigidas a los mecanismos internos de
+cada microarquitectura. Estas últimas permitieron examinar el avance
+y retiro de las instrucciones, así como el funcionamiento de los
+mecanismos de control que intervienen durante su ejecución.
 
-Para los programas de medición se comprobó además que ambas
-microarquitecturas alcanzaran el estado final esperado y retiraran
-el número de instrucciones calculado por un modelo de referencia
-en Python. Esa comprobación permite interpretar las diferencias
-de ciclos para el mismo programa a partir de ejecuciones que
-coinciden en los resultados arquitectónicos observados.
+Como complemento a las pruebas individuales, se simularon seis
+programas hasta su finalización y se compararon los resultados de
+ambas microarquitecturas con los obtenidos mediante un modelo de
+referencia desarrollado en Python. La comparación comprendió el
+contenido de los registros, el estado de la memoria de datos y
+el número de instrucciones retiradas. De esta manera, se comprobó
+que las diferencias en la organización interna de los procesadores
+no alteraran los resultados funcionales esperados para los
+programas evaluados.
+
+La verificación mediante simulación se complementó con la
+validación funcional sobre la tarjeta DE1-SoC. Durante esta
+validación se comprobó que los programas finalizaran correctamente
+y que tanto su estado de salida como los conteos de ciclos e
+instrucciones retiradas coincidieran con los valores de referencia,
+utilizando las configuraciones de reloj seleccionadas mediante
+el procedimiento experimental.
+
+En el caso particular de CoreMark de 2000 iteraciones, la
+verificación mediante simulación se limitó a comprobar el arranque
+del programa, mientras que su ejecución completa se verificó
+sobre la tarjeta. Esta última comprobación incluyó la finalización
+del programa, los conteos de ejecución y el estado de sus
+comprobaciones internas de códigos de redundancia cíclica (CRC).
 
 \input{chapters/05_verification/01_environment}
 \input{chapters/05_verification/02_reference_model}
@@ -22,4 +44,5 @@ coinciden en los resultados arquitectónicos observados.
 \input{chapters/05_verification/04_isa_verification}
 \input{chapters/05_verification/05_hazards_control_flow}
 \input{chapters/05_verification/06_performance_counters}
-\input{chapters/05_verification/07_summary}
+\input{chapters/05_verification/07_board_validation}
+\input{chapters/05_verification/08_summary}

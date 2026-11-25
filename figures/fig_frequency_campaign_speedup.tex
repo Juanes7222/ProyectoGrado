@@ -1,0 +1,43 @@
+\begin{tikzpicture}
+\begin{axis}[
+  width=.86\linewidth, height=6.5cm,
+  xmin=.6, xmax=1.42, ymin=.45, ymax=5.55, y dir=reverse,
+  xtick={.6,.8,1,1.2,1.4}, scaled x ticks=false,
+  xticklabel style={/pgf/number format/use comma},
+  ytick={1,2,3,4,5},
+  yticklabels={Dependencias,Carga y uso,Saltos,Extensión M,CoreMark (2000)},
+  xlabel={Aceleración \(S=T_{\mathrm{mono}}/T_{\mathrm{seg}}\)},
+  tick label style={font=\small}, label style={font=\small},
+  xmajorgrids, grid style={gray!18}, axis x line*=bottom,
+  axis y line*=left, ytick style={draw=none},
+  legend style={font=\small,draw=none,at={(.5,-.25)},anchor=north,column sep=5pt},
+  legend columns=3,
+]
+  \addplot[gray,dashed,no marks,forget plot] coordinates {(1,.45) (1,5.55)};
+  % Fuente auditada: evidence/campana_frecuencia_fc-full/data/results.json
+  \addplot[only marks,blue!65!black,mark=square*,error bars/.cd,x dir=both,x explicit] coordinates {
+    (1.10907336,0.77) +- (0.00000000,0)
+    (0.66141917,1.77) +- (0.00000000,0)
+    (0.83326398,2.77) +- (0.00000000,0)
+    (1.21588089,3.77) +- (0.00000000,0)
+    (0.97780979,4.77) +- (0.00000000,0)
+  };
+  \addlegendentry{Relojes fijos}
+  \addplot[only marks,violet!80!black,mark=diamond,error bars/.cd,x dir=both,x explicit] coordinates {
+    (1.17004742,1.00) +- (0.05480670,0)
+    (0.69778234,2.00) +- (0.03268513,0)
+    (0.87907474,3.00) +- (0.04117713,0)
+    (1.28272697,4.00) +- (0.06008478,0)
+    (1.03071133,5.00) +- (0.01281509,0)
+  };
+  \addlegendentry{Proyección a Fmax}
+  \addplot[only marks,teal!75!black,mark=triangle*,error bars/.cd,x dir=both,x explicit] coordinates {
+    (1.19662635,1.23) +- (0.03837430,0)
+    (0.71363323,2.23) +- (0.02288532,0)
+    (0.89904390,3.23) +- (0.02883121,0)
+    (1.31186553,4.23) +- (0.04206988,0)
+    (1.03513684,5.23) +- (0.02367732,0)
+  };
+  \addlegendentry{Relojes validados}
+\end{axis}
+\end{tikzpicture}

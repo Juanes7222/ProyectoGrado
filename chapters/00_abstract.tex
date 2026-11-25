@@ -1,4 +1,6 @@
 \chapter{Abstract}
+\begin{otherlanguage}{english}
+\sisetup{output-decimal-marker={.}}
 
 Two RISC-V RV32IM microarchitectures were implemented in SystemVerilog
 and compared on the Intel Cyclone V FPGA of the DE1-SoC board. The
@@ -7,18 +9,24 @@ uses forwarding and hazard control. A visualization module supports
 internal state inspection, cycle stepping and counter readout.
 
 The regression suites passed 268 cases. Six workloads per architecture
-matched a reference model in final registers, data memory and retired
-instructions. Across five compilations per design, mean estimated
-maximum frequencies were 46.066 MHz for the single-cycle design and
-60.686 MHz for the five-stage design. The increase of approximately
-31.7\% came with higher logic and register use. Projected execution-time
-improvements depended on the workload. In the ten-iteration CoreMark
-simulation, the five-stage design needed an approximately 27.8\%
-clock advantage to offset its additional cycles.
+matched the reference model in final registers, data memory and retired
+instructions. The board campaign covered 50 configurations across four
+synthetic workloads and 2000-iteration CoreMark. Five implementation
+pairs per workload ran at frequencies selected through timing closure
+and functional validation.
 
-The board campaign comprised 50 observations from four synthetic
-workloads and 2000-iteration CoreMark, with five seeds per workload
-and architecture. \CoreMarkBoardResult
+For CoreMark, the mean maximum frequencies estimated by TimeQuest were
+\SI{\FcCoremarkFmaxMono}{\mega\hertz} for the single-cycle design and
+\SI{\FcCoremarkFmaxSeg}{\mega\hertz} for the five-stage design.
+Validated frequencies averaged \SI{\FcCoremarkClockMono}{\mega\hertz}
+and \SI{\FcCoremarkClockSeg}{\mega\hertz}, respectively. The mean
+nominal execution times derived from the on-board cycle counts were
+\SI{\FcCoremarkTimeMono}{\second} and \SI{\FcCoremarkTimeSeg}{\second}.
+The five-stage design achieved a mean speedup of \num{\FcCoremarkSpeedup}.
+The dependency, M-extension and CoreMark workloads met the descriptive
+criterion for the hypothesis. For the load-use and branch workloads,
+the frequency increase was insufficient to offset the additional cycles.
 
 \textbf{Keywords.} RISC-V, RV32IM, processor microarchitecture, FPGA,
 DE1-SoC, functional verification, performance evaluation.
+\end{otherlanguage}

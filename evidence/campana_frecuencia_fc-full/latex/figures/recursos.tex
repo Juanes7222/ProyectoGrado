@@ -1,0 +1,16 @@
+% Generado por scripts/frequency_latex.py a partir de la exportación auditada.
+\begin{tikzpicture}
+\definecolor{fcmono}{HTML}{24557B}
+\definecolor{fcseg}{HTML}{B65536}
+\definecolor{fcgrid}{HTML}{E1E7EC}
+\begin{axis}[width=.72\linewidth,height=5.5cm,scale only axis,axis lines=left,axis line style={gray!70},tick align=outside,tick label style={font=\small},label style={font=\small},xmajorgrids,grid style={fcgrid},ytick style={draw=none},y dir=reverse,ytick={1,2},yticklabels={{ALM},{Registros}},ymin=.5,ymax=2.5,scaled x ticks=false,xticklabel style={/pgf/number format/use comma,/pgf/number format/1000 sep={\,}},legend style={at={(0,1.06)},anchor=south west,legend columns=2,column sep=5pt,cells={anchor=west},draw=none,font=\small,fill=none},xlabel={Cantidad utilizada},xbar,bar width=10pt,xmin=0,height=3cm,xtick distance=2000,enlarge x limits={upper,value=.38}]
+  \addplot[fill=fcmono,draw=none,bar shift=0pt] coordinates {(4608.4,0.77) (7581.4,1.77)};
+  \addlegendentry{Monociclo}
+  \addplot[fill=fcseg,draw=none,bar shift=0pt] coordinates {(5593.4,1.23) (9332.8,2.23)};
+  \addlegendentry{Segmentada}
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=fcmono] at (axis cs:4608.4,0.77) {\num[group-digits=integer,group-minimum-digits=4,group-separator={\,}]{4608.4}};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=fcmono] at (axis cs:7581.4,1.77) {\num[group-digits=integer,group-minimum-digits=4,group-separator={\,}]{7581.4}};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=fcseg] at (axis cs:5593.4,1.23) {\num[group-digits=integer,group-minimum-digits=4,group-separator={\,}]{5593.4}\quad (\num[retain-explicit-plus=true]{+21.4}\,\%)};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west,text=fcseg] at (axis cs:9332.8,2.23) {\num[group-digits=integer,group-minimum-digits=4,group-separator={\,}]{9332.8}\quad (\num[retain-explicit-plus=true]{+23.1}\,\%)};
+\end{axis}
+\end{tikzpicture}

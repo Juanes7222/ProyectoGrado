@@ -11,9 +11,9 @@ manera distinta para cumplir los tiempos de acceso de cada diseño.
 
 Las \cref{fig:bloques_monociclo,fig:bloques_pipeline} muestran los
 caminos de datos. En el monociclo, las instrucciones ordinarias
-completan su ejecución en un ciclo y las divisiones esperan el
-resultado de la unidad iterativa. En la segmentada se superponen
-cinco etapas. La salida registrada de la memoria de instrucciones
+completan su ejecución en un ciclo y las divisiones retienen el avance
+hasta que concluye el ciclo de cierre de la unidad iterativa. En la
+segmentada se superponen cinco etapas. La salida registrada de la memoria de instrucciones
 forma la frontera entre búsqueda y decodificación. Los tres
 registros interetapa restantes conservan el estado que necesita
 cada etapa para continuar. Las líneas continuas de los diagramas

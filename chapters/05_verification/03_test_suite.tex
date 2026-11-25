@@ -1,49 +1,102 @@
-\section{Organización de la suite de pruebas}
+\section{Organización del conjunto de pruebas}
 \label{sec:organizacion_tests}
 
-Los grupos de la \cref{tab:suite_tests} se aplicaron según el
-comportamiento que debía observarse. Los mismos programas de
-\texttt{riscv-tests} se ejecutaron en ambos diseños, mientras que
-las pruebas dirigidas del proyecto utilizaron secuencias y
-aserciones adaptadas a cada mecanismo. La
-\cref{sec:resumen_verificacion} reúne los resultados de la
-regresión. Las ejecuciones de medición con validación diferencial
-se documentan en la \cref{sec:modelo_referencia}.
+El proceso de verificación funcional se organizó en diferentes
+grupos de pruebas, definidos de acuerdo con los componentes y
+comportamientos que se pretendían comprobar, como se presenta
+en la \cref{tab:suite_tests}. Los programas de \texttt{riscv-tests}
+se ejecutaron en ambas microarquitecturas bajo los mismos criterios
+de aceptación, mientras que las pruebas dirigidas desarrolladas
+en el proyecto utilizaron secuencias de instrucciones y aserciones
+adaptadas al funcionamiento de cada mecanismo.
+
+Los resultados generales de la regresión funcional se presentan
+en la \cref{sec:resumen_verificacion}, mientras que la comparación
+de los programas de medición con el modelo de referencia se
+documenta en la \cref{sec:modelo_referencia}.
 
 \input{tables/tab_suite_tests.tex}
 
-En el banco común ejecutado con el monociclo, las pruebas de la
-unidad aritmético-lógica inicializaron operandos y compararon el
-resultado del registro de destino con el esperado. También
-vigilaron los registros ajenos a la operación para detectar
-escrituras indebidas. Las pruebas dirigidas de bifurcaciones
-ejercitaron las seis condiciones de RV32I con trayectorias
-tomadas y no tomadas, incluidos desplazamientos hacia direcciones
-anteriores. En cada caso se comprobó la dirección que debía
-seguir la ejecución. Estos ensayos proporcionaron observaciones
-directas que complementan el resultado comunicado en \texttt{tohost}.
+Como parte del banco común de pruebas ejecutado sobre la
+microarquitectura monociclo, se verificó el comportamiento de
+la unidad aritmético-lógica mediante la inicialización de los
+operandos y la comparación del contenido del registro de destino
+con el resultado esperado. Adicionalmente, se comprobó que los
+registros que no intervenían como destino de la operación
+conservaran sus valores, con el propósito de detectar posibles
+escrituras indebidas en el banco de registros.
 
-Las pruebas de integración examinaron el control del avance y la
-carga de programas. En modo de paso se comprobó que el procesador
-conservara su estado durante la retención y avanzara al habilitarlo.
-En el monociclo se verificó que una división en curso conservara
-su estado mientras se retenía la ejecución y que el cociente se
-escribiera al completarse la operación tras reanudar el avance.
-En la segmentada se comprobó que la liberación aplicara la
-redirección de una bifurcación tomada que había quedado pendiente.
+Las pruebas dirigidas a las instrucciones de bifurcación
+examinaron las seis condiciones definidas por RV32I, considerando
+tanto los casos en los que se satisface la condición de salto
+como aquellos en los que la ejecución debe continuar de manera
+secuencial. También se incluyeron desplazamientos negativos para
+comprobar las redirecciones hacia direcciones anteriores del
+programa. En cada caso, se verificó que la dirección utilizada
+para continuar la ejecución coincidiera con la esperada.
 
-Las pruebas del cargador inspeccionaron las escrituras de un
-programa de Fibonacci y, en la segmentada, comprobaron además
-su ejecución después de la carga. Para CoreMark de 2000 iteraciones
-se realizó por separado una comprobación de arranque de
-\num{2000} ciclos en simulación. El banco siguió el contador de
-programa y comprobó que la ejecución no terminara esa ventana
-con un estancamiento prolongado. La comprobación de finalización
-y del estado de salida de ese ejecutable se realizó en placa,
-según la \cref{sec:resultados_placa}.
+Estas pruebas complementaron las comprobaciones realizadas
+mediante \texttt{riscv-tests}, puesto que permitieron observar
+directamente los efectos de las instrucciones sobre el banco
+de registros y el flujo de ejecución, en lugar de depender
+únicamente del resultado comunicado por el programa a través
+de \texttt{tohost}.
 
-Los bancos utilizados para inspeccionar señales durante la
-depuración se emplearon como apoyo para localizar divergencias.
-Los resultados de la regresión corresponden a los casos
-registrados en los informes archivados, incluidos los ensayos de
-integración y seguimiento que formaron parte de la ejecución.
+Las pruebas de integración se orientaron a verificar el
+funcionamiento conjunto de los componentes relacionados con
+el control del avance del procesador y la carga de programas.
+En el modo de ejecución paso a paso se comprobó que el
+procesador conservara su estado mientras la ejecución permanecía
+detenida y que reanudara su funcionamiento correctamente al
+habilitar nuevamente el avance.
+
+En la microarquitectura monociclo se examinó particularmente
+el comportamiento de la unidad de división iterativa cuando
+la ejecución se detiene antes de completar una operación.
+Se comprobó que la unidad conservara su estado interno durante
+la detención y que, al reanudar la ejecución, continuara el
+procesamiento hasta obtener y escribir el cociente en el
+registro de destino.
+
+En la microarquitectura segmentada se verificó el comportamiento
+del control de flujo cuando se detiene la ejecución mientras
+existe una redirección pendiente, provocada por una bifurcación
+tomada. La prueba permitió comprobar que, al reanudar el avance
+del procesador, se aplicara correctamente la redirección hacia
+la dirección de destino.
+
+La verificación del mecanismo de carga de programas se realizó
+mediante un programa que calcula la sucesión de Fibonacci.
+En las pruebas se inspeccionaron las escrituras efectuadas
+durante el proceso de carga para comprobar que las instrucciones
+se almacenaran correctamente. En la microarquitectura segmentada
+también se verificó la ejecución del programa después de completar
+su carga, examinando así la integración entre el cargador,
+la memoria de instrucciones y el procesador.
+
+Para CoreMark de 2000 iteraciones se realizó una prueba de
+arranque independiente, con una duración de \num{2000} ciclos
+de reloj en simulación. Durante esta prueba se observó el
+comportamiento del contador de programa y se comprobó que, al
+finalizar la ventana de observación, el procesador no presentara
+una condición de estancamiento prolongado.
+
+El propósito de esta prueba fue comprobar el inicio de la
+ejecución del programa, sin abarcar su procesamiento completo
+ni la validación de sus resultados finales. La comprobación
+de la finalización y del estado de salida de este ejecutable
+se realizó posteriormente sobre la tarjeta DE1-SoC, conforme
+al procedimiento descrito en la \cref{sec:verificacion_placa}.
+
+Además de las pruebas destinadas a comprobar comportamientos
+específicos, durante el desarrollo se utilizaron bancos de
+pruebas orientados a la inspección de señales internas y al
+seguimiento de la ejecución de las instrucciones. Su propósito
+fue facilitar la identificación y localización de divergencias
+durante la depuración de ambas microarquitecturas.
+
+Los resultados de la regresión funcional corresponden a los
+casos documentados en los informes archivados del proyecto.
+Estos incluyen las pruebas del conjunto de instrucciones, las
+pruebas dirigidas y aquellos ensayos de integración y seguimiento
+que formaron parte de la ejecución registrada.

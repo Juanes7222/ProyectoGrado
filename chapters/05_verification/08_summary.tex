@@ -1,0 +1,42 @@
+\section{Resumen de resultados de verificación}
+\label{sec:resumen_verificacion}
+
+La regresión archivada de la revisión de referencia registró
+\num{268} casos aprobados,
+sin fallos ni casos omitidos. El total comprende \num{120}
+casos del banco común ejecutado con el monociclo, \num{51}
+específicos de ese diseño y \num{97} de la segmentada. Incluye
+los programas de \texttt{riscv-tests} y las pruebas dirigidas
+de excepciones de cada microarquitectura.
+La \cref{tab:alcance_funcional} resume el alcance de los ensayos
+de simulación y de la validación en placa.
+
+\input{tables/tab_functional_scope}
+
+La \cref{tab:cobertura_rv32im} relaciona las instrucciones
+del conjunto base RV32I y de la extensión M con la
+evidencia obtenida durante la verificación funcional.
+De las cuarenta instrucciones que conforman RV32I, 37
+se evaluaron mediante programas específicos del grupo
+\texttt{rv32ui}, dos mediante casos dirigidos
+(\texttt{ECALL} y \texttt{EBREAK}) y una
+(\texttt{FENCE}) como parte de la secuencia de finalización
+satisfactoria de los programas de prueba.
+
+El tratamiento de \texttt{FENCE} como operación nula
+responde a las características del sistema de memoria
+desarrollado, según lo descrito en
+la~\cref{subsec:memorias}. La evidencia obtenida para esta
+instrucción corresponde a la ejecución satisfactoria de
+dicha secuencia. Las funciones adicionales de modo máquina
+se documentan en la~\cref{sec:correccion_funcional}.
+
+\input{tables/tab_isa_coverage}
+
+La comparación diferencial acredita la coincidencia del estado
+arquitectónico final y de los retiros para las cargas simuladas
+hasta su finalización. La \cref{sec:verificacion_placa} comprueba
+los conteos y el estado de salida de cada configuración usada en
+el análisis de desempeño. Estas comprobaciones sustentan la
+comparación entre microarquitecturas para las cargas y las
+condiciones evaluadas en el \cref{chap:resultados}.

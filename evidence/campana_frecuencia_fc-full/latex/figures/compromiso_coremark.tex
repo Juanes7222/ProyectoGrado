@@ -1,0 +1,18 @@
+% Generado por scripts/frequency_latex.py a partir de la exportación auditada.
+\begin{tikzpicture}
+\definecolor{fcmono}{HTML}{24557B}
+\definecolor{fcseg}{HTML}{B65536}
+\definecolor{fcgrid}{HTML}{E1E7EC}
+\begin{axis}[width=.72\linewidth,height=5.5cm,scale only axis,axis lines=left,axis line style={gray!70},tick align=outside,tick label style={font=\small},label style={font=\small},xmajorgrids,grid style={fcgrid},ytick style={draw=none},y dir=reverse,ytick={1,2,3,4,5,6},yticklabels={{Frecuencia máxima estimada},{Frecuencia validada media},{Aceleración media},{Ciclos de ejecución},{ALM},{Registros}},ymin=.5,ymax=6.5,scaled x ticks=false,xticklabel style={/pgf/number format/use comma,/pgf/number format/1000 sep={\,}},legend style={at={(0,1.06)},anchor=south west,legend columns=2,column sep=5pt,cells={anchor=west},draw=none,font=\small,fill=none},xlabel={Variación respecto al monociclo (\%)},xbar,bar width=10pt,width=.61\linewidth,height=5.25cm,xmin=0,enlarge x limits={upper,value=.20}]
+  \addplot[fill=fcseg,draw=none,bar shift=0pt] coordinates {(30.8742707365,1) (32.3144104803,2) (3.51368444016,3)};
+  \addlegendentry{Frecuencia y desempeño}
+  \addplot[fill=black!42,draw=none,bar shift=0pt] coordinates {(27.836723358,4) (21.3740126725,5) (23.101274171,6)};
+  \addlegendentry{Ciclos y recursos}
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:30.87427074,1) {\num[retain-explicit-plus=true]{+30.87}\,\%};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:32.31441048,2) {\num[retain-explicit-plus=true]{+32.31}\,\%};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:3.51368444,3) {\num[retain-explicit-plus=true]{+3.51}\,\%};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:27.83672336,4) {\num[retain-explicit-plus=true]{+27.84}\,\%};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:21.37401267,5) {\num[retain-explicit-plus=true]{+21.37}\,\%};
+  \node[font=\scriptsize,inner sep=2pt,anchor=west] at (axis cs:23.10127417,6) {\num[retain-explicit-plus=true]{+23.10}\,\%};
+\end{axis}
+\end{tikzpicture}

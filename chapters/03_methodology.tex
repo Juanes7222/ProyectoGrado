@@ -4,21 +4,40 @@
 \section{Enfoque y tipo de investigación}
 \label{sec:enfoque}
 
-La evaluación experimental comparó dos microarquitecturas de un
-procesador RISC-V RV32IM en la misma matriz de puertas programable
-en campo (FPGA) Intel Cyclone V de la tarjeta DE1-SoC. A partir de
-los ciclos que requirió cada programa y de la frecuencia de operación,
-se calcularon su duración y su tasa de procesamiento. Los informes
-de implementación física permitieron, además, estimar la frecuencia
-máxima y determinar los recursos ocupados por cada diseño.
+La investigación adopta un enfoque cuantitativo de carácter
+experimental, orientado a comparar el desempeño de dos
+microarquitecturas de un mismo procesador RISC-V RV32IM, una
+monociclo y otra segmentada en cinco etapas. Ambas se implementan
+sobre la matriz de puertas programable en campo (FPGA) Intel
+Cyclone V de la tarjeta DE1-SoC, bajo condiciones controladas
+de implementación, verificación y ejecución.
 
-Ambas microarquitecturas reutilizan la unidad aritmético-lógica, el
-banco de registros, el generador de inmediatos, la unidad de saltos y
-los registros de control y estado. Las memorias tienen la misma
-capacidad en placa, aunque sus accesos se organizan según las
-necesidades de cada camino de datos. La comparación abarca así las
-dos implementaciones completas, incluidas la organización de las
-memorias y la lógica de control de cada una.
+El propósito de la comparación es determinar si el aumento en
+la frecuencia de operación que puede alcanzar la microarquitectura
+segmentada es suficiente para compensar los ciclos adicionales
+introducidos por su organización interna. Para ello, se analizan
+los conteos de ciclos e instrucciones retiradas durante la
+ejecución de diferentes programas, junto con las frecuencias de
+operación obtenidas mediante un procedimiento común de cierre
+temporal y validación funcional sobre la tarjeta.
+
+Con el fin de reducir las diferencias que no están directamente
+relacionadas con la organización microarquitectural, ambos diseños
+comparten la implementación de componentes como la unidad
+aritmético-lógica, el banco de registros, el generador de
+inmediatos, la unidad de saltos y los registros de control y
+estado. También disponen de la misma capacidad de memoria,
+aunque la organización de sus accesos responde a las necesidades
+del camino de datos de cada microarquitectura.
+
+La evaluación comprende los sistemas completos implementados
+sobre la FPGA, incluyendo el procesador, las memorias y los
+componentes auxiliares. Además de las métricas obtenidas durante
+la ejecución de los programas, se utilizan los informes generados
+por Quartus Prime después del proceso de ubicación y enrutamiento
+para caracterizar el comportamiento temporal y la utilización
+de recursos físicos de cada implementación.
+
 
 \section{Diseño experimental}
 \label{sec:diseno_experimental}
@@ -26,81 +45,276 @@ memorias y la lógica de control de cada una.
 \subsection{Tratamientos}
 \label{subsec:tratamientos}
 
-En el primer tratamiento, la microarquitectura monociclo completa las
-instrucciones ordinarias en un ciclo una vez disponible la primera
-instrucción. Las divisiones y los restos requieren varios ciclos porque
-la unidad reutiliza la misma lógica aritmética en cada iteración. Con
-ello se evita concentrar el cálculo del cociente y del resto en una
-sola ruta combinacional que podría exigir un período de reloj mayor.
-La espera por el resultado se refleja en los ciclos por instrucción
-(CPI) de los programas que ejecutan estas operaciones. La
-\cref{subsec:alu} describe el algoritmo y distingue sus 32 iteraciones
-en el caso ordinario de la latencia total de la instrucción y de los
-ciclos de detención que induce en cada camino de datos.
+El diseño experimental considera dos tratamientos correspondientes
+a las microarquitecturas desarrolladas. Ambos implementan el mismo
+conjunto de instrucciones RISC-V RV32IM, pero difieren en la forma
+en que organizan y coordinan las operaciones necesarias para
+ejecutarlas.
 
-En el segundo tratamiento, la microarquitectura segmentada solapa
-instrucciones en cinco etapas, correspondientes a búsqueda (IF),
-decodificación (ID), ejecución (EX), acceso a memoria (MEM) y escritura
-de resultados (WB). El reenvío permite utilizar un resultado que ya
-está disponible antes de que se escriba en el banco de registros.
-Si una instrucción necesita el dato de una carga inmediatamente
-anterior, se retienen la búsqueda y la decodificación mientras la
-carga avanza. La etapa de ejecución recibe una burbuja en lugar de
-la instrucción que todavía espera el dato. Ante un salto, la búsqueda
-sigue el orden secuencial hasta que la etapa EX lo resuelve. Si el
-salto se toma, la búsqueda se reanuda desde el destino y se invalidan
-las instrucciones adelantadas del camino secuencial.
+El primer tratamiento corresponde a la microarquitectura
+monociclo, en la cual las instrucciones se ejecutan de manera
+secuencial, sin solapamiento entre ellas. Una vez disponible la
+primera instrucción, las operaciones que no requieren varios
+ciclos completan su ejecución dentro de un único período de
+reloj.
 
-El mismo divisor se utilizó en ambas microarquitecturas para que las
-diferencias de tiempo asociadas con la división pudieran interpretarse
-a partir de la gestión de la operación y del reloj, con el algoritmo
-aritmético como condición común. También se mantuvieron la plataforma,
-las herramientas, el ejecutable de cada programa y las restricciones
-del reloj de entrada. La lógica de control de cada camino de datos se
-describe en el \cref{chap:implementacion}.
+Las instrucciones de división y cálculo del resto constituyen
+una excepción a este comportamiento, debido a que se ejecutan
+mediante una unidad aritmética iterativa que reutiliza la misma
+lógica en cada iteración. Esta decisión permite distribuir el
+cálculo a lo largo de varios ciclos de reloj, en lugar de
+concentrar todas las operaciones necesarias para obtener el
+cociente y el resto en una única ruta combinacional cuyo retardo
+podría limitar la frecuencia de operación del procesador.
+
+El procesador permanece detenido durante el cálculo y el ciclo
+de cierre del divisor. La \cref{subsec:alu} distingue esta
+retención de las iteraciones aritméticas y del intervalo hasta
+el retiro. Los ciclos de espera se incluyen en el promedio de
+ciclos por instrucción (CPI) de los programas que utilizan
+operaciones de división y resto.
+
+El segundo tratamiento corresponde a la microarquitectura
+segmentada, cuya organización divide el procesamiento de las
+instrucciones en cinco etapas consecutivas, denominadas búsqueda
+de instrucciones (IF), decodificación (ID), ejecución (EX),
+acceso a memoria (MEM) y escritura de resultados (WB).
+Esta organización permite que varias instrucciones se encuentren
+simultáneamente en diferentes etapas, solapando sus operaciones
+a lo largo de los ciclos de reloj.
+
+La ejecución simultánea de instrucciones requiere mecanismos
+adicionales que permitan resolver las dependencias entre ellas.
+Para reducir los ciclos de espera asociados a los riesgos de
+datos, se utiliza la derivación de resultados entre etapas.
+Este mecanismo permite que una instrucción utilice un resultado
+que ya se encuentra disponible en una etapa posterior, sin
+esperar a que se escriba en el banco de registros.
+
+Sin embargo, existen situaciones en las que el resultado
+requerido todavía no se encuentra disponible. Esto ocurre,
+por ejemplo, cuando una instrucción necesita utilizar
+inmediatamente el dato obtenido por una instrucción de carga
+anterior. En este caso, se detiene temporalmente el avance de
+las etapas de búsqueda y decodificación, mientras la instrucción
+de carga continúa su ejecución. Al mismo tiempo, se introduce
+una burbuja en la etapa de ejecución hasta que el dato pueda
+utilizarse de manera correcta.
+
+Los riesgos de control se gestionan manteniendo la búsqueda
+secuencial de instrucciones hasta que la instrucción de salto
+se resuelve en la etapa de ejecución. Cuando se determina que
+el flujo del programa debe continuar desde una dirección
+diferente, se reanuda la búsqueda desde la dirección de destino
+y se invalidan las instrucciones que fueron incorporadas
+anticipadamente desde el camino secuencial.
+
+Estas situaciones pueden introducir ciclos adicionales en los
+que el procesador no retira instrucciones, incrementando el
+CPI efectivo de la microarquitectura segmentada. Su efecto
+sobre el desempeño depende tanto de la frecuencia con la que
+aparecen durante la ejecución de cada programa como de la
+frecuencia de operación alcanzada por la implementación.
+
+Ambas microarquitecturas utilizan la misma unidad de división
+iterativa. De esta manera, el algoritmo aritmético se mantiene
+como una condición común y las diferencias observadas en el
+tiempo de ejecución de estas operaciones pueden analizarse
+a partir de la forma en que cada microarquitectura gestiona
+su ejecución y de la duración de sus ciclos de reloj.
+
+También se mantienen constantes la plataforma de implementación,
+las herramientas utilizadas, el archivo ejecutable de cada
+programa y las restricciones correspondientes al reloj de entrada.
+Las diferencias en la organización del camino de datos y en
+los mecanismos de control de ambas microarquitecturas se
+describen en el \cref{chap:implementacion}.
+
+
+\subsection{Selección de la condición de operación}
+\label{subsec:campanas_frecuencia}
+
+Para evaluar el desempeño de ambas microarquitecturas se
+estableció un procedimiento de búsqueda que permite determinar,
+para cada combinación de microarquitectura, programa y semilla
+de ajuste, la mayor frecuencia admisible entre las configuraciones
+de reloj evaluadas.
+
+La selección requiere que la implementación satisfaga las
+restricciones temporales establecidas y supere las comprobaciones
+funcionales realizadas sobre la tarjeta. Aunque las frecuencias
+de operación seleccionadas pueden ser diferentes entre las
+microarquitecturas, ambas se someten a las mismas reglas de
+búsqueda, evaluación y aceptación.
+
+El uso de frecuencias de operación diferentes permite incorporar
+a la comparación una de las posibles ventajas de la segmentación.
+Al distribuir el procesamiento de las instrucciones entre
+varias etapas, esta organización puede reducir los retardos de
+las rutas que limitan la frecuencia de reloj. Sin embargo,
+también puede requerir ciclos adicionales debido al llenado
+inicial de las etapas, la resolución de riesgos y la ejecución
+de operaciones de varios ciclos. Por tanto, la comparación
+busca determinar el efecto conjunto de la frecuencia alcanzada
+y del número de ciclos requeridos para completar cada programa.
+
+Durante la evaluación preliminar, el procesador monociclo
+operó a una frecuencia nominal de \SI{40}{\mega\hertz},
+mientras que el procesador segmentado operó a
+\SI{50}{\mega\hertz}. Estas configuraciones permitieron comprobar
+el funcionamiento de ambas implementaciones y establecer los
+conteos de referencia necesarios para las evaluaciones
+posteriores.
+
+No obstante, las frecuencias utilizadas durante esta primera
+evaluación se seleccionaron por su viabilidad temporal y
+funcional, sin aplicar todavía el procedimiento sistemático
+de búsqueda de frecuencias. En consecuencia, los resultados
+preliminares caracterizan el desempeño de ambas
+microarquitecturas únicamente en esos dos puntos de operación.
+
+Para ampliar esta evaluación, se adoptó un procedimiento común
+de selección de frecuencias que permite analizar el desempeño
+de cada microarquitectura bajo la mayor frecuencia admisible
+entre las configuraciones evaluadas para cada semilla de ajuste.
+
+Los resultados y las proyecciones obtenidos durante la
+caracterización preliminar se conservan de manera diferenciada
+en el repositorio del procesador y en el archivo de evidencia
+de la investigación. Esto permite mantener la trazabilidad
+de las mediciones y distinguirlas de los resultados obtenidos
+mediante el procedimiento principal de evaluación.
+
 
 \subsection{Unidad experimental y réplicas}
 \label{subsec:unidad_experimental}
 
-En la campaña en placa se compiló cada combinación de programa,
-microarquitectura y semilla y se conservó una lectura validada
-por implementación física. Para cada uno de los cinco programas
-se obtuvieron cinco pares de lecturas, uno por semilla, con una
-observación por microarquitectura en cada par. Las 50 observaciones
-incluyen las lecturas de las diez compilaciones de CoreMark de
-2000 iteraciones, que también se utilizaron para caracterizar la
-frecuencia máxima y la ocupación de ambos diseños.
+Durante la búsqueda de frecuencias, la unidad experimental
+corresponde a una implementación física obtenida a partir
+de una combinación específica de microarquitectura, programa,
+semilla de ajuste y configuración de reloj. Cada una de estas
+implementaciones constituye un candidato que se evalúa de
+acuerdo con los criterios temporales y funcionales establecidos
+en el protocolo experimental.
 
-Para cada combinación de programa y microarquitectura se mantuvieron
-fijos la descripción a nivel de transferencia de registros (RTL), el
-ejecutable y las imágenes de memoria, y se varió la semilla de
-ubicación y enrutamiento. Las cinco semillas permitieron observar
-cuánto variaban la frecuencia estimada y la ocupación del mismo
-diseño con un costo acotado de compilación. Además, se ejecutó el
-mismo binario de cada programa en ambas microarquitecturas para
-evitar diferencias atribuibles a la compilación del código y se
-contrastaron los conteos entre semillas para comprobar la
-reproducibilidad de la ejecución.
+Para la comparación del desempeño, se utiliza únicamente
+la implementación seleccionada mediante dicho procedimiento.
+Por tanto, cada combinación de microarquitectura, programa
+y semilla de ajuste aporta una observación correspondiente
+a una configuración validada sobre la tarjeta.
+
+Con el propósito de caracterizar la variabilidad introducida
+por los algoritmos de ubicación y enrutamiento de Quartus Prime,
+se utilizan cinco semillas de ajuste, numeradas del 1 al 5.
+Para cada combinación de microarquitectura y programa se
+mantienen constantes la descripción del diseño a nivel de
+transferencia de registros (RTL), el archivo ejecutable y
+las imágenes de inicialización de las memorias.
+
+La modificación de la semilla puede producir diferentes
+distribuciones físicas de los elementos lógicos y de sus
+interconexiones dentro de la FPGA, aun cuando se utiliza
+la misma descripción del diseño. Estas diferencias pueden
+influir sobre los retardos de propagación de las señales,
+la frecuencia de operación admisible y los resultados de
+utilización de recursos.
+
+El uso de cinco semillas permite realizar una caracterización
+descriptiva de esta variabilidad, manteniendo un costo
+computacional de compilación compatible con el alcance
+del proyecto.
+
+Las observaciones se organizan mediante un diseño pareado.
+Para cada carga de trabajo y semilla de ajuste se establece
+un par conformado por una implementación monociclo y una
+implementación segmentada. Esta organización permite comparar
+el desempeño de ambas microarquitecturas utilizando el mismo
+programa y el mismo valor de semilla como criterio común de
+emparejamiento.
+
+Al considerar dos microarquitecturas, cinco cargas de trabajo
+y cinco semillas de ajuste, el diseño experimental contempla
+un total de 50 observaciones distribuidas en 25 pares.
+
+Como parte de la validación funcional, cada configuración
+seleccionada se programa y ejecuta dos veces sobre la tarjeta,
+con el propósito de comprobar la repetibilidad de los conteos
+de ejecución y del estado de salida del programa. Estos arranques
+corresponden a ejecuciones de una misma implementación física,
+por lo que no se consideran réplicas independientes del proceso
+de implementación. Las réplicas experimentales corresponden
+a las implementaciones obtenidas mediante las distintas
+semillas de ajuste.
+
 
 \subsection{Variables de respuesta, independientes y de control}
 \label{subsec:variables}
 
-La microarquitectura es la variable independiente principal, mientras
-que el programa actúa como factor secundario porque cada carga
-combina de forma distinta las dependencias, los accesos a memoria y
-los saltos. La \cref{tab:variables} reúne las variables de respuesta
-y las condiciones de comparación.
+La variable independiente principal de la investigación es
+el tipo de microarquitectura implementada, cuyos dos niveles
+corresponden al procesador monociclo y al procesador segmentado
+en cinco etapas.
+
+El programa ejecutado constituye un segundo factor experimental,
+puesto que cada carga de trabajo presenta una combinación
+diferente de instrucciones aritméticas, accesos a memoria,
+dependencias de datos, saltos y operaciones de varios ciclos.
+Estas características permiten analizar el comportamiento de
+ambas microarquitecturas ante diferentes condiciones de
+ejecución y determinar cómo influye la organización interna
+del procesador sobre el desempeño obtenido.
+
+La frecuencia objetivo constituye un parámetro que se modifica
+durante el procedimiento de búsqueda, con el propósito de
+identificar una configuración de reloj que satisfaga los
+criterios de aceptación establecidos. Una vez seleccionada
+la implementación, su frecuencia nominal efectiva se incorpora
+a la observación experimental y se utiliza para calcular la
+tasa de procesamiento y el tiempo nominal de ejecución.
+
+Las variables de respuesta permiten caracterizar tanto el
+comportamiento del procesador durante la ejecución de los
+programas como las características físicas de su implementación
+sobre la FPGA.
+
+Desde el punto de vista microarquitectural, se registran
+el número de ciclos de reloj y la cantidad de instrucciones
+retiradas durante la ejecución de cada programa. A partir
+de estos conteos se calculan el promedio de ciclos por
+instrucción (CPI) y el promedio de instrucciones retiradas
+por ciclo (IPC). Estas métricas permiten analizar el
+comportamiento de cada microarquitectura para las cargas de
+trabajo seleccionadas, sin depender directamente de su
+frecuencia de operación.
+
+Por otra parte, la frecuencia máxima estimada, la frecuencia
+validada en placa y la utilización de recursos permiten
+caracterizar las implementaciones obtenidas sobre la FPGA.
+Estas variables dependen de las características físicas del
+dispositivo, de las restricciones del diseño y del proceso
+de ubicación y enrutamiento utilizado.
+
+La tasa de procesamiento y el tiempo nominal de ejecución
+se obtienen al relacionar los conteos registrados durante la
+ejecución de los programas con la frecuencia nominal efectiva
+de cada configuración validada. Estas métricas permiten
+evaluar de manera conjunta el efecto de la organización
+microarquitectural y de las características temporales de
+su implementación física.
+
+Las variables de control corresponden a las condiciones que
+se mantienen constantes durante la comparación, entre las
+que se incluyen la plataforma de implementación, las herramientas
+utilizadas, el conjunto de instrucciones, los archivos
+ejecutables, la capacidad de memoria, las restricciones del
+reloj de entrada y los criterios de validación temporal y
+funcional.
+
+La \cref{tab:variables} presenta la clasificación de las
+variables consideradas en la investigación, junto con las
+condiciones establecidas para la comparación experimental.
 
 \input{tables/tab_variables}
-
-El CPI y las instrucciones por ciclo (IPC) caracterizan el comportamiento
-del ejecutable en la microarquitectura y la organización de memoria
-evaluadas. Se calculan a partir de los conteos de ejecución y, por tanto,
-son independientes del valor numérico de la frecuencia. La frecuencia
-máxima y la ocupación de recursos dependen de la FPGA y del flujo de
-implementación. Como las tasas por segundo y los tiempos combinan los
-conteos con una frecuencia, en cada comparación se identifica si se
-usó el reloj de operación o la frecuencia máxima estimada.
 
 \subsection{Hipótesis de trabajo}
 \label{subsec:hipotesis}
@@ -121,22 +335,70 @@ ejecución que la microarquitectura monociclo en la mayoría de las
 cargas de trabajo evaluadas, bajo las mismas condiciones
 experimentales.
 
-La evaluación de estas hipótesis se realizó mediante la comparación
-del tiempo de ejecución de los programas de prueba, calculado a
-partir del número de ciclos y la frecuencia de operación de cada
-microarquitectura. Para las mediciones en placa se utilizaron
-frecuencias de \SI{40}{\mega\hertz} en el procesador monociclo y
-\SI{50}{\mega\hertz} en el segmentado, manteniendo el mismo
-programa ejecutable para ambas organizaciones y comprobando
-la equivalencia de los resultados obtenidos.
+La valoración utiliza los tiempos nominales de los pares de
+implementaciones validadas para CoreMark de 2000 iteraciones y
+los cuatro programas sintéticos de la \cref{sec:benchmarks_programas}.
+La \cref{subsec:estadistica} define el criterio de mayoría.
 
-El conjunto experimental incluyó CoreMark con 2000 iteraciones
-y programas sintéticos orientados a examinar distintos patrones
-de ejecución. Esta combinación permitió evaluar tanto el
-comportamiento general de las arquitecturas como la influencia
-de las dependencias y los riesgos de control sobre el número
-de ciclos requeridos. El criterio utilizado para valorar
-los resultados se describe en la \cref{subsec:estadistica}.
+\section{Programas de prueba y cargas de trabajo}
+\label{sec:benchmarks_programas}
+
+La comparación de desempeño combinó cuatro programas sintéticos,
+cada uno centrado en un patrón de ejecución, con CoreMark como
+carga de referencia en placa. Los sintéticos permiten relacionar
+los conteos de ciclos con mecanismos concretos del procesador,
+mientras que CoreMark combina operaciones de distinta naturaleza
+en un mismo programa.
+
+En \textit{Dependencias}, cada suma utiliza el resultado de la
+anterior, lo que permite examinar las dependencias de lectura
+después de escritura (RAW) que el reenvío resuelve sin detener
+las sumas. El conteo total incluye además los saltos del bucle y,
+en la microarquitectura segmentada, el llenado de las etapas.
+\textit{Carga y uso} examina el caso en que el resultado todavía
+no está disponible. En cada una de sus 111 iteraciones se ejecutan
+cuatro parejas formadas por una carga de memoria y la instrucción
+que consume inmediatamente el dato. El total recoge tanto la
+espera por los datos como los ciclos de control del bucle.
+
+En \textit{Saltos}, la primera bifurcación se toma en cada una de
+las 1000 iteraciones y la segunda retorna al inicio del bucle salvo
+en la última. Los 1999 saltos tomados permiten examinar el costo de
+redirigir la búsqueda.
+
+\textit{Extensión M} ejecuta una división y una multiplicación en
+cada una de sus 30 iteraciones. Como la división utiliza el mismo
+algoritmo iterativo en ambos
+diseños, este programa permite examinar el peso de la espera por
+el divisor en el total de ciclos y la diferencia entre las dos
+microarquitecturas.
+
+Se utilizó la implementación de CoreMark de EEMBC para procesar
+listas, matrices y máquinas de estados \parencite{EEMBC2009CoreMark}.
+Las variantes de una, diez y 2000 iteraciones se compilaron para
+RV32IM con optimización \texttt{-O2} y la convención ILP32, en la que
+los enteros, los enteros largos y los punteros tienen \SI{32}{\bit}.
+En las tres variantes se mantuvieron la configuración de desempeño
+y los 2000 bytes de memoria estática de trabajo.
+
+Como las memorias de instrucciones y de datos tienen espacios
+independientes, el código de CoreMark comienza en \texttt{0x0000}
+en la primera y los datos, incluidos los de solo lectura, se
+enlazan en la ventana lógica que empieza en \texttt{0x6000} y
+termina justo antes de \texttt{0x7000}. \texttt{tohost} ocupa el
+inicio de esta ventana y la pila crece desde su límite superior.
+La selección de las posiciones mediante los bits de dirección
+correspondientes a los \SI{4}{\kibi\byte} de la memoria física
+permite representar toda la ventana en ese arreglo. La preparación
+de las imágenes utiliza el mismo direccionamiento.
+
+El programa contrasta los CRC obtenidos con los esperados y
+comunica el resultado mediante su estado de salida. Como el
+temporizador de la adaptación de CoreMark a la placa devuelve
+cero, el tiempo y las iteraciones por segundo se calcularon con
+los ciclos registrados y el reloj de ejecución. La tasa obtenida
+describe el ejecutable evaluado y queda fuera del procedimiento
+de validación de una puntuación oficial de CoreMark.
 
 \section{Entorno de desarrollo y herramientas}
 \label{sec:entorno}
@@ -149,43 +411,35 @@ Se utilizó la FPGA Intel Cyclone V 5CSEMA5F31C6 de la DE1-SoC
 identifican una capacidad de \num{32070} elementos lógicos adaptativos
 (ALM), 397 bloques de memoria dedicados M10K y 87 bloques de procesamiento
 digital de señales (DSP). Los M10K proporcionan \num{4065280} bits de
-memoria dedicada, que se contabilizan por separado de la memoria
+memoria dedicada, contabilizados por separado de la memoria
 implementada con recursos de lógica.
 
-La microarquitectura segmentada utilizó directamente el reloj de
-\SI{50}{\mega\hertz} de la DE1-SoC, pues cumplió los requisitos de
-temporización a esa frecuencia. Como la frecuencia máxima estimada
-del monociclo quedó por debajo de ese valor en las compilaciones
-evaluadas, se utilizó un bucle de enganche de fase (PLL) para generar
-\SI{40}{\mega\hertz}. El período resultante dejó margen para el acceso
-a la memoria de datos, que en el monociclo debe realizarse en medio
-período. El \cref{app:resultados_semillas} presenta las estimaciones
-por implementación.
+En ambos diseños, un bucle de enganche de fase (PLL) deriva el
+reloj del procesador de la referencia de \SI{50}{\mega\hertz}
+de la placa. Se solicita una salida con fase cero y un ciclo
+de trabajo del \SI{50}{\percent}. Esto conserva la separación
+nominal de medio período entre flancos necesaria para las
+transferencias de las memorias del monociclo. La liberación del
+reinicio se sincroniza en el dominio del procesador una vez
+que el PLL alcanza el bloqueo.
 
-La FPGA se programó con el USB-Blaster integrado. La consola de vídeo VGA
-(\textit{Video Graphics Array}) utilizó un reloj de píxel de
-\SI{74.25}{\mega\hertz}, generado por un PLL dedicado, y permitió
-consultar los contadores, los registros y las ventanas de memoria.
-El interruptor \texttt{SW[9]} y el pulsador \texttt{KEY[1]} permitieron
-observar los cambios del estado interno ciclo a ciclo.
+La FPGA se programa con el USB-Blaster integrado. La consola de
+vídeo VGA (\textit{Video Graphics Array}) utiliza un reloj de
+píxel de \SI{74.25}{\mega\hertz}, generado por un PLL dedicado.
+Permite consultar los contadores, los registros y las ventanas
+de memoria. El interruptor \texttt{SW[9]} y el pulsador
+\texttt{KEY[1]} permiten inspeccionar el estado ciclo a ciclo.
 
 \subsection{Cadena de herramientas de síntesis}
 \label{subsec:herramientas_sintesis}
 
-Cada microarquitectura se compiló por separado con Intel Quartus Prime
-25.1std.0, compilación 1129, edición Lite, a partir de descripciones
-sintetizables en SystemVerilog \parencite{IEEE2017SystemVerilog}.
-Se aplicaron las mismas restricciones al reloj de entrada y el mismo
-procedimiento de análisis temporal en las dos implementaciones.
-
-La restricción del reloj de entrada fue de \SI{20}{\nano\second},
-equivalentes a \SI{50}{\mega\hertz}. Ese período se mantiene en el
-procesador segmentado, mientras que el PLL del monociclo deriva un
-período de \SI{25}{\nano\second}, correspondiente a
-\SI{40}{\mega\hertz}. El análisis temporal comprueba los relojes
-configurados para la ejecución en placa y, por separado, estima la
-frecuencia máxima después de la ubicación y el enrutamiento, según
-el procedimiento de la \cref{subsec:sintesis_replicas}.
+El flujo utiliza Intel Quartus Prime 25.1std.0, compilación 1129,
+edición Lite, con cuatro hilos por ajuste. Cada microarquitectura se
+compila a partir de una descripción sintetizable en SystemVerilog
+\parencite{IEEE2017SystemVerilog}. El período del reloj de entrada
+se restringe a \SI{20}{\nano\second}. La herramienta deriva los
+relojes generados y sus incertidumbres. El análisis temporal sigue
+el procedimiento de la \cref{subsec:busqueda_frecuencia}.
 
 \subsection{Entorno de verificación}
 \label{subsec:herramientas_verificacion}
@@ -258,229 +512,693 @@ para leer los contadores al finalizar cada programa.
 \section{Protocolo de medición experimental}
 \label{sec:protocolo_medicion}
 
-\subsection{Síntesis y extracción de métricas estáticas}
+\subsection{Búsqueda de frecuencias y cierre temporal}
+\label{subsec:busqueda_frecuencia}
+
+La búsqueda de la frecuencia de operación se realizó de manera
+independiente para cada microarquitectura, tomando como punto de
+partida las estimaciones obtenidas durante las compilaciones de
+referencia. Para el procesador monociclo se estableció un intervalo
+entre \SI{40}{\mega\hertz} y \SI{49}{\mega\hertz}, mientras que para
+el procesador segmentado se consideraron frecuencias entre
+\SI{50}{\mega\hertz} y \SI{63}{\mega\hertz}. En ambos casos se
+definieron frecuencias objetivo separadas por incrementos de
+\SI{1}{\mega\hertz}.
+
+Debido a las características del lazo de enganche de fase
+(PLL, por sus siglas en inglés) de la FPGA, no todas las
+frecuencias objetivo pueden obtenerse de manera exacta.
+La generación del reloj depende de las relaciones de multiplicación
+y división admitidas por este componente. Por esta razón, para
+cada frecuencia objetivo entera $q$, expresada en megahercios,
+se seleccionó la mayor frecuencia realizable dentro del intervalo
+$(q-1,q]$.
+
+La selección de estas configuraciones se realizó considerando
+contadores de valor entero y un divisor de salida par. Asimismo,
+se restringió la frecuencia de operación del detector de fase y
+frecuencia al intervalo comprendido entre \SI{5}{\mega\hertz} y
+\SI{50}{\mega\hertz}, y la del oscilador controlado por tensión
+al intervalo entre \SI{600}{\mega\hertz} y
+\SI{1600}{\mega\hertz}.
+
+Las frecuencias candidatas se evaluaron en orden descendente,
+manteniendo constantes los archivos fuente del diseño y la
+semilla utilizada durante el proceso de ajuste. Para cada
+frecuencia realizable se efectuó un nuevo proceso de ubicación
+y enrutamiento, debido a que la modificación de las restricciones
+del reloj puede alterar la distribución de los recursos físicos
+y los retardos de propagación de las señales dentro de la FPGA.
+Por consiguiente, los resultados temporales de una implementación
+no pueden trasladarse directamente a otra configuración de reloj.
+
+Después del ajuste se obtuvo el informe de relojes de TimeQuest
+mediante \texttt{report\_clocks} \parencite{AlteraReportClocks}.
+A partir de la cadena de relojes generados
+(\cref{subsec:timequest_relojes}), el flujo reconstruyó la
+relación efectiva entre el reloj de referencia y el del procesador
+y comprobó que coincidiera con la solicitada al PLL. El período y
+la posición de ambos flancos se cotejaron con una tolerancia de
+redondeo de \SI{2}{\pico\second}.
+
+El cierre temporal de cada implementación se evaluó mediante
+los modelos de temporización lento y rápido, a temperaturas
+de \SI{0}{\celsius} y \SI{85}{\celsius}, y con una tensión de
+\SI{1100}{\milli\volt}. Estas condiciones permiten analizar el
+comportamiento temporal del circuito considerando las variaciones
+representadas por los distintos modelos del dispositivo.
+
+Para considerar que una implementación alcanzó el cierre temporal,
+se exigieron holguras no negativas en las comprobaciones de tiempo
+de establecimiento, tiempo de retención y ancho mínimo de pulso,
+así como en las comprobaciones de recuperación y remoción cuando
+resultaran aplicables. El cumplimiento de estas restricciones
+indica que las transferencias de datos satisfacen los requisitos
+temporales establecidos para los elementos secuenciales del diseño,
+bajo las condiciones analizadas.
+
+Además de comprobar las holguras, se revisó la existencia de
+puntos sin restricciones temporales, las excepciones ignoradas
+por la herramienta y la cobertura de las transferencias entre
+los distintos dominios y flancos de reloj. Esta revisión permite
+evitar que una implementación sea considerada válida únicamente
+porque las rutas analizadas presentan holguras favorables, cuando
+pueden existir otras rutas relevantes que no hayan sido evaluadas.
+
+En el procesador monociclo se comprobaron las transferencias
+en ambas direcciones entre elementos sincronizados mediante
+flancos opuestos del reloj. También se analizaron las transferencias
+entre el procesador y la consola de visualización, manteniendo
+una restricción temporal de \SI{10}{\nano\second} para el bus
+de captura. En la interfaz de vídeo se verificaron las 25 señales
+dirigidas al convertidor digital-analógico y las dos señales
+de sincronización del monitor.
+
+Las implementaciones que superaron estas comprobaciones se
+sometieron a un análisis adicional de sensibilidad temporal
+de la interfaz de vídeo VGA (\textit{Video Graphics Array}),
+compuesto por 120 casos de evaluación. En este análisis se
+comprobó el cumplimiento del presupuesto de desfase de
+$\pm\SI{0.5}{\nano\second}$, tanto con el modelo de carga
+definido en el proyecto como con cargas de \SI{10}{\pico\farad}
+en las señales de datos y de reloj.
+
+Como parte de las comprobaciones previas a la ejecución sobre
+la tarjeta, se verificó que el contenido de inicialización de
+la memoria de instrucciones incorporado en la implementación
+coincidiera con su archivo fuente. La misma comprobación se
+realizó sobre la memoria de datos cuando Quartus proporcionó
+la información necesaria para efectuar la comparación.
+De esta manera, se reduce la posibilidad de atribuir a un
+problema temporal o funcional un error originado por la carga
+de un programa incorrecto.
+
+Para la validación sobre la tarjeta DE1-SoC se seleccionó la
+frecuencia candidata más alta que satisfizo las restricciones
+temporales establecidas, siempre que se hubiera determinado
+previamente la condición de los candidatos de mayor frecuencia.
+Estos últimos podían descartarse por la inexistencia de una
+configuración realizable del PLL, por el incumplimiento documentado
+de alguna restricción temporal o por un fallo funcional confirmado.
+
+Si la implementación seleccionada no superaba las pruebas
+funcionales descritas en la \cref{sec:protocolo_revision},
+se continuaba la evaluación con la siguiente frecuencia
+candidata inferior.
+
+Los errores de las herramientas, las discrepancias en la
+configuración del reloj y la ausencia de evidencia suficiente
+no se consideraron motivos válidos para descartar una frecuencia.
+En estos casos, el resultado permaneció indeterminado hasta
+resolver la situación, puesto que no era posible confirmar
+una frecuencia inferior como la mayor frecuencia admisible
+sin conocer previamente el resultado de los candidatos superiores.
+
+Finalmente, se registró si la frecuencia seleccionada correspondía
+al límite superior del intervalo de búsqueda o si ninguna de
+las frecuencias evaluadas satisfacía los criterios de aceptación
+establecidos.
+
+
+\subsection{Validación funcional y selección en placa}
+\label{sec:protocolo_revision}
+\label{subsec:cambios_protocolo}
+
+La validación funcional sobre la tarjeta DE1-SoC tuvo como
+propósito comprobar que las implementaciones que alcanzaron
+el cierre temporal conservaran un comportamiento funcional
+correcto al ejecutar los programas de prueba con la frecuencia
+de reloj seleccionada.
+
+Cada ejecución comenzó con una nueva programación de la FPGA
+mediante la interfaz JTAG (\textit{Joint Test Action Group}),
+utilizando el mismo archivo de configuración en formato SOF
+(\textit{SRAM Object File}). Este procedimiento permitió
+restablecer el contenido inicial de las memorias y mantener
+las mismas condiciones de partida entre ejecuciones.
+
+Durante la programación se mantuvo activa la señal de reinicio
+del procesador. Una vez finalizado este proceso, se liberó el
+reinicio y se permitió que el programa se ejecutara de manera
+continua. Al concluir la ejecución, se comprobó su finalización
+mediante la consola de visualización y se registraron los
+valores de los contadores de desempeño junto con el estado
+de salida del programa.
+
+Una implementación se consideró funcionalmente válida cuando,
+en dos arranques independientes de la misma configuración,
+el estado de salida fue igual a uno y los valores correspondientes
+al número de ciclos de reloj y de instrucciones retiradas
+coincidieron exactamente con los valores de referencia del
+mismo ejecutable, microarquitectura y semilla de ajuste.
+
+Para los programas de prueba sintéticos, los valores de
+referencia se contrastaron previamente con los resultados de
+la simulación funcional validada. Esta comparación permitió
+comprobar que el comportamiento temporal del procesador,
+expresado en número de ciclos, y la cantidad de instrucciones
+completadas se conservaran durante la ejecución sobre la FPGA.
+
+En el caso de CoreMark, configurado para realizar 2000 iteraciones,
+se utilizaron como referencia los resultados de una ejecución
+previa sobre la tarjeta con el mismo archivo binario, cuyo
+estado de salida indicaba que las comprobaciones internas
+de redundancia cíclica (CRC) habían sido satisfactorias.
+
+El resultado de la ejecución se obtuvo mediante la lectura
+del registro \texttt{x10} para los programas sintéticos y
+del registro \texttt{x5} para CoreMark. En este último caso,
+la evidencia registrada mediante la consola correspondió al
+estado de salida de las comprobaciones internas, sin incluir
+los valores individuales de CRC.
+
+La finalización de los programas se identificó mediante una
+escritura en la dirección de memoria denominada \texttt{tohost},
+ubicada en \texttt{0x708} para los programas sintéticos y
+en \texttt{0x6000} para CoreMark.
+
+Con el fin de evitar el descarte de una frecuencia a partir
+de una observación aislada, los fallos funcionales debían
+confirmarse mediante dos lecturas de fallo coincidentes,
+revisadas por el operador y respaldadas mediante capturas
+de la consola de visualización.
+
+Cuando los resultados de las ejecuciones eran discordantes
+o no se disponía de evidencia suficiente para comprobar la
+finalización del programa, la implementación permanecía
+pendiente de diagnóstico. Por tanto, estas situaciones no
+se consideraron fallos funcionales confirmados ni permitieron
+descartar directamente la frecuencia evaluada.
+
+
+\subsection{Frecuencias y métricas de implementación}
 \label{subsec:sintesis_replicas}
 
-Después de la ubicación y el enrutamiento, se extrajo del informe
-temporal de Quartus la frecuencia máxima estimada para el reloj del
-procesador en el modelo lento de \SI{1100}{\milli\volt} y
-\SI{85}{\celsius}, utilizado como condición común de análisis.
-El informe de ajuste proporcionó la ocupación del sistema completo,
-incluidos los recursos de las memorias, los contadores y la consola.
+Durante la búsqueda de la frecuencia de operación se distinguen dos
+valores. El primero corresponde a la frecuencia objetivo $q$,
+establecida dentro del intervalo de búsqueda, mientras que el segundo
+corresponde a la frecuencia nominal efectiva que puede generar el PLL
+de la FPGA. Esta última se determina a partir de las relaciones de
+multiplicación y división de los relojes reportados por TimeQuest
+después del proceso de ajuste. Debido a que el PLL admite relaciones
+discretas de multiplicación y división, la frecuencia obtenida puede
+diferir ligeramente del valor solicitado.
 
-Antes de ejecutar cada programa en placa, se comprobó el cumplimiento
-de los tiempos de establecimiento y retención a los relojes
-configurados. Al programar la FPGA se restableció el contenido
-inicial de las memorias para comenzar la ejecución con la imagen
-correspondiente.
+En esta investigación se denomina frecuencia validada en placa a la
+frecuencia nominal efectiva de una implementación que satisface las
+restricciones temporales y supera las pruebas funcionales descritas
+en las \cref{subsec:busqueda_frecuencia,sec:protocolo_revision}.
+La validación sobre la tarjeta permite comprobar que el procesador
+ejecuta correctamente el programa con la configuración de reloj
+seleccionada. Sin embargo, el valor de la frecuencia utilizado para
+calcular las métricas de desempeño sigue siendo nominal, puesto que
+se obtiene de los informes de implementación y no de una medición
+instrumental de la señal de reloj.
 
-\subsection{Medición del CPI y la tasa de procesamiento}
+Para caracterizar el comportamiento temporal de las implementaciones,
+se extrajeron los valores correspondientes a las columnas
+\textit{Fmax} y \textit{Restricted Fmax} del informe
+\textit{Fmax Summary} de TimeQuest, para el reloj del procesador
+y los modelos de temporización en los que se encontraban disponibles.
+
+La frecuencia máxima estimada ($f_{\max}$) representa la mayor
+frecuencia de operación compatible con los requisitos de tiempo
+de establecimiento de las rutas pertenecientes a un mismo dominio
+de reloj. Por su parte, la frecuencia máxima restringida incorpora
+limitaciones adicionales relacionadas con el tiempo de retención,
+el ancho mínimo de pulso y el período mínimo de reloj
+\parencite{AlteraReportClockFmaxSummary}.
+
+Para mantener condiciones homogéneas en la comparación de estas
+estimaciones, se utilizó como referencia el modelo de temporización
+lento a \SI{85}{\celsius} y \SI{1100}{\milli\volt}. No obstante,
+estos valores no constituyen por sí solos un criterio suficiente
+para determinar la frecuencia de operación del sistema. La selección
+definitiva depende del cumplimiento de las restricciones temporales
+a la frecuencia configurada, incluidas las transferencias entre
+dominios de reloj, y de la validación funcional sobre la tarjeta.
+
+La utilización de recursos físicos se determinó a partir de los
+informes generados durante el proceso de ajuste en Quartus Prime.
+Se registró la cantidad de módulos lógicos adaptativos (ALM),
+registros, bloques de memoria dedicados M10K y bloques de
+procesamiento digital de señales (DSP).
+
+Estos recuentos corresponden al sistema completo implementado sobre
+la FPGA Intel Cyclone V de la tarjeta DE1-SoC, incluyendo el
+procesador y los componentes auxiliares integrados en cada
+configuración. Por tanto, tanto la utilización de recursos como
+las estimaciones de frecuencia máxima están condicionadas por las
+características físicas del dispositivo y por el proceso de
+implementación. Los resultados permiten comparar ambas
+microarquitecturas bajo las condiciones experimentales del estudio,
+pero no pueden generalizarse directamente a otras plataformas o
+tecnologías de fabricación.
+
+
+\subsection{Conteos de ejecución y métricas de desempeño}
 \label{subsec:medicion_cpi}
 
-Los ciclos y las instrucciones retiradas se registraron mediante dos
-contadores de \SI{64}{\bit}. En el monociclo, el conteo de ciclos
-comienza con la primera instrucción válida, mientras que en la
-arquitectura segmentada empieza al habilitarse la ejecución y, por
-tanto, incluye el llenado inicial de las etapas. Desde ese punto
-de partida, cada diseño contabiliza los ciclos que transcurren
-durante las detenciones por riesgos y por operaciones de varios
-ciclos.
+Para caracterizar el desempeño de ambas microarquitecturas se
+incorporaron dos contadores de 64 bits en el diseño del procesador.
+El primero registra los ciclos de reloj transcurridos durante la
+ejecución del programa, mientras que el segundo contabiliza las
+instrucciones retiradas. Se considera retirada una instrucción
+cuando completa válidamente su ejecución, independientemente de
+si modifica o no el banco de registros.
 
-En monociclo, la división se contabiliza como una sola instrucción
-al completarse, aunque durante la espera siga avanzando el contador
-de ciclos. En la arquitectura segmentada, el retiro se registra
-cuando una instrucción válida completa su paso por WB. El conteo
-incluye las instrucciones nulas legítimas, los saltos y los
-almacenamientos que se retiran, y excluye las posiciones invalidadas.
+El inicio del conteo de ciclos se establece de acuerdo con la
+organización interna de cada microarquitectura. En el procesador
+monociclo, el conteo comienza con la primera instrucción válida,
+mientras que en el procesador segmentado se inicia cuando se
+habilita la ejecución, incluyendo los ciclos necesarios para el
+llenado inicial de las etapas.
 
-En ambos diseños, la ventana de medición termina al retirarse la
-instrucción que escribe un valor no nulo en \texttt{tohost}. Ese
-retiro queda incluido en los conteos y marca el momento en que
-se congelan los contadores activos y las copias que publica la
-consola. La escritura de un código de fallo también cierra la
-ventana, aunque esa ejecución se descarta de la comparación de
-desempeño.
+En ambos casos se contabilizan los ciclos adicionales requeridos
+por las operaciones de varios ciclos. En el procesador segmentado
+también se incluyen los ciclos asociados a la resolución de riesgos
+entre instrucciones. De esta manera, el conteo permite representar
+tanto los ciclos en los que se retiran instrucciones como aquellos
+en los que no se completa ninguna debido a las condiciones internas
+de ejecución.
 
-Con $C$ ciclos, $N$ instrucciones y una frecuencia $f$, las métricas se
-definen mediante
+El conteo de instrucciones retiradas sigue un criterio diferente
+al de los ciclos de reloj. En el procesador monociclo, una
+instrucción de división se contabiliza una sola vez, cuando se
+libera la retención y avanza el contador de programa. El
+resultado se escribe en el banco de registros en el ciclo previo.
+
+En el procesador segmentado, el retiro se registra cuando una
+instrucción válida completa la etapa de escritura de resultados
+(WB). Este criterio incluye los saltos, los almacenamientos en
+memoria y las instrucciones nulas (NOP) válidas, incluso cuando
+estas instrucciones no producen una escritura en el banco de
+registros. Por el contrario, las posiciones vacías y las
+instrucciones invalidadas durante la ejecución no incrementan
+el contador, puesto que no representan instrucciones retiradas.
+
+Para establecer una condición de finalización común, la ventana
+de medición termina cuando se retira la instrucción que escribe
+un valor distinto de cero en la dirección de memoria
+\texttt{tohost}. Los conteos finales incluyen tanto esta
+instrucción como los ciclos necesarios para completar su ejecución.
+
+En ese momento, los valores de ambos contadores se almacenan en
+registros que permanecen inalterados para su posterior lectura
+mediante la consola de visualización. Esto permite recuperar los
+resultados correspondientes al instante de finalización del
+programa, sin que los ciclos posteriores modifiquen los valores
+registrados.
+
+Durante la verificación funcional mediante simulación se comprobó
+que los valores almacenados coincidieran con los contadores
+activos inmediatamente después del retiro de la instrucción de
+finalización, como se describe en la
+\cref{sec:verificacion_cpi}.
+
+A partir del número total de ciclos de reloj $C$ y del número
+de instrucciones retiradas $N$, se calcularon el promedio de
+ciclos por instrucción (CPI) y el promedio de instrucciones
+retiradas por ciclo (IPC), mediante las expresiones
+
 \begin{equation}
   \label{eq:cpi}
-  \mathrm{CPI}=\frac{C}{N},\qquad \mathrm{IPC}=\frac{N}{C}.
+  \mathrm{CPI} = \frac{C}{N},
+  \qquad
+  \mathrm{IPC} = \frac{N}{C}.
 \end{equation}
+
+El CPI expresa la cantidad media de ciclos de reloj empleados
+por cada instrucción retirada durante la ventana de medición,
+mientras que el IPC indica cuántas instrucciones se retiran,
+en promedio, por cada ciclo. Ambas métricas permiten analizar
+el comportamiento de las microarquitecturas para una carga de
+trabajo determinada, sin depender directamente de la frecuencia
+de operación.
+
+Sin embargo, una microarquitectura con un CPI menor no
+necesariamente completa un programa en menos tiempo, puesto
+que la duración de cada ciclo también depende de la frecuencia
+del reloj. Para considerar ambos factores, se calcularon la
+tasa de procesamiento $R$ y el tiempo nominal de ejecución $T$
+a partir de la frecuencia validada en placa $f$, expresada
+en hercios.
+
 \begin{equation}
   \label{eq:throughput}
-  R=\frac{Nf}{C}=\frac{f}{\mathrm{CPI}},\qquad T=\frac{C}{f}.
+  R = \frac{Nf}{C} = \frac{f}{\mathrm{CPI}},
+  \qquad
+  T = \frac{C}{f}.
 \end{equation}
-Con $f$ en hercios, $R$ expresa las instrucciones retiradas por
-segundo y $T$ la duración de la ejecución en segundos. El reloj
-configurado permite calcular ambos valores para la ejecución en
-placa, mientras que una frecuencia común permite comparar los
-tiempos que resultarían de los conteos de ambos diseños bajo esa
-condición. Cuando se usa la frecuencia máxima estimada, los valores
-son proyecciones.
 
-Cada lectura de los contadores congelados en la consola se registró
-junto con el programa, la microarquitectura, la semilla y el reloj
-de ejecución. En simulación se comprobó que las copias congeladas
-coincidieran con los contadores activos después de retirarse la
-escritura de finalización, como se detalla en la
-\cref{sec:verificacion_cpi}.
+La tasa de procesamiento $R$ representa el número medio de
+instrucciones retiradas por segundo, mientras que $T$ expresa
+el tiempo nominal, en segundos, necesario para completar la
+ventana de ejecución establecida.
+
+Estas métricas permiten analizar si una frecuencia de operación
+superior compensa los ciclos adicionales introducidos por la
+organización interna de una microarquitectura. A diferencia
+del CPI y del IPC, sus valores dependen tanto del comportamiento
+del procesador durante la ejecución del programa como de las
+características temporales de su implementación sobre la FPGA.
+
+Cuando se sustituye la frecuencia validada en placa por la
+frecuencia máxima estimada $f_{\max}$, las métricas resultantes
+representan una proyección del desempeño para los conteos de
+ejecución observados. Esta proyección debe distinguirse del
+desempeño calculado para las configuraciones que fueron
+validadas funcionalmente sobre la tarjeta.
+
+Como parte de la caracterización preliminar realizada con
+CoreMark de 2000 iteraciones, se calculó un indicador
+complementario que relaciona la tasa de procesamiento proyectada
+con la utilización de módulos lógicos adaptativos. Su propósito
+es determinar en qué medida el desempeño estimado de cada
+microarquitectura justifica la cantidad de recursos lógicos
+utilizados para su implementación.
+
+Para cada microarquitectura $a$, el indicador se calculó a partir
+del CPI obtenido durante la ejecución sobre la tarjeta, la
+ocupación media de módulos lógicos adaptativos $L_a$ y la
+frecuencia máxima media $\overline{f}_a$ obtenida de las cinco
+compilaciones de caracterización.
+
+\begin{equation}
+  \label{eq:eficiencia}
+  E_a =
+  \frac{1000\,\overline{f}_a}{\mathrm{CPI}_a L_a},
+  \qquad
+  E_{\mathrm{rel}} =
+  \frac{E_{\mathrm{seg}}}{E_{\mathrm{mono}}}.
+\end{equation}
+
+Al expresar la frecuencia en megahercios, el indicador $E_a$
+representa la cantidad proyectada de millones de instrucciones
+retiradas por segundo por cada mil ALM. La relación
+$E_{\mathrm{rel}}$ permite comparar este indicador entre las
+dos microarquitecturas. Un valor superior a la unidad indica
+que la implementación segmentada proporciona una mayor tasa
+de procesamiento proyectada por unidad de recurso lógico,
+mientras que un valor inferior favorece a la implementación
+monociclo.
+
+La interpretación de este indicador se limita a la utilización
+de ALM y a las características de la FPGA empleada. Por tanto,
+no representa una medida de eficiencia energética ni permite
+caracterizar por sí solo el costo total de implementación.
+La utilización de registros, bloques de memoria dedicados
+M10K y bloques DSP se analiza de manera independiente mediante
+los recuentos obtenidos de los informes de implementación.
+
 
 \subsection{Tratamiento estadístico de los resultados}
 \label{subsec:estadistica}
 
-La frecuencia máxima y la ocupación se resumieron mediante la media
-y la desviación estándar muestral de las cinco compilaciones de
-caracterización de cada diseño. Para comparar los tiempos de cada
-programa, se emparejaron las implementaciones por semilla $i$ y se
-calculó la aceleración $S_i$ como el cociente entre sus duraciones.
+La comparación del desempeño se realiza mediante el emparejamiento
+de las implementaciones monociclo y segmentada correspondientes
+a una misma carga de trabajo. Cada par está conformado por dos
+implementaciones que utilizan el mismo ejecutable y fueron
+obtenidas con la misma semilla de ajuste $i$. De esta manera,
+se mantiene un criterio común de comparación entre las
+compilaciones correspondientes a ambas microarquitecturas.
+
+Para cada par se calcula el factor de aceleración $S_i$ de la
+microarquitectura segmentada respecto a la monociclo. Este
+indicador se obtiene a partir de los tiempos nominales de
+ejecución, calculados mediante el número de ciclos validados
+$C_{a,i}$ y la frecuencia de operación validada $f_{a,i}$ de
+cada microarquitectura $a$, conforme a lo establecido en la
+\cref{subsec:sintesis_replicas}.
+
 \begin{equation}
-\label{eq:speedup}
-S_i=\frac{T_{\mathrm{mono},i}}{T_{\mathrm{seg},i}},\qquad
-T_{a,i}=\frac{C_{a,i}}{f_{a,i}},\qquad
-\overline{S}=\frac{1}{n}\sum_{i=1}^{n}S_i.
+  \label{eq:speedup}
+  S_i =
+  \frac{T_{\mathrm{mono},i}}{T_{\mathrm{seg},i}},
+  \qquad
+  T_{a,i} =
+  \frac{C_{a,i}}{f_{a,i}},
+  \qquad
+  \overline{S} =
+  \frac{1}{n}\sum_{i=1}^{n}S_i.
 \end{equation}
-En la evaluación principal, $C_{a,i}$ procede de la ejecución en
-placa de CoreMark y $f_{a,i}$ es el reloj configurado para la
-microarquitectura $a$. Se consideró que había una ventaja temporal
-si la media de los cinco cocientes superaba la unidad por más de
-una desviación estándar muestral. El criterio compara el margen de
-ventaja con la dispersión observada entre pares. Si cada diseño
-registra el mismo número de ciclos en todas sus semillas a reloj
-fijo, los cocientes son iguales, la desviación es cero y basta con
-comparar la media con uno. Se trata de una regla descriptiva de los
-cinco pares, sin un nivel de confianza asociado.
 
-En las proyecciones de las ejecuciones en placa se conservó el
-conteo observado y se sustituyó el reloj de operación por la frecuencia
-máxima estimada de la implementación que produjo cada lectura.
-Las proyecciones de los seis programas validados en simulación
-usaron, para ambas microarquitecturas, las frecuencias máximas de las
-compilaciones de caracterización con CoreMark de 2000 iteraciones.
-El \cref{app:resultados_semillas} presenta los valores por semilla
-de frecuencia máxima y aceleración de la campaña en placa.
+Un factor de aceleración superior a la unidad indica que el
+procesador segmentado completa la carga de trabajo en menos
+tiempo que el procesador monociclo. Un valor inferior a la
+unidad indica que el procesador monociclo presenta un menor
+tiempo de ejecución, mientras que un valor igual a uno
+representa tiempos de ejecución equivalentes.
 
-El cociente $C_{\mathrm{seg},i}/C_{\mathrm{mono},i}$ indica qué
-relación debe haber entre la frecuencia de la arquitectura segmentada
-y la del monociclo para que las dos tarden lo mismo.
-Ese umbral permite interpretar la comparación a una frecuencia
-común, a los relojes de operación y a las frecuencias máximas
-estimadas.
+La comparación también permite determinar la relación de
+frecuencias necesaria para compensar las diferencias en el
+número de ciclos empleados por ambas microarquitecturas.
+A partir de la condición de igualdad entre los tiempos
+de ejecución, se obtiene
 
-El costo en lógica se examinó mediante la tasa proyectada por cada
-mil ALM en CoreMark de 2000 iteraciones. Para cada microarquitectura
-se combinaron el CPI obtenido en placa, la ocupación media $L_a$
-en ALM y la frecuencia máxima media $\overline{f}_a$ de las
-compilaciones de caracterización.
 \begin{equation}
-\label{eq:eficiencia}
- E_a=\frac{1000\,\overline{f}_a}{\mathrm{CPI}_a L_a},\qquad
- E_{\mathrm{rel}}=\frac{E_{\mathrm{seg}}}{E_{\mathrm{mono}}}.
+  \frac{f_{\mathrm{seg},i}}{f_{\mathrm{mono},i}}
+  =
+  \frac{C_{\mathrm{seg},i}}{C_{\mathrm{mono},i}}.
 \end{equation}
-Con la frecuencia en megahercios, $E_a$ se expresa en millones de
-instrucciones por segundo por cada mil ALM y $E_{\mathrm{rel}}$
-relaciona los valores de ambos diseños. Como la tasa se normaliza
-por la ocupación en ALM, los demás recursos se comparan a partir
-de sus propios conteos.
 
-\section{Programas de prueba y cargas de trabajo}
-\label{sec:benchmarks_programas}
+Por tanto, para que el procesador segmentado complete la carga
+de trabajo en menos tiempo, la relación entre su frecuencia
+de operación y la del procesador monociclo debe superar la
+relación entre sus respectivos conteos de ciclos.
 
-La comparación de desempeño combinó cuatro programas sintéticos,
-cada uno centrado en un patrón de ejecución, con CoreMark como
-carga de referencia en placa. Los sintéticos permiten relacionar
-los conteos de ciclos con mecanismos concretos del procesador,
-mientras que CoreMark combina operaciones de distinta naturaleza
-en un mismo programa.
+Esta condición permite interpretar los resultados más allá de
+la comparación directa de frecuencias. Una frecuencia superior
+en la microarquitectura segmentada solo representa una ventaja
+en el tiempo de ejecución cuando es suficiente para compensar
+los ciclos adicionales que puedan introducirse durante el
+procesamiento de las instrucciones.
 
-En \textit{Dependencias}, cada suma utiliza el resultado de la
-anterior, lo que permite examinar las dependencias de lectura
-después de escritura (RAW) que el reenvío resuelve sin detener
-las sumas. El conteo total incluye además los saltos del bucle y,
-en la microarquitectura segmentada, el llenado de las etapas.
-\textit{Carga y uso} examina el caso en que el resultado todavía
-no está disponible. En cada una de sus 111 iteraciones se ejecutan
-cuatro parejas formadas por una carga de memoria y la instrucción
-que consume inmediatamente el dato. El total recoge tanto la
-espera por los datos como los ciclos de control del bucle.
+Para cada carga de trabajo se registran la media, el valor
+mínimo, el valor máximo y la desviación estándar muestral de
+los factores de aceleración obtenidos. Las frecuencias validadas
+y los tiempos nominales de ejecución también se resumen de
+manera independiente para cada microarquitectura.
 
-En \textit{Saltos}, la primera bifurcación se toma en cada una de
-las 1000 iteraciones y la segunda retorna al inicio del bucle salvo
-en la última. Los 1999 saltos tomados permiten examinar el costo de
-redirigir la búsqueda.
+La media permite caracterizar la aceleración observada entre
+las implementaciones evaluadas, mientras que la desviación
+estándar representa la dispersión de los resultados entre
+las distintas semillas de ajuste. Para una muestra de $n$
+pares, la desviación estándar se calcula mediante
 
-\textit{Extensión M} ejecuta una división y una multiplicación en
-cada una de sus 30 iteraciones. Como la división utiliza el mismo
-algoritmo iterativo en ambos
-diseños, este programa permite examinar el peso de la espera por
-el divisor en el total de ciclos y la diferencia entre las dos
-microarquitecturas.
+\begin{equation}
+  s_S =
+  \sqrt{
+    \frac{1}{n-1}
+    \sum_{i=1}^{n}
+    \left(S_i-\overline{S}\right)^2
+  }.
+\end{equation}
 
-Se utilizó la implementación de CoreMark de EEMBC para procesar
-listas, matrices y máquinas de estados \parencite{EEMBC2009CoreMark}.
-Las variantes de una, diez y 2000 iteraciones se compilaron para
-RV32IM con optimización \texttt{-O2} y la convención ILP32, en la que
-los enteros, los enteros largos y los punteros tienen \SI{32}{\bit}.
-En las tres variantes se mantuvieron la configuración de desempeño
-y los 2000 bytes de memoria estática de trabajo.
+Adicionalmente, para clasificar los resultados individuales,
+se considera que existe un empate entre ambas microarquitecturas
+cuando se cumple la condición $\lvert S_i-1\rvert \leq 10^{-9}$.
+Esta tolerancia permite evitar que diferencias numéricas
+despreciables sean interpretadas como ventajas de desempeño.
 
-Como las memorias de instrucciones y de datos tienen espacios
-independientes, el código de CoreMark comienza en \texttt{0x0000}
-en la primera y los datos, incluidos los de solo lectura, se
-enlazan en la ventana lógica que empieza en \texttt{0x6000} y
-termina justo antes de \texttt{0x7000}. \texttt{tohost} ocupa el
-inicio de esta ventana y la pila crece desde su límite superior.
-La selección de las posiciones mediante los bits de dirección
-correspondientes a los \SI{4}{\kibi\byte} de la memoria física
-permite representar toda la ventana en ese arreglo. La preparación
-de las imágenes utiliza el mismo direccionamiento.
+Para evaluar la hipótesis de investigación se establece un
+criterio descriptivo que considera tanto la aceleración media
+como la variabilidad observada entre las cinco semillas.
+Una carga de trabajo se considera favorable a la
+microarquitectura segmentada cuando se cumple
 
-El programa contrasta los CRC obtenidos con los esperados y
-comunica el resultado mediante su estado de salida. Como el
-temporizador de la adaptación de CoreMark a la placa devuelve
-cero, el tiempo y las iteraciones por segundo se calcularon con
-los ciclos registrados y el reloj de ejecución. La tasa obtenida
-describe el ejecutable evaluado y queda fuera del procedimiento
-de validación de una puntuación oficial de CoreMark.
+\begin{equation}
+  \overline{S}-s_S > 1.
+\end{equation}
 
-\section{Criterios de aceptación de las mediciones en placa}
-\label{sec:protocolo_revision}
-\label{subsec:cambios_protocolo}
+Esta condición exige que la ventaja media del procesador
+segmentado respecto al monociclo sea superior a la dispersión
+observada en los factores de aceleración. De esta manera,
+no se considera suficiente obtener una aceleración media
+superior a la unidad cuando su magnitud es pequeña en
+relación con la variabilidad de los resultados.
 
-Para aceptar una observación, el programa debía alcanzar el estado
-de finalización y los contadores de ciclos e instrucciones retiradas
-debían estar disponibles en la consola. En los sintéticos se exigió
-que ambos conteos coincidieran con los obtenidos al simular el mismo
-ejecutable. En CoreMark de 2000 iteraciones se leyó en la consola
-el registro \texttt{x5}, cuyo estado de salida indicaba si las
-comprobaciones de CRC habían sido satisfactorias. La captura
-conservó ese estado de salida, sin registrar los valores
-individuales de CRC.
+La hipótesis de investigación recibe respaldo descriptivo
+cuando al menos tres de las cinco cargas de trabajo satisfacen
+esta condición. Este criterio se utiliza para interpretar
+los resultados dentro del alcance experimental establecido
+y no constituye una prueba de significancia estadística ni
+se encuentra asociado a un nivel de confianza.
 
-La reproducibilidad entre implementaciones físicas se examinó
-comparando los conteos de cada programa y microarquitectura a
-través de las cinco semillas. También se verificó que ambos diseños
-retiraran la misma cantidad de instrucciones al ejecutar el mismo
-binario.
+Los resultados parciales indican la cantidad de pares que
+han completado el procedimiento de validación. La evaluación
+global de la hipótesis requiere disponer de los 25 pares
+previstos, correspondientes a las cinco cargas de trabajo
+y las cinco semillas de ajuste.
+
+El análisis comparativo se presenta en el \cref{chap:resultados},
+mientras que los valores individuales correspondientes a cada
+semilla se documentan en el apéndice~\ref{app:resultados_semillas}.
+
+
+\subsection{Automatización y conservación de la evidencia}
+\label{subsec:trazabilidad_campanas}
+
+Con el propósito de garantizar la trazabilidad y facilitar la
+reproducción del procedimiento experimental, se estableció un
+flujo de trabajo que permite automatizar las compilaciones,
+verificar la integridad de los archivos y conservar la evidencia
+generada durante la evaluación de cada implementación.
+
+Durante la búsqueda de frecuencias se mantienen constantes
+los archivos fuente del diseño a nivel de transferencia de
+registros (RTL), las restricciones temporales y las asignaciones
+de pines de la FPGA. También se recuperan de la caracterización
+preliminar los archivos ejecutables, las imágenes de
+inicialización de las memorias y la plantilla utilizada por
+la consola de visualización.
+
+La integridad de estos archivos se comprueba mediante sus
+huellas digitales, calculadas con el algoritmo criptográfico
+SHA-256 (\textit{Secure Hash Algorithm 256}). Esta comprobación
+permite identificar modificaciones en los archivos empleados
+y verificar que las nuevas compilaciones utilicen las mismas
+entradas que las implementaciones de referencia.
+
+Los manifiestos de configuración identifican la revisión del
+diseño utilizada para parametrizar la frecuencia de reloj y
+establecen su relación con los archivos de entrada y los
+conteos de referencia correspondientes a cada carga de trabajo.
+
+Cada compilación se realiza en un proyecto independiente,
+lo que permite conservar por separado los informes y archivos
+de configuración generados para cada frecuencia candidata.
+El procedimiento puede reanudarse a partir de los resultados
+disponibles, siempre que se compruebe la integridad de la
+evidencia previamente almacenada.
+
+La programación de la FPGA, la comprobación de integridad
+de los archivos y la consolidación de los resultados se
+realizan de manera automatizada. Sin embargo, el control
+del reinicio del procesador y la lectura de los resultados
+presentados en la consola de visualización requieren la
+intervención de un operador.
+
+La incorporación de resultados procedentes de las pruebas
+piloto está condicionada a la compatibilidad de las
+condiciones experimentales. Para ello, se comprueba la
+correspondencia de los archivos de entrada, las configuraciones
+de reloj, la versión de Quartus Prime, el número de hilos
+utilizados durante el ajuste y los archivos de configuración.
+
+Para cada frecuencia candidata se conservan la configuración
+de reloj solicitada, la frecuencia obtenida después del
+ajuste, los informes de implementación, la decisión adoptada
+durante su evaluación y la huella digital del archivo de
+configuración de la FPGA en formato SOF.
+
+De igual manera, cada arranque se vincula con el ejecutable,
+el archivo de configuración utilizado y los registros
+correspondientes a la programación de la tarjeta y a la
+lectura de los resultados. Esto permite identificar las
+condiciones bajo las cuales se obtuvo cada medición y
+comprobar su correspondencia con la implementación evaluada.
+
 
 \section{Alcance y limitaciones del estudio}
 \label{sec:alcance_limitaciones}
 
-La comparación comprende dos sistemas completos, con sus memorias,
-instrumentación y visualización, en una sola FPGA y con una misma
-configuración de herramientas. Las cinco semillas permiten describir
-la variación entre ajustes bajo esas condiciones. El diseño
-experimental deja fuera las variaciones de temperatura, alimentación
-y tecnología, y la disponibilidad de una sola lectura validada por
-archivo de configuración impide estimar estadísticamente la
-repetibilidad de las lecturas de ese mismo archivo.
+La comparación experimental se realiza entre dos sistemas
+completos que incluyen el procesador, las memorias, la
+instrumentación de desempeño y los componentes de
+visualización correspondientes a cada microarquitectura.
+Ambas implementaciones se evalúan sobre una misma tarjeta
+DE1-SoC y mediante una misma versión de Quartus Prime.
+Por tanto, los resultados de frecuencia y utilización de
+recursos caracterizan al conjunto del sistema implementado
+y no exclusivamente al núcleo del procesador.
 
-Los resultados de desempeño se circunscriben a los patrones de los
-programas sintéticos, a la carga complementaria de CoreMark y a las
-organizaciones de memoria evaluadas. Ambas implementaciones cupieron
-en la FPGA y superaron los casos ejecutados, cuyo alcance funcional
-incluye las restricciones de modo máquina documentadas en el
-\cref{chap:verificacion}. El \cref{chap:resultados} presenta la
-comprobación de los conteos para las cinco semillas de cada
-combinación evaluada en placa. El consumo energético y el aprendizaje
-de los estudiantes quedaron fuera del alcance de la evaluación.
+La mayor frecuencia validada para cada implementación está
+condicionada por los intervalos de búsqueda establecidos,
+las configuraciones realizables del PLL, las restricciones
+temporales y la distribución física de los recursos dentro
+de la FPGA. En consecuencia, los valores obtenidos representan
+las mayores frecuencias admisibles entre las configuraciones
+evaluadas, sin que esto implique haber determinado el límite
+absoluto de operación de cada microarquitectura.
+
+Las cinco semillas de ajuste permiten caracterizar la
+variabilidad introducida por los algoritmos de ubicación
+y enrutamiento dentro del flujo de implementación utilizado.
+Sin embargo, no permiten generalizar dicha variabilidad a
+otras herramientas de síntesis, dispositivos FPGA o
+configuraciones de implementación.
+
+De igual manera, los resultados de desempeño se limitan a
+las cinco cargas de trabajo seleccionadas y a las
+organizaciones de memoria empleadas durante el estudio.
+El comportamiento de ambas microarquitecturas puede variar
+ante programas con diferentes patrones de dependencias,
+accesos a memoria, saltos y operaciones de varios ciclos.
+
+Las condiciones de tensión y temperatura consideradas
+durante el análisis temporal corresponden a los modelos
+proporcionados por TimeQuest. Estas condiciones no se
+reproducen mediante un control físico de la tensión de
+alimentación y la temperatura durante las ejecuciones
+sobre la tarjeta.
+
+Tampoco se realiza una medición instrumental de la frecuencia
+del reloj. Los valores utilizados para calcular las métricas
+de desempeño corresponden a las frecuencias nominales
+reportadas por las herramientas de implementación.
+
+En cuanto a la interfaz de vídeo, el presupuesto de desfase
+temporal y las cargas eléctricas considerados durante el
+análisis de sensibilidad corresponden a supuestos establecidos
+en el modelo de temporización. No se realiza una
+caracterización eléctrica de las pistas de la tarjeta que
+permita comprobar experimentalmente dichos supuestos.
+
+La validación funcional sobre la tarjeta comprende la
+comprobación de la finalización del programa, el estado
+de salida y la concordancia de los conteos de ciclos e
+instrucciones retiradas con sus valores de referencia.
+
+La lectura de estos resultados se realiza manualmente
+mediante la consola de visualización y se repite después
+de volver a programar la FPGA con el mismo archivo de
+configuración. Este procedimiento permite comprobar la
+repetibilidad del comportamiento observado en los dos
+arranques, aunque no constituye una caracterización
+exhaustiva de la estabilidad del sistema durante períodos
+prolongados de funcionamiento.
+
+El alcance de la verificación funcional del conjunto de
+instrucciones implementado y de las operaciones
+correspondientes al modo máquina se documenta en el
+\cref{chap:verificacion}.
+
+Finalmente, la investigación no comprende la medición del
+consumo energético de las implementaciones ni la evaluación
+del impacto del módulo de visualización sobre el aprendizaje
+de los estudiantes. Aunque este último se desarrolla como
+una herramienta de apoyo docente, la determinación de su
+efectividad pedagógica requeriría un estudio experimental
+específico, con objetivos, participantes e instrumentos de
+evaluación diferentes a los establecidos en este trabajo.

@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\sisetup{group-digits=integer,group-minimum-digits=4,group-separator={\,},uncertainty-mode=separate}
+\caption{Conteos, CPI y tasa de procesamiento a las frecuencias validadas.}
+\label{tab:fc_full_conteos}
+\begin{tabular}{@{}l *{3}{S[table-format=9.0]} *{2}{S[table-format=1.4]} *{2}{S[table-format=2.2(2)]}@{}}
+\toprule
+ & & \multicolumn{2}{c}{Ciclos} & \multicolumn{2}{c}{CPI} &
+ \multicolumn{2}{c}{Millones de instr./s} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Carga & {Retiros} & {Mono.} & {Seg.} & {Mono.} & {Seg.} & {Mono.} & {Seg.} \\
+\midrule
+\inputtablerows{evidence/campana_frecuencia_fc-full/latex/tables/resumen_metricas_filas.tex}
+\bottomrule
+\end{tabular}
+\tablenote{Los conteos de cada microarquitectura coincidieron en las cinco semillas. La tasa se expresa como media y desviación estándar muestral.}
+\end{table}

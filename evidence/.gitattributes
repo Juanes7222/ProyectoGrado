@@ -1,3 +1,5 @@
 # Preserve the original bytes used by the campaign manifests.
 *_2026-11-17/** -text
 campana_fisica_2026-11-20/** -text
+campana_frecuencia_fc-full/**/*.json -text
+campana_frecuencia_fc-full/latex/** -text

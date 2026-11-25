@@ -1,14 +1,21 @@
 \chapter{Control del divisor secuencial en RTL}
 \label{app:rtl}
 
-Este apéndice reproduce el fragmento de RTL que genera las señales de control del divisor secuencial descrito en la~\cref{subsec:alu}. No se incluye como ilustración general del estilo de codificación, que ya queda descrito en la~\cref{sec:organizacion_rtl}, sino porque hay una decisión que resulta difícil de justificar en prosa sin mostrar el código. La señal \texttt{div\_busy} no puede depender únicamente del estado de la máquina, y el motivo se entiende al ver la condición que la genera.
+Este apéndice reproduce el fragmento de RTL que genera las señales de control del divisor secuencial descrito en la~\cref{subsec:alu}. El fragmento permite identificar cómo se inicia y se libera la retención del procesador.
 
 El fragmento muestra el control de la división en la unidad aritmético-lógica
 compartida. Los puntos suspensivos indican el reinicio de los registros
 internos, la preparación de los operandos y el cuerpo iterativo del
 algoritmo restaurador de base dos.
 
-En el ciclo en que la división se presenta a la ALU, el estado de la máquina todavía es \texttt{DIV\_IDLE}, de modo que un \texttt{div\_busy} derivado solo del estado se desactivaría y el contador de programa avanzaría antes de que el resultado estuviera escrito. El término combinacional \texttt{is\_div\_op} cubre ese ciclo, y la señal \texttt{div\_processed} lo limita a un único ciclo para que el procesador pueda retomar la ejecución una vez concluida la operación. La misma estructura explica por qué los casos especiales de división por cero y de desbordamiento con signo pasan directamente a \texttt{DIV\_DONE}. La escritura del resultado debe ocurrir mientras la instrucción de división sigue retenida en la etapa correspondiente.
+En el ciclo en que la división se presenta a la ALU, la máquina todavía está en
+\texttt{DIV\_IDLE}. El término combinacional \texttt{is\_div\_op} permite activar
+la retención desde ese primer ciclo. Al terminar \texttt{DIV\_DONE}, se activa
+\texttt{div\_processed} durante un ciclo para que la instrucción ya procesada pueda
+avanzar sin volver a iniciar el divisor. En el monociclo, el banco de registros
+captura el resultado en el flanco que cierra \texttt{DIV\_DONE}. En la segmentada,
+la instrucción avanza desde EX una vez liberada la retención y escribe su
+resultado al completar WB.
 
 \begin{lstlisting}[style=svstyle,
   caption={Fragmento del control de la división secuencial en \texttt{alu\_rv32im}.},
@@ -26,8 +33,15 @@ En el ciclo en que la división se presenta a la ALU, el estado de la máquina t
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
-            // ... reinicio de los registros internos ...
+            // ... reinicio de los demas registros internos ...
+            div_processed <= 1'b0;
         end else if (!hold) begin
+            case (div_state)
+                DIV_DONE: div_processed <= 1'b1;
+                DIV_IDLE: div_processed <= 1'b0;
+                default: ;
+            endcase
+
             case (div_state)
 
                 DIV_IDLE: begin

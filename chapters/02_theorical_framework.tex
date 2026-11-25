@@ -83,6 +83,18 @@ M, que incorpora ocho instrucciones aritméticas, \texttt{MUL}, \texttt{MULH},
 \texttt{REMU}. Al combinar el conjunto base RV32I con esta extensión, se
 obtiene una implementación RV32IM.
 
+Entre las instrucciones del conjunto base RV32I se encuentra
+\texttt{FENCE}, cuya función es establecer restricciones sobre
+el orden en que otros componentes del sistema observan las
+operaciones de acceso a memoria y de entrada/salida. La
+implementación de esta instrucción depende de la organización
+del procesador y de su sistema de memoria. La especificación
+RISC-V contempla que, en implementaciones sencillas donde
+los accesos ya satisfacen las restricciones de ordenamiento,
+\texttt{FENCE} pueda ejecutarse como una operación nula (NOP),
+sin necesidad de incorporar mecanismos adicionales de
+sincronización \parencite[cap.~2]{RISCV2019Manual}.
+
 Es importante distinguir entre el número de instrucciones definidas por la ISA
 y la cantidad de pruebas utilizadas para verificar su funcionamiento. Aunque
 RV32I comprende cuarenta instrucciones, las pruebas de conformidad se
@@ -203,6 +215,79 @@ ejecutado, de la microarquitectura y del criterio utilizado para contabilizar
 las instrucciones y los ciclos. Por ello, su análisis conjunto con la
 frecuencia máxima permite distinguir entre las mejoras en la ejecución de
 instrucciones y las limitaciones impuestas por la implementación física.
+
+\subsection{Análisis temporal y relojes generados}
+\label{subsec:timequest_relojes}
+
+TimeQuest es la herramienta de análisis estático de temporización
+integrada en Quartus Prime. Su propósito es determinar si los
+retardos de propagación de las señales permiten que el circuito
+funcione correctamente bajo las restricciones temporales
+establecidas. Una vez completado el proceso de ubicación y
+enrutamiento, la herramienta utiliza los retardos estimados de
+los elementos lógicos y de sus interconexiones para comprobar
+que las transferencias de datos entre elementos secuenciales
+satisfagan los requisitos temporales del diseño.
+
+El resultado de estas comprobaciones se expresa mediante la
+holgura temporal, que representa el margen disponible respecto
+al cumplimiento de una determinada restricción. Una holgura
+positiva indica que la restricción se satisface con un margen
+de tiempo disponible, mientras que una holgura igual a cero
+indica que se cumple en el límite establecido. Por el contrario,
+una holgura negativa señala una violación temporal, cuya
+magnitud representa el tiempo por el cual se incumple la
+restricción analizada
+\parencite[secc.~2.2.4 y 2.2.5]{Intel2024TimingAnalyzer}.
+
+Como parte de este análisis, TimeQuest proporciona un informe
+de frecuencia máxima en el que se presentan los valores de
+frecuencia máxima estimada ($f_{\max}$) y frecuencia máxima
+restringida para los relojes del diseño. La primera se determina
+a partir de los requisitos de tiempo de establecimiento,
+mientras que la segunda incorpora restricciones temporales
+adicionales. Estos valores permiten caracterizar los límites
+de operación estimados de la implementación, aunque no
+sustituyen la comprobación del conjunto de restricciones
+temporales a la frecuencia de reloj seleccionada
+\parencite[sec.~2.2.5.3]{Intel2024TimingAnalyzer}.
+
+Otro aspecto del análisis temporal corresponde a los relojes
+generados, los cuales se obtienen a partir de una señal de
+reloj de referencia y mantienen una relación temporal definida
+con ella. En un lazo de enganche de fase (PLL, por sus siglas
+en inglés), la frecuencia nominal de salida se determina
+mediante relaciones de multiplicación y división aplicadas
+a la frecuencia de entrada.
+
+TimeQuest incorpora estas relaciones al análisis temporal
+del circuito, considerando tanto el período de los relojes
+generados como la posición temporal de sus flancos. Esta
+información permite determinar el tiempo disponible para
+la propagación de los datos entre elementos secuenciales
+sincronizados por diferentes relojes o por distintos flancos
+de una misma señal de reloj.
+
+El análisis de la posición de los flancos adquiere especial
+importancia en la microarquitectura monociclo desarrollada,
+debido a que algunas transferencias de datos se realizan
+entre elementos sincronizados mediante flancos opuestos
+del reloj. Cuando un dato se genera en el flanco de subida
+y debe capturarse en el siguiente flanco de bajada, el
+intervalo nominal disponible entre ambos eventos corresponde
+a la mitad del período, siempre que la señal de reloj
+presente un ciclo de trabajo del \SI{50}{\percent}.
+
+En consecuencia, estas transferencias disponen de un intervalo
+nominal menor que aquellas realizadas entre flancos consecutivos
+de la misma polaridad. El tiempo disponible para la propagación
+de los datos también debe considerar los requisitos de los
+elementos secuenciales y los retardos asociados a la
+distribución del reloj. Por esta razón, la verificación
+temporal debe considerar tanto la frecuencia de operación
+como la posición relativa de los flancos de las señales
+de reloj involucradas
+\parencite[secc.~2.3.4.1 y 2.3.4.3--2.3.4.4]{Intel2024TimingAnalyzer}.
 
 
 \section{Memoria embebida y memoria síncrona en FPGA}

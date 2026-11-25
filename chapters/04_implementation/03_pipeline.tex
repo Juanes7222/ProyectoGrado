@@ -129,9 +129,9 @@ la instrucción dependiente en EX, porque esto impediría que la carga
 avanzara y que su resultado estuviera disponible posteriormente.
 
 Por otra parte, cuando se ejecuta una división, el registro conserva
-su contenido durante el tiempo que tarda la unidad secuencial en calcular
-el resultado. Así, la instrucción de división permanece en EX hasta que
-la operación finaliza y puede continuar hacia las etapas posteriores.
+su contenido durante el cálculo y el ciclo de cierre de la unidad
+secuencial. La instrucción permanece en EX hasta que se libera la
+retención y puede continuar hacia las etapas posteriores.
 
 
 
@@ -265,22 +265,20 @@ segmentadas.
 
 \paragraph{Detención durante las operaciones de división.}
 
-Cuando se ejecuta una instrucción de división, la unidad secuencial
-necesita varios ciclos para calcular el resultado. Durante este intervalo,
-la instrucción debe permanecer en EX y las demás etapas deben conservar
-la información de las instrucciones que ya se encuentran en el procesador.
+Una instrucción de división permanece en EX durante la recepción, el cálculo y
+el ciclo de cierre del divisor (\cref{subsec:alu}). Durante este intervalo se
+retienen el contador de programa y los registros IF/ID, ID/EX, EX/MEM y MEM/WB.
+También se suspenden los retiros de instrucciones en WB para evitar que se
+contabilice varias veces una instrucción retenida. Ante la dependencia inmediata
+después de una carga, en cambio, se detienen la búsqueda y la decodificación
+mientras las instrucciones más antiguas continúan por las etapas posteriores.
 
-Para conseguirlo, se retienen la frontera IF/ID, los tres registros interetapa y el
-contador de programa. De esta manera, se evita que las instrucciones
-avancen mientras la unidad de división todavía está trabajando y se
-conserva el estado necesario para continuar la ejecución cuando el
-resultado esté disponible.
-
-Este mecanismo de detención afecta simultáneamente a IF/ID, ID/EX,
-EX/MEM y MEM/WB. Se diferencia de los riesgos de datos descritos
-anteriormente, ya que estos últimos solo requieren detener la búsqueda
-y la decodificación, mientras las instrucciones más antiguas pueden
-continuar avanzando por las etapas posteriores.
+Una vez liberada la retención, la división avanza a MEM y se retira en WB.
+En la ejecución de \textit{Extensión M}, el avance a MEM ocurrió al cierre del
+ciclo~\num{35} y el retiro al cierre del ciclo~\num{37}, contados desde la
+recepción en EX. Los \num{34} ciclos de retención cuantifican la espera añadida
+por el divisor al flujo ordinario. El conteo hasta el retiro incluye además el
+tránsito por las etapas posteriores a EX.
 
 \paragraph{Derivación de datos desde WB hacia ID.}
 

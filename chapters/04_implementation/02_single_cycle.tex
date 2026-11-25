@@ -6,9 +6,13 @@ completa su ejecución en un único ciclo de reloj, con excepción de las operac
 CPI nominal es~\num{1} para las instrucciones del conjunto base RV32I y para las cuatro variantes de
 multiplicación de la extensión M (MUL, MULH, MULHU y MULHSU). En cambio, las instrucciones DIV, DIVU, REM y
 REMU retienen la ejecución mientras opera el divisor secuencial descrito en la~\cref{subsec:alu}.
-En las divisiones ordinarias del programa sintético se observan 34 ciclos adicionales respecto al
-ciclo base de una instrucción, equivalentes a 35 ciclos por división en ese balance.
-Los saltos condicionales e incondicionales también se resuelven dentro de un único ciclo. La
+En una división ordinaria, el banco de registros captura el resultado al final del
+ciclo~\num{34}, mientras el contador de programa sigue retenido. En el ciclo~\num{35},
+ya liberada la retención, el contador de programa avanza y se contabiliza el retiro.
+Así, los \num{35} ciclos desde la recepción hasta el retiro incluyen \num{34} ciclos
+de espera y un ciclo de avance.
+
+Los saltos condicionales e incondicionales se resuelven dentro de un único ciclo. La
 dirección de destino y, cuando corresponde, la condición del salto se calculan antes del siguiente flanco de
 reloj, lo que permite actualizar el contador de programa sin introducir ciclos adicionales.
 

@@ -1,4 +1,9 @@
-\begin{longtable}{p{3cm}p{2.5cm}p{7cm}}
+\begingroup
+\small
+\setstretch{1}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}
+  >{\raggedright\arraybackslash}p{0.18\textwidth}
+  >{\raggedright\arraybackslash}p{\dimexpr0.62\textwidth-4\tabcolsep\relax}@{}}
 \caption{Variables y condiciones de la comparación experimental.}
 \label{tab:variables} \\
 \toprule
@@ -14,19 +19,21 @@ Variable & Categoría & Definición y procedimiento \\
 \endfoot
 \bottomrule
 \endlastfoot
-Frecuencia máxima & Respuesta & Estimación del dominio del procesador en el modelo lento a \SI{85}{\celsius}, obtenida del informe temporal de cada réplica. Dependiente de la plataforma. \\
-CPI e IPC & Respuesta & Cocientes $C/N$ y $N/C$ entre ciclos e instrucciones retiradas, con la misma frontera de finalización y conteo de instrucciones válidas. \\
-Tasa de procesamiento & Respuesta & $R=Nf/C$. Proyectada cuando se utiliza la frecuencia máxima y derivada de la ejecución física cuando se utiliza el reloj configurado. \\
+Frecuencia máxima estimada & Respuesta & Estimación del dominio del procesador tras el ajuste físico. Se compara en el modelo lento a \SI{85}{\celsius}. \\
+Frecuencia validada en placa & Respuesta & Frecuencia nominal efectiva del ajuste que supera el cierre temporal y los dos arranques requeridos. \\
+CPI e IPC & Respuesta & Cocientes $C/N$ y $N/C$ entre ciclos e instrucciones retiradas en la ventana de medición. \\
+Tasa de procesamiento & Respuesta & $R=Nf/C$, con la frecuencia validada en placa. \\
 Ciclos y tiempo total & Respuesta & $C$ es el conteo de ciclos y $T=C/f$ el tiempo derivado. Se presentan sus unidades por separado. \\
 ALM y registros & Respuesta & Ocupación del sistema completo según el informe de ajuste de cada réplica. \\
 Bloques DSP y M10K & Respuesta & Recursos dedicados de procesamiento aritmético y memoria utilizados en la FPGA Cyclone V. \\
 Tipo de diseño & Independiente & Microarquitecturas monociclo y segmentada en cinco etapas. \\
-Programa & Factor secundario & Cuatro sintéticos y CoreMark de una y diez iteraciones en simulación. CoreMark de 2000 iteraciones y cuatro sintéticos en FPGA. \\
-Semilla & Factor de implementación & Cinco valores de ubicación y enrutamiento por combinación de programa y microarquitectura. El RTL se mantuvo fijo. \\
-Fuentes y programa & Control & Mismo RTL por microarquitectura y mismo ejecutable para cada carga en ambos diseños. \\
-Dispositivo & Control & Cyclone V 5CSEMA5F31C6 de la FPGA DE1-SoC. \\
+Programa & Factor secundario & Cuatro sintéticos y CoreMark de 2000 iteraciones para la comparación en placa. \\
+Semilla & Factor de implementación & Cinco valores de ubicación y enrutamiento por combinación de programa y microarquitectura. \\
+Fuentes y programa & Control & RTL fijo por microarquitectura. Mismo ejecutable para cada carga en ambos diseños. \\
+Dispositivo & Control & FPGA Cyclone V 5CSEMA5F31C6 de la tarjeta DE1-SoC. \\
 Herramientas & Control & La misma versión de Quartus y el mismo entorno de simulación para ambos tratamientos. \\
 Restricción de entrada & Control & Período de \SI{20}{\nano\second} para el reloj de entrada común de \SI{50}{\mega\hertz}. \\
-Relojes físicos & Condición de comparación & \SI{40}{\mega\hertz} en monociclo y \SI{50}{\mega\hertz} en segmentada. Se incluyen explícitamente al calcular tasas y tiempos. \\
+Objetivo de reloj & Parámetro de búsqueda & Punto candidato de la rejilla de la microarquitectura, examinado por programa y semilla. \\
 Capacidad de memoria & Configuración por entorno & En FPGA, \SI{16}{\kibi\byte} de instrucciones y \SI{4}{\kibi\byte} de datos. En las simulaciones de medición, \SI{64}{\kibi\byte} y \SI{32}{\kibi\byte}. Equivalente entre arquitecturas dentro de cada entorno. \\
 \end{longtable}
+\endgroup

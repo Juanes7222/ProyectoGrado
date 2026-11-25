@@ -1,0 +1,14 @@
+% Generado por scripts/frequency_latex.py a partir de la exportación auditada.
+\begin{tikzpicture}
+\definecolor{fcmono}{HTML}{24557B}
+\definecolor{fcseg}{HTML}{B65536}
+\definecolor{fcgrid}{HTML}{E1E7EC}
+\begin{axis}[width=.72\linewidth,height=5.5cm,scale only axis,axis lines=left,axis line style={gray!70},tick align=outside,tick label style={font=\small},label style={font=\small},xmajorgrids,grid style={fcgrid},ytick style={draw=none},y dir=reverse,ytick={1,2,3,4,5},yticklabels={{Dependencias},{Carga y uso},{Saltos},{Extensión M},{CoreMark (2000)}},ymin=.5,ymax=5.5,scaled x ticks=false,xticklabel style={/pgf/number format/use comma,/pgf/number format/1000 sep={\,}},legend style={at={(0,1.06)},anchor=south west,legend columns=2,column sep=5pt,cells={anchor=west},draw=none,font=\small,fill=none},xlabel={Aceleración \(S=T_{\mathrm{mono}}/T_{\mathrm{seg}}\)},height=6.8cm,enlarge x limits=.12]
+  \addplot[gray!75,dashed,no marks,line width=.8pt] coordinates {(1,0.5) (1,5.5)};
+  \addlegendentry{Igual tiempo}
+  \addplot[only marks,black!53,mark=*,mark size=1.9pt] coordinates {(1.25022815023,0.572) (1.17658217223,0.691) (1.17658217223,0.81) (1.1572939399,0.929) (1.22244530245,1.048) (0.745599794942,1.572) (0.701679470415,1.691) (0.701679470415,1.81) (0.690176528277,1.929) (0.72903091061,2.048) (0.939315760804,2.572) (0.883984397615,2.691) (0.883984397615,2.81) (0.869492850113,2.929) (0.91844207723,3.048) (1.37062937063,3.572) (1.28989103463,3.691) (1.28989103463,3.81) (1.26874527997,3.929) (1.34017094017,4.048) (1.05433403763,4.572) (1.0603803977,4.691) (1.00331787452,4.81) (1.02032326222,4.929) (1.03732864993,5.048)};
+  \addlegendentry{Pares por semilla}
+  \addplot[only marks,fcseg,mark=diamond*,mark size=3pt,error bars/.cd,x dir=both,x explicit,error bar style={line width=.85pt}] coordinates {(1.19662634741,1.25) +- (0.0383743009765,0) (0.713633234932,2.25) +- (0.0228853197186,0) (0.899043896675,3.25) +- (0.0288312062966,0) (1.31186553201,4.25) +- (0.0420698765951,0) (1.0351368444,5.25) +- (0.023677321871,0)};
+  \addlegendentry{Media \(\pm\) 1 DE}
+\end{axis}
+\end{tikzpicture}
