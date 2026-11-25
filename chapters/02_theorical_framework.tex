@@ -3,144 +3,59 @@
 
 \section{Arquitectura de computadores y segmentación}
 
-Según \textcite{Patterson2017Computer}, la segmentación (\textit{pipelining}) es
-una técnica de implementación en la que múltiples instrucciones se superponen en
-ejecución, de manera análoga a una línea de ensamblaje industrial. Los autores
-describen las cinco etapas clásicas de un procesador RISC segmentado,
-búsqueda (IF), decodificación (ID), ejecución (EX), acceso a memoria (MEM)
-y escritura de resultados (WB), y desarrollan las
-ecuaciones fundamentales de rendimiento que relacionan el tiempo de ejecución
-con el número de instrucciones, los ciclos por instrucción (CPI) y el período de
-reloj.
+La microarquitectura de un procesador define la manera en que se organizan sus componentes internos para ejecutar las instrucciones de un programa. Una misma arquitectura del conjunto de instrucciones (ISA, por sus siglas en inglés) puede implementarse mediante diferentes microarquitecturas, siempre que se conserve el comportamiento establecido por su especificación. Entre las formas de organizar la ejecución se encuentran el monociclo y la segmentación.
 
-La segmentación busca reducir el período de reloj al dividir el camino combinacional en etapas mediante
-registros. De este modo, la frecuencia máxima depende del tiempo que toma la etapa más lenta y no de la suma
-de todas las operaciones de una instrucción.
+En una microarquitectura monociclo, las operaciones necesarias para completar una instrucción, como la búsqueda, la decodificación, la ejecución, el acceso a memoria y la escritura del resultado, se realizan dentro de un mismo período de reloj. En su organización convencional, no se inicia la ejecución de una nueva instrucción hasta que finaliza la anterior. Por esta razón, el período de reloj debe ser suficiente para completar incluso las operaciones que requieren un mayor tiempo de propagación de las señales. Cuando se incorporan unidades funcionales de varios ciclos, como un divisor iterativo, las instrucciones que las utilizan constituyen una excepción al funcionamiento monociclo convencional.
 
-Sin embargo, esta ventaja teórica depende de varios factores. En un procesador monociclo, el CPI es igual a uno
-solo cuando todas las instrucciones terminan en un único ciclo; si alguna operación requiere más tiempo, como la
-división entera iterativa, el CPI real empieza a variar según la mezcla de instrucciones del programa. Ocurre algo
-similar con el pipeline, que solo logra acercarse a un CPI de uno cuando los riesgos se gestionan sin insertar
-burbujas o ciclos de parada.
+La segmentación, en cambio, divide la ejecución en etapas, de manera que varias instrucciones puedan procesarse simultáneamente en distintas fases. Una organización clásica de cinco etapas comprende la búsqueda de instrucciones (IF), la decodificación y lectura de operandos (ID), la ejecución (EX), el acceso a memoria (MEM) y la escritura de resultados (WB). Mientras una instrucción realiza una operación aritmética en la etapa de ejecución, por ejemplo, otra puede estar siendo decodificada y una tercera puede estar siendo leída desde la memoria de instrucciones \parencite{Patterson2017Computer,Harris2021Digital}.
 
-Por este motivo, el CPI no debe analizarse de forma aislada ni como un valor fijo de la microarquitectura, sino en
-conjunto con la frecuencia de reloj y el tipo de carga de trabajo que ejecuta el procesador.
+Para permitir este funcionamiento se incorporan registros interetapa, encargados de conservar los datos y las señales de control que una instrucción necesita al avanzar hacia la siguiente etapa. Estos registros dividen las rutas combinacionales del procesador en recorridos más cortos entre elementos secuenciales. En lugar de disponer de un único período para atravesar toda la lógica necesaria para ejecutar una instrucción, cada etapa dispone de un período para completar las operaciones que le corresponden. El período mínimo de reloj queda condicionado por la transferencia con mayores exigencias temporales, considerando tanto los retardos de la lógica y de las interconexiones como los requisitos de los registros.
 
-El rendimiento de la arquitectura segmentada puede verse afectado por tres
-tipos de riesgos (\textit{hazards}).
-\begin{enumerate}
-    \item Riesgos estructurales, debidos al uso simultáneo de un
-          mismo recurso hardware.
-    \item Riesgos de datos, cuando una instrucción necesita un resultado
-          anterior que todavía no está disponible en el punto de consumo.
-    \item Riesgos de control, asociados a la selección del flujo que debe
-          continuar después de una bifurcación o un salto.
-\end{enumerate}
-Para mitigarlos se emplean técnicas de resolución como la derivación
-(\textit{forwarding}), la detención temporal de etapas (\textit{stalling}) y la
-predicción de saltos \parencite{Patterson2017Computer}.
+La principal ventaja de esta organización es la posibilidad de aumentar la cantidad de instrucciones completadas por unidad de tiempo. En condiciones ideales, una vez ocupadas todas las etapas, un procesador segmentado escalar puede completar una instrucción en cada ciclo de reloj, aunque cada instrucción individual requiera varios ciclos para recorrer la línea de procesamiento. Por tanto, la segmentación busca mejorar la tasa de procesamiento y no necesariamente reducir la latencia de una instrucción individual. En la práctica, el avance simultáneo de las instrucciones introduce situaciones que deben resolverse para mantener la corrección funcional.
+
+Estas situaciones se conocen como riesgos y pueden clasificarse según su origen. Un riesgo de datos se produce cuando una instrucción necesita un operando cuyo valor depende del resultado de una instrucción anterior que todavía no ha finalizado. Si el resultado ya se encuentra disponible en una etapa posterior, puede transferirse directamente a la instrucción que lo necesita sin esperar a que sea escrito en el banco de registros. Este mecanismo se denomina derivación de datos. Cuando el resultado aún no está disponible en el momento requerido, es necesario detener temporalmente el avance de la instrucción dependiente.
+
+Los riesgos de control aparecen cuando la dirección de la siguiente instrucción depende de una operación cuyo resultado todavía no se conoce, como ocurre con los saltos condicionales. Si el procesador continúa buscando instrucciones antes de resolver el salto, es posible que algunas de ellas no correspondan al flujo de ejecución correcto. En ese caso, deben invalidarse para impedir que produzcan cambios en el estado arquitectónico. Por otra parte, los riesgos estructurales se presentan cuando varias instrucciones necesitan utilizar simultáneamente un recurso que no puede atender todas las operaciones solicitadas. La resolución de estos riesgos permite conservar el comportamiento definido por la ISA, aunque puede requerir ciclos adicionales de ejecución \parencite{Patterson2017Computer,Harris2021Digital}.
 
 \section{Diseño digital y arquitectura RISC-V}
 
-Para la implementación práctica en hardware, \textcite{Harris2021Digital}
-proporcionan una transición desde los fundamentos del diseño digital hasta la
-construcción de arquitecturas complejas, utilizando el conjunto de instrucciones
-RISC-V como caso de estudio unificador. El texto detalla la especificación RV32I
-y sus extensiones estándar, con especial énfasis en la extensión M para
-operaciones de multiplicación y división por hardware, y describe los formatos de
-instrucción (R, I, S, B, U, J), incluyendo la codificación de los campos
-\textit{opcode}, \textit{funct3}, \textit{funct7}, registros fuente y destino e
-inmediatos.
+Desde el punto de vista del diseño digital, un procesador puede describirse a partir de dos componentes principales, el camino de datos y la unidad de control. El primero reúne los elementos encargados de almacenar, transferir y procesar la información durante la ejecución de las instrucciones, entre los que se encuentran el banco de registros, la unidad aritmético-lógica (ALU, por sus siglas en inglés) y las memorias. La unidad de control, por su parte, determina las operaciones que deben realizar estos componentes y selecciona las rutas que deben seguir los datos.
 
-Los autores presentan dos implementaciones de referencia para este proyecto.
-\begin{itemize}
-    \item En el procesador monociclo de referencia, cada instrucción se ejecuta en un único
-          ciclo de reloj.
-    \item El procesador segmentado tiene cinco etapas y requiere
-          registros interetapa para almacenar señales de control y datos entre
-          fases consecutivas.
-\end{itemize}
-Para el diseño segmentado, el texto detalla la lógica de detección de riesgos y
-la unidad de derivación, y propone un enfoque modular en SystemVerilog que
-facilita la verificación de cada módulo por separado.
+En RISC-V, las instrucciones se organizan mediante los formatos R, I, S, B, U y J. Cada formato establece la distribución de los campos que permiten identificar la operación, los registros de origen y destino, cuando corresponda, y los valores inmediatos utilizados durante la ejecución. A partir de estos campos, la unidad de control genera las señales necesarias para seleccionar los operandos, determinar la operación aritmética o lógica, habilitar los accesos a memoria y establecer si el resultado debe escribirse en el banco de registros \parencite{Harris2021Digital,RISCV2019Manual}.
+
+La separación entre el camino de datos y la unidad de control permite utilizar unidades funcionales equivalentes en distintas organizaciones microarquitectónicas. En una organización monociclo, las señales de control se generan a partir de la instrucción en ejecución y coordinan las operaciones que deben completarse durante el mismo período de reloj. En una organización segmentada, en cambio, cada etapa puede contener una instrucción diferente, por lo que las señales de control deben conservarse junto con la información de la instrucción hasta alcanzar la etapa en la que se utilizan.
+
+El control del procesador segmentado también debe coordinar la detención y la invalidación de instrucciones. Por ejemplo, si se determina que una instrucción no pertenece al flujo correcto del programa, no basta con impedir que continúe avanzando, sino que también debe evitarse que modifique los registros o la memoria. Esta diferencia en la organización del control permite comprender cómo ambas microarquitecturas pueden implementar el mismo conjunto de instrucciones y, al mismo tiempo, presentar comportamientos temporales distintos. Su aplicación en los diseños desarrollados se describe en el \cref{chap:implementacion}.
 
 \section{Especificación oficial RISC-V}
 
-\textcite{RISCV2019Manual} presentan la especificación del conjunto de
-instrucciones RISC-V, que define el funcionamiento de las instrucciones
-disponibles para los programas y establece las reglas que deben cumplir las
-implementaciones compatibles. Esta especificación describe la semántica de
-cada instrucción, su codificación binaria y los resultados que debe producir
-durante la ejecución. Por esta razón, constituye la referencia para comprobar
-que el procesador desarrollado funciona de acuerdo con lo definido por la ISA.
+La especificación de RISC-V establece el comportamiento que un procesador debe ofrecer al software. En ella se define la codificación binaria de las instrucciones, las operaciones que deben realizar, los resultados esperados y los efectos que pueden producir sobre el estado arquitectónico \parencite{RISCV2019Manual}. La especificación no determina cómo deben organizarse internamente los componentes del procesador ni cuántos ciclos deben emplearse para ejecutar cada instrucción. Por ello, constituye la referencia funcional común para las dos microarquitecturas desarrolladas.
 
-El conjunto base RV32I está formado por cuarenta instrucciones y proporciona
-las operaciones necesarias para ejecutar programas compilados para esta
-arquitectura. A partir de este conjunto pueden incorporarse extensiones
-estándar que añaden funcionalidades específicas. Una de ellas es la extensión
-M, que incorpora ocho instrucciones aritméticas, \texttt{MUL}, \texttt{MULH},
-\texttt{MULHU}, \texttt{MULHSU}, \texttt{DIV}, \texttt{DIVU}, \texttt{REM} y
-\texttt{REMU}. Al combinar el conjunto base RV32I con esta extensión, se
-obtiene una implementación RV32IM.
+El conjunto base RV32I comprende cuarenta instrucciones para el procesamiento de enteros de 32 bits. Estas incluyen operaciones aritméticas y lógicas, desplazamientos, accesos a memoria y modificaciones del flujo de ejecución, entre otras. RISC-V permite ampliar este conjunto mediante extensiones estándar que incorporan funcionalidades adicionales según las necesidades de cada implementación.
 
-Entre las instrucciones del conjunto base RV32I se encuentra
-\texttt{FENCE}, cuya función es establecer restricciones sobre
-el orden en que otros componentes del sistema observan las
-operaciones de acceso a memoria y de entrada/salida. La
-implementación de esta instrucción depende de la organización
-del procesador y de su sistema de memoria. La especificación
-RISC-V contempla que, en implementaciones sencillas donde
-los accesos ya satisfacen las restricciones de ordenamiento,
-\texttt{FENCE} pueda ejecutarse como una operación nula (NOP),
-sin necesidad de incorporar mecanismos adicionales de
-sincronización \parencite[cap.~2]{RISCV2019Manual}.
+La extensión M incorpora ocho instrucciones para la multiplicación y la división de enteros. Las instrucciones \texttt{MUL}, \texttt{MULH}, \texttt{MULHU} y \texttt{MULHSU} permiten obtener distintas partes del producto de una multiplicación, considerando las combinaciones correspondientes de operandos con signo y sin signo. Las instrucciones \texttt{DIV} y \texttt{DIVU} calculan el cociente de una división entera, mientras que \texttt{REM} y \texttt{REMU} obtienen su resto. La combinación del conjunto base RV32I con esta extensión se denomina RV32IM \parencite{RISCV2019Manual}.
 
-Es importante distinguir entre el número de instrucciones definidas por la ISA
-y la cantidad de pruebas utilizadas para verificar su funcionamiento. Aunque
-RV32I comprende cuarenta instrucciones, las pruebas de conformidad se
-organizan en diferentes subconjuntos. En este proyecto, \texttt{rv32ui}
-agrupa las pruebas relacionadas con las instrucciones enteras, mientras que
-\texttt{rv32um} se utiliza para evaluar las operaciones de la extensión M.
-Por su parte, \texttt{rv32mi} reúne pruebas relacionadas con aspectos de la
-arquitectura a nivel de máquina, incluidas instrucciones como \texttt{ECALL}
-y \texttt{EBREAK}. La cantidad de pruebas ejecutadas en cada subconjunto se
-presenta en el capítulo de verificación. Esta cantidad no tiene que coincidir
-con el número de instrucciones de la ISA, ya que una prueba puede evaluar
-varias operaciones y no todas las pruebas disponibles en el repositorio
-necesariamente se ejecutan en el entorno de este proyecto.
+Desde el punto de vista microarquitectónico, incorporar la extensión M implica disponer de mecanismos capaces de realizar estas operaciones y entregar sus resultados de acuerdo con la semántica establecida por la ISA. La especificación no exige que una multiplicación o una división se complete en un número determinado de ciclos. Esto permite utilizar unidades combinacionales o iterativas, según las restricciones de temporización y recursos del diseño, sin modificar el comportamiento funcional esperado de las instrucciones.
 
-En el desarrollo del procesador, esta especificación sirve como referencia
-tanto para implementar las instrucciones en cada microarquitectura como para
-verificar sus resultados. De este modo, los bancos de pruebas pueden comparar
-el comportamiento del procesador con el de un modelo de referencia y detectar
-diferencias respecto a la semántica definida por la ISA.
+Entre las instrucciones del conjunto base RV32I se encuentra \texttt{FENCE}, cuya función es establecer restricciones sobre el orden en que otros componentes del sistema observan las operaciones de acceso a memoria y de entrada/salida. Su implementación depende de la organización del procesador y del sistema de memoria. Cuando una implementación sencilla ya garantiza las restricciones de ordenamiento solicitadas, la instrucción puede ejecutarse como una operación nula (NOP, por sus siglas en inglés), sin incorporar mecanismos adicionales de sincronización \parencite[cap.~2]{RISCV2019Manual}.
+
+Las instrucciones \texttt{ECALL} y \texttt{EBREAK} también pertenecen al conjunto base RV32I. La primera permite solicitar un servicio al entorno de ejecución mediante una excepción y la segunda provoca una excepción de punto de interrupción. Por otra parte, las instrucciones que permiten acceder a los registros de control y estado (CSR, por sus siglas en inglés) forman parte de la extensión \texttt{Zicsr}. La gestión de excepciones en modo máquina y el retorno mediante \texttt{MRET} se describen en la especificación de la arquitectura privilegiada \parencite{RISCV2019Manual,RISCVPriv2019Manual}. Estas funciones deben distinguirse del conjunto RV32IM propiamente dicho. El alcance de las funcionalidades adicionales de modo máquina incorporadas en los procesadores desarrollados se presenta en la \cref{sec:correccion_funcional}.
 
 \section{Métricas de rendimiento en arquitectura de computadores}
 \label{sec:metricas_rendimiento}
 
-\textcite{Patterson2017Computer} presentan la ecuación clásica de rendimiento
-de un procesador, que expresa el tiempo de ejecución como el producto del
-número de instrucciones ejecutadas, el CPI medio y el período de reloj. Esta
-relación permite identificar cómo influyen distintos factores en el tiempo
-necesario para ejecutar un programa, desde las decisiones del compilador hasta
-la organización interna del procesador y las características del hardware. Por
-ello, constituye el punto de partida para definir las métricas utilizadas en
-este trabajo.
+El rendimiento de un procesador no depende exclusivamente de la frecuencia de reloj a la que opera. También intervienen la cantidad de instrucciones que debe ejecutar para completar un programa y el número de ciclos que requiere para procesarlas. \textcite{Patterson2017Computer} relacionan estos tres factores mediante la ecuación clásica del tiempo de ejecución.
 
-A partir de esta relación se establecen las variables que permiten comparar
-las dos microarquitecturas. En primer lugar, se considera una instrucción
-retirada aquella que ha completado su ejecución y cuyos efectos se reflejan
-en el estado arquitectónico del procesador. Estos efectos pueden incluir la
-escritura de un registro, una operación sobre la memoria o la actualización
-del contador de programa. En el caso de un procesador segmentado, las
-instrucciones descartadas durante la resolución de riesgos y las burbujas
-introducidas en el pipeline no se contabilizan como instrucciones retiradas,
-ya que no representan instrucciones del programa que hayan completado su
-ejecución.
+\begin{equation}
+  T_{\text{ejec}} = N_{\text{instr}} \times \mathrm{CPI}_{\text{ef}} \times T_{\text{reloj}}
+  = \frac{N_{\text{instr}} \times \mathrm{CPI}_{\text{ef}}}{f}.
+\end{equation}
 
-Con este criterio, el CPI efectivo expresa el número medio de ciclos de reloj
-transcurridos por cada instrucción retirada. Se calcula mediante la siguiente
-ecuación.
+En esta expresión, $N_{\text{instr}}$ corresponde al número de instrucciones retiradas durante el intervalo de ejecución, $\mathrm{CPI}_{\text{ef}}$ representa el promedio efectivo de ciclos por instrucción (CPI), $T_{\text{reloj}}$ es el período de reloj y $f$ es la frecuencia de operación. La relación permite identificar de qué manera las decisiones de compilación, la organización interna del procesador y las características de su implementación física influyen en el tiempo necesario para completar una carga de trabajo.
+
+Para aplicar estas métricas es necesario establecer qué se considera una instrucción retirada. Una instrucción se retira cuando ha completado su ejecución de acuerdo con la semántica de la ISA y puede contabilizarse como parte de la ejecución arquitectónica del programa. Según la operación realizada, esto puede implicar la escritura de un registro, un acceso a memoria o una modificación del flujo de control. No todas las instrucciones retiradas producen una modificación visible en los registros o la memoria, como ocurre con una operación nula. En un procesador segmentado, las burbujas y las instrucciones invalidadas durante la resolución de riesgos no deben contabilizarse como instrucciones retiradas, puesto que no representan operaciones completadas del flujo arquitectónico del programa.
+
+El CPI efectivo se obtiene dividiendo el número de ciclos de reloj transcurridos entre el número de instrucciones retiradas durante el mismo intervalo de medición.
 
 \begin{equation}
   \label{eq:cpi_teorico}
@@ -148,521 +63,175 @@ ecuación.
   \frac{\text{ciclos}}{\text{instrucciones retiradas}}.
 \end{equation}
 
-El inverso del CPI corresponde al número medio de instrucciones retiradas por
-ciclo, conocido como IPC. Al multiplicar este valor por la frecuencia de
-operación, se obtiene una estimación del rendimiento expresado en instrucciones
-por segundo.
+Esta métrica permite identificar cuántos ciclos necesita el procesador, en promedio, para completar una instrucción. En una organización monociclo convencional, su valor ideal es uno. Sin embargo, las operaciones que requieren varios ciclos pueden incrementar ese promedio. En un procesador segmentado escalar de cinco etapas, el CPI también puede aproximarse a uno cuando las instrucciones avanzan sin interrupciones. Las detenciones, las invalidaciones y los ciclos de llenado y vaciado incluidos en la medición pueden aumentar el valor efectivo.
+
+El inverso del CPI efectivo corresponde al promedio de instrucciones retiradas por ciclo (IPC, por sus siglas en inglés). Al multiplicar el IPC por la frecuencia de operación se obtiene la tasa media de procesamiento, expresada en instrucciones retiradas por segundo.
 
 \begin{equation}
   \label{eq:desempeno_teorico}
-  R = \mathrm{IPC} \times f.
+  R = \mathrm{IPC} \times f = \frac{f}{\mathrm{CPI}_{\text{ef}}}.
 \end{equation}
 
-Aquí, $f$ es la frecuencia utilizada y $R$ la tasa de instrucciones
-retiradas por segundo. Sustituir $f$ por la frecuencia máxima estimada
-produce una tasa proyectada. Esa proyección debe distinguirse de la tasa
-derivada de los contadores y del reloj configurado en una ejecución física.
+Cuando se utiliza la frecuencia de reloj configurada durante una ejecución física, esta expresión permite calcular la tasa de procesamiento a partir de los ciclos y las instrucciones registrados. Si, en cambio, se utiliza la frecuencia máxima estimada ($f_{\max}$) por las herramientas de análisis temporal, el resultado corresponde a una proyección del desempeño, siempre que se mantenga el mismo comportamiento en ciclos. Esta proyección no constituye por sí misma una medición realizada físicamente a dicha frecuencia.
 
-Esta expresión permite entender por qué la frecuencia máxima, por sí sola, no
-es suficiente para determinar qué microarquitectura ofrece un mejor
-rendimiento. El IPC depende tanto de la organización del procesador como de
-las características del programa ejecutado y de los ciclos adicionales
-necesarios para resolver los riesgos. La frecuencia máxima, por su parte,
-depende de la implementación del circuito, de su camino crítico y de las
-características del dispositivo en el que se sintetiza. Por tanto, para
-comparar ambas microarquitecturas es necesario considerar conjuntamente el
-IPC y la frecuencia alcanzable. Esta distinción también resulta relevante al
-analizar el proceso de síntesis e implementación en FPGA, que se aborda en
-la~\cref{sec:sintesis_fpga}.
+La relación anterior explica por qué una frecuencia máxima superior no garantiza un mejor rendimiento. Si la segmentación permite aumentar la frecuencia de operación, pero al mismo tiempo introduce ciclos adicionales debido a la resolución de riesgos, el beneficio final dependerá de la relación entre ambos factores. Para una misma carga de trabajo, la microarquitectura segmentada ofrecerá una tasa de procesamiento superior cuando el aumento relativo de la frecuencia sea mayor que el aumento relativo del CPI efectivo.
 
+El CPI y el IPC permiten analizar el comportamiento de cada microarquitectura en términos de ciclos de ejecución. Estas métricas dependen del programa, de la organización del procesador, del comportamiento temporal de sus unidades funcionales y del criterio de contabilización empleado. Aunque no dependen directamente de la frecuencia de reloj, pueden cambiar si se modifica la organización de las memorias, la latencia de los recursos o las condiciones de ejecución. La frecuencia máxima, por su parte, depende de la implementación física y de las características de la matriz de puertas programable en campo (FPGA, por sus siglas en inglés) sobre la que se realiza el diseño. Su análisis se desarrolla en la \cref{sec:sintesis_fpga}.
+
+Además del desempeño, la ocupación de recursos permite evaluar el costo de implementar una microarquitectura sobre una FPGA. En los dispositivos Cyclone V, uno de los indicadores de ocupación lógica es el número de módulos lógicos adaptativos (ALM, por sus siglas en inglés) utilizados. La relación entre la tasa de procesamiento y la cantidad de ALM permite expresar cuántas instrucciones por segundo se obtienen por cada unidad de lógica ocupada. Este indicador resulta útil para determinar si un aumento en el desempeño compensa el incremento de recursos lógicos requerido por el diseño.
+
+La interpretación de esta relación exige emplear la misma carga de trabajo y criterios equivalentes de contabilización de recursos, distinguiendo si los datos corresponden únicamente al núcleo del procesador o al sistema completo. Además, el indicador no representa por sí solo el costo de todos los componentes físicos, ya que también pueden utilizarse registros, bloques de memoria dedicados y unidades aritméticas especializadas. Al igual que la frecuencia máxima, su valor depende del dispositivo utilizado y del proceso de implementación.
 
 \section{Síntesis en FPGA y análisis de tiempo}
 \label{sec:sintesis_fpga}
 
-\textcite{Chu2011FPGA} explica cómo una descripción RTL se transforma en
-los recursos físicos disponibles en una FPGA, como tablas de búsqueda
-(LUT), flip-flops, memorias embebidas y bloques DSP. El autor también
-destaca que una forma de aumentar la frecuencia de operación consiste en
-dividir los caminos combinacionales largos mediante la incorporación de
-registros intermedios. Esta técnica permite repartir el trabajo entre varias
-etapas, aunque también introduce un compromiso entre rendimiento, uso de
-recursos y latencia que debe tenerse en cuenta al diseñar un procesador.
+La implementación de un procesador sobre una FPGA parte de una descripción de hardware a nivel de transferencia de registros (RTL, por sus siglas en inglés). Durante la síntesis, esta descripción se transforma en una red de componentes que utiliza los recursos disponibles en el dispositivo, como tablas de búsqueda (LUT, por sus siglas en inglés), elementos de almacenamiento biestables, bloques de memoria dedicados y bloques de procesamiento digital de señales (DSP, por sus siglas en inglés). Posteriormente, el proceso de ubicación y enrutamiento determina la posición de estos componentes en el dispositivo y las conexiones físicas necesarias para comunicarlos.
 
-Este aspecto es especialmente importante al comparar las dos
-microarquitecturas de este proyecto, ya que la frecuencia máxima obtenida
-depende del circuito completo que se sintetiza, no únicamente del núcleo
-del procesador. Para determinarla, el análisis de temporización estática
-identifica los caminos de señal que pueden limitar la velocidad de
-operación del diseño. Estos caminos pueden atravesar la lógica del
-procesador o la de otros componentes incluidos en la implementación, como
-los periféricos, el módulo de visualización y los circuitos de
-instrumentación.
+\textcite{Chu2011FPGA} explica que una forma de reducir el período de reloj de un circuito digital consiste en dividir las rutas combinacionales extensas mediante la incorporación de registros intermedios. Al aplicar este principio a un procesador segmentado, las operaciones que anteriormente debían completarse dentro de un mismo período pueden distribuirse entre varias etapas. Sin embargo, la incorporación de registros y lógica adicional de control también incrementa la complejidad del circuito. La frecuencia alcanzable depende de cómo se distribuyan las operaciones entre etapas, de los retardos de sus interconexiones y de los requisitos temporales introducidos por los elementos secuenciales.
 
-Por esta razón, aunque la segmentación reduzca la cantidad de lógica
-combinacional que debe atravesarse en cada etapa del procesador, la mejora
-de frecuencia del sistema completo puede ser menor de lo esperado si el
-camino crítico se encuentra en otro componente. La frecuencia máxima
-debe interpretarse, por tanto, teniendo en cuenta la FPGA utilizada, las
-herramientas y restricciones de implementación, y la lógica incluida en la
-compilación. Un valor obtenido en una configuración no puede trasladarse
-directamente a otra sin considerar estas diferencias.
+Para determinar si una implementación puede operar a una frecuencia dada se utiliza el análisis estático de temporización, que examina los caminos de señal sujetos a restricciones temporales. El camino crítico corresponde a aquel que impone la restricción más exigente en el análisis considerado. En un sistema que integra un procesador y otros componentes, los caminos limitantes de un dominio de reloj pueden encontrarse tanto en el núcleo como en los periféricos, el módulo de visualización o los circuitos de instrumentación que compartan ese dominio o mantengan transferencias temporizadas con él.
 
-El CPI y el IPC expresan, respectivamente, el promedio de ciclos por
-instrucción retirada y de instrucciones retiradas por ciclo. A diferencia
-de la frecuencia máxima, estas métricas no dependen directamente de la
-frecuencia física del dispositivo. Sin embargo, sí dependen del programa
-ejecutado, de la microarquitectura y del criterio utilizado para contabilizar
-las instrucciones y los ciclos. Por ello, su análisis conjunto con la
-frecuencia máxima permite distinguir entre las mejoras en la ejecución de
-instrucciones y las limitaciones impuestas por la implementación física.
+Por esta razón, una reducción de los retardos combinacionales del procesador no garantiza que la frecuencia máxima reportada para el sistema completo aumente en la misma proporción. Si la transferencia que limita el reloj analizado pertenece a otro componente, las optimizaciones realizadas en el núcleo podrían no modificar dicha frecuencia. En sistemas con varios dominios de reloj, es necesario identificar además a qué reloj y a qué caminos corresponde cada valor reportado.
+
+La frecuencia máxima y la utilización de recursos obtenidas mediante este proceso deben interpretarse dentro de las condiciones específicas de implementación. Entre ellas se encuentran la familia y el modelo de FPGA, la configuración de las herramientas, las restricciones temporales y los componentes incluidos en la compilación. En esta investigación, los resultados de implementación física corresponden a la FPGA Cyclone V de la tarjeta DE1-SoC. Su análisis conjunto con las métricas de ejecución en ciclos permite distinguir las diferencias microarquitectónicas de las limitaciones propias de la plataforma utilizada.
 
 \subsection{Análisis temporal y relojes generados}
 \label{subsec:timequest_relojes}
 
-TimeQuest es la herramienta de análisis estático de temporización
-integrada en Quartus Prime. Su propósito es determinar si los
-retardos de propagación de las señales permiten que el circuito
-funcione correctamente bajo las restricciones temporales
-establecidas. Una vez completado el proceso de ubicación y
-enrutamiento, la herramienta utiliza los retardos estimados de
-los elementos lógicos y de sus interconexiones para comprobar
-que las transferencias de datos entre elementos secuenciales
-satisfagan los requisitos temporales del diseño.
+TimeQuest es la herramienta de análisis estático de temporización integrada en Quartus Prime. Su función es determinar si los datos pueden transferirse correctamente entre los elementos del circuito bajo las restricciones temporales establecidas. Una vez completada la ubicación y el enrutamiento, la herramienta utiliza los retardos estimados de los componentes lógicos y de las interconexiones para calcular cuándo llegan las señales a su destino y comprobar si satisfacen los requisitos temporales correspondientes.
 
-El resultado de estas comprobaciones se expresa mediante la
-holgura temporal, que representa el margen disponible respecto
-al cumplimiento de una determinada restricción. Una holgura
-positiva indica que la restricción se satisface con un margen
-de tiempo disponible, mientras que una holgura igual a cero
-indica que se cumple en el límite establecido. Por el contrario,
-una holgura negativa señala una violación temporal, cuya
-magnitud representa el tiempo por el cual se incumple la
-restricción analizada
-\parencite[secc.~2.2.4 y 2.2.5]{Intel2024TimingAnalyzer}.
+Uno de los indicadores utilizados en este análisis es la holgura temporal, que expresa el margen respecto al cumplimiento de una restricción. Una holgura positiva indica que la restricción se satisface con un margen disponible, mientras que una holgura igual a cero indica que se cumple en el límite establecido. Una holgura negativa, por el contrario, indica que el requisito temporal se incumple. Su magnitud permite conocer cuánto se excede la restricción analizada \parencite[secc.~2.2.4 y 2.2.5]{Intel2024TimingAnalyzer}.
 
-Como parte de este análisis, TimeQuest proporciona un informe
-de frecuencia máxima en el que se presentan los valores de
-frecuencia máxima estimada ($f_{\max}$) y frecuencia máxima
-restringida para los relojes del diseño. La primera se determina
-a partir de los requisitos de tiempo de establecimiento,
-mientras que la segunda incorpora restricciones temporales
-adicionales. Estos valores permiten caracterizar los límites
-de operación estimados de la implementación, aunque no
-sustituyen la comprobación del conjunto de restricciones
-temporales a la frecuencia de reloj seleccionada
-\parencite[sec.~2.2.5.3]{Intel2024TimingAnalyzer}.
+Por ejemplo, en una transferencia entre registros, el dato debe llegar al registro de destino con suficiente anticipación respecto al flanco de reloj que lo captura. Este requisito se conoce como tiempo de establecimiento. Si el retardo de la lógica y de las interconexiones impide que el dato llegue con la anticipación requerida, se produce una violación temporal. También existen requisitos de mantenimiento del dato después del flanco de captura, que deben comprobarse de forma independiente.
 
-Otro aspecto del análisis temporal corresponde a los relojes
-generados, los cuales se obtienen a partir de una señal de
-reloj de referencia y mantienen una relación temporal definida
-con ella. En un lazo de enganche de fase (PLL, por sus siglas
-en inglés), la frecuencia nominal de salida se determina
-mediante relaciones de multiplicación y división aplicadas
-a la frecuencia de entrada.
+Como parte del análisis, TimeQuest proporciona un informe de frecuencia máxima que incluye la frecuencia máxima estimada ($f_{\max}$) y la frecuencia máxima restringida de los relojes analizados. La primera se determina a partir de las restricciones de establecimiento consideradas por el informe, mientras que la segunda incorpora límites adicionales. Estos valores sirven para caracterizar la capacidad de operación estimada de la implementación, pero no sustituyen la comprobación de todas las restricciones temporales a la frecuencia de reloj seleccionada \parencite[sec.~2.2.5.3]{Intel2024TimingAnalyzer}.
 
-TimeQuest incorpora estas relaciones al análisis temporal
-del circuito, considerando tanto el período de los relojes
-generados como la posición temporal de sus flancos. Esta
-información permite determinar el tiempo disponible para
-la propagación de los datos entre elementos secuenciales
-sincronizados por diferentes relojes o por distintos flancos
-de una misma señal de reloj.
+El análisis temporal también debe considerar los relojes generados. Estos se obtienen a partir de una señal de referencia y mantienen una relación temporal definida con ella. Un lazo de enganche de fase (PLL, por sus siglas en inglés), por ejemplo, permite generar señales de reloj cuya frecuencia depende de las relaciones de multiplicación y división aplicadas a la frecuencia de entrada.
 
-El análisis de la posición de los flancos adquiere especial
-importancia en la microarquitectura monociclo desarrollada,
-debido a que algunas transferencias de datos se realizan
-entre elementos sincronizados mediante flancos opuestos
-del reloj. Cuando un dato se genera en el flanco de subida
-y debe capturarse en el siguiente flanco de bajada, el
-intervalo nominal disponible entre ambos eventos corresponde
-a la mitad del período, siempre que la señal de reloj
-presente un ciclo de trabajo del \SI{50}{\percent}.
+Para analizar las transferencias sincronizadas mediante estos relojes no basta con conocer su frecuencia. También es necesario determinar la posición relativa de los flancos que originan y capturan los datos. TimeQuest utiliza esta información para establecer los intervalos disponibles para la propagación de las señales entre elementos secuenciales, tanto cuando se emplean relojes relacionados como cuando se utilizan diferentes flancos de una misma señal.
 
-En consecuencia, estas transferencias disponen de un intervalo
-nominal menor que aquellas realizadas entre flancos consecutivos
-de la misma polaridad. El tiempo disponible para la propagación
-de los datos también debe considerar los requisitos de los
-elementos secuenciales y los retardos asociados a la
-distribución del reloj. Por esta razón, la verificación
-temporal debe considerar tanto la frecuencia de operación
-como la posición relativa de los flancos de las señales
-de reloj involucradas
-\parencite[secc.~2.3.4.1 y 2.3.4.3--2.3.4.4]{Intel2024TimingAnalyzer}.
+Esta consideración adquiere especial importancia en la microarquitectura monociclo desarrollada, debido a que algunas transferencias se realizan entre elementos sincronizados mediante flancos opuestos del reloj. Si un dato se genera en el flanco de subida y debe capturarse en el siguiente flanco de bajada, el intervalo nominal disponible corresponde a la mitad del período, siempre que la señal presente un ciclo de trabajo del \SI{50}{\percent}. En comparación, una transferencia entre flancos consecutivos de la misma polaridad dispone nominalmente de un período completo.
 
+El intervalo nominal no equivale al tiempo total disponible para la lógica combinacional, puesto que también deben considerarse los retardos de salida y los requisitos temporales de los registros, así como los efectos asociados a la distribución del reloj. Por ello, el análisis de la implementación debe considerar tanto la frecuencia de operación como la posición relativa de los flancos y las restricciones correspondientes a las transferencias de datos \parencite[secc.~2.3.4.1 y 2.3.4.3--2.3.4.4]{Intel2024TimingAnalyzer}.
 
 \section{Memoria embebida y memoria síncrona en FPGA}
 \label{sec:memoria_sincrona}
 
-En una microarquitectura monociclo, cada instrucción debe completar las
-etapas de búsqueda, decodificación, ejecución y escritura del resultado
-durante un mismo ciclo de reloj. Sin embargo, esta organización presenta
-una dificultad cuando se implementa en una FPGA que utiliza memoria
-embebida para almacenar las instrucciones. Los bloques M10K de la familia
-Cyclone V funcionan de forma síncrona. La dirección de lectura se captura
-en un flanco del reloj y la disponibilidad del dato depende de si la
-salida de la memoria también se configura con registro
-\parencite[cap.~2]{intel2016cyclone}.
-Esta característica condiciona la forma en que se accede a las instrucciones
-y debe tenerse en cuenta al diseñar el procesador.
+La organización de la memoria de instrucciones influye directamente en el funcionamiento temporal de un procesador. En el modelo monociclo convencional, la instrucción debe estar disponible con suficiente anticipación para que pueda ser decodificada y ejecutada durante el mismo ciclo de reloj. Esta condición resulta sencilla de representar mediante una memoria de lectura asíncrona, cuya salida responde a los cambios de dirección sin requerir un flanco de reloj adicional. Sin embargo, las memorias dedicadas de una FPGA pueden presentar un comportamiento diferente.
 
-Además, la tarjeta DE1-SoC dispone de una cantidad limitada de bloques de
-memoria embebida \parencite{terasicDE1SoC}. Por ello, la decisión de cómo
-implementar la memoria de instrucciones afecta tanto al funcionamiento del
-procesador como a la distribución de los recursos disponibles en la FPGA.
-Entre las alternativas de diseño se encuentran las siguientes.
+Los bloques de memoria M10K de la familia Cyclone V realizan operaciones de lectura síncrona. Esto significa que la dirección de lectura se captura en un flanco del reloj y que el instante en que el dato puede utilizarse depende de los retardos de acceso y de si la salida de la memoria se encuentra registrada \parencite[cap.~2]{intel2016cyclone}. Por tanto, el procesador debe coordinar la presentación de la dirección con el ciclo en el que necesita disponer de la instrucción. Una lectura síncrona no implica necesariamente que deba añadirse un ciclo de espera a cada instrucción, pero sí exige organizar temporalmente el acceso a la memoria.
+
+Además, la tarjeta DE1-SoC dispone de una cantidad limitada de bloques de memoria dedicados \parencite{terasicDE1SoC}. La selección de una estrategia para implementar la memoria de instrucciones debe considerar tanto el comportamiento temporal esperado del procesador como el uso de los recursos de la FPGA. Entre las alternativas se encuentran las siguientes.
 
 \begin{enumerate}
   \item \textbf{Memoria de lectura asíncrona mediante lógica distribuida.}
-  La memoria de instrucciones puede implementarse utilizando LUT y
-  flip-flops, de manera que la instrucción esté disponible en función de la
-  dirección presentada, sin esperar un ciclo adicional de lectura. Esto
-  permite mantener la búsqueda de instrucciones dentro del mismo ciclo y
-  conservar un CPI de uno en una implementación monociclo, siempre que no
-  existan otras condiciones que introduzcan ciclos adicionales. Sin embargo,
-  el costo en lógica programable aumenta con el tamaño de la memoria.
-  Además, la lógica necesaria para seleccionar la instrucción puede
-  incrementar la profundidad del camino combinacional y prolongar los
-  tiempos de síntesis a medida que crece el programa.
+        La memoria de instrucciones puede implementarse mediante recursos de lógica programable, de manera que el dato de salida dependa directamente de la dirección presentada. Aunque existe un retardo de propagación, no es necesario esperar un flanco de reloj para iniciar la lectura. Esta característica permite incluir la búsqueda de la instrucción dentro del mismo ciclo de ejecución y conservar un CPI de uno en las instrucciones de un solo ciclo, siempre que se satisfagan las restricciones temporales del circuito.
+
+        La principal limitación de esta alternativa se encuentra en el uso de recursos. A medida que aumenta la capacidad de la memoria, puede incrementarse la cantidad de lógica necesaria para almacenar o representar su contenido y seleccionar el dato correspondiente. Esto reduce los recursos disponibles para otros componentes y puede introducir retardos adicionales en el camino de datos.
 
   \item \textbf{Memoria síncrona con acceso en varios ciclos.}
-  Otra alternativa consiste en utilizar los bloques M10K y organizar la
-  ejecución para que la lectura de la instrucción y las operaciones
-  posteriores ocurran en ciclos distintos. Esto puede requerir una máquina
-  de estados que controle la secuencia de búsqueda, decodificación y
-  ejecución. En ese caso, una instrucción puede necesitar más de un ciclo
-  para completarse y el CPI depende de la secuencia de operaciones y de los
-  ciclos adicionales que introduzca el diseño. Por tanto, la comparación
-  con un pipeline debe considerar las diferencias entre ambas
-  organizaciones y no únicamente la frecuencia máxima alcanzada.
+        Una segunda alternativa consiste en utilizar los bloques M10K y separar temporalmente la búsqueda de la instrucción de las operaciones posteriores. El procesador presenta la dirección a la memoria, espera a que el dato esté disponible y continúa con su decodificación y ejecución. Para coordinar estas operaciones puede utilizarse una máquina de estados que determine las acciones correspondientes a cada ciclo.
+
+        Esta solución permite aprovechar los bloques de memoria dedicados, pero modifica la organización monociclo si la búsqueda y la ejecución de cada instrucción se realizan en ciclos distintos sin solapamiento. En ese caso, el CPI depende de los ciclos asignados a las diferentes operaciones. Una comparación con un procesador segmentado debe tener en cuenta esta diferencia, puesto que ya no se trata de una referencia estrictamente monociclo para las instrucciones ordinarias.
 
   \item \textbf{Memoria síncrona con lectura anticipada de instrucciones.}
-  También es posible presentar a la memoria la dirección de una instrucción
-  antes de que esta sea necesaria para la ejecución. De esta manera, el dato
-  leído puede estar disponible al comienzo del ciclo en el que debe
-  utilizarse. Esta organización permite aprovechar los bloques M10K sin
-  introducir necesariamente un ciclo adicional en cada búsqueda. No
-  obstante, requiere controlar la dirección de lectura y corregirla cuando
-  se producen saltos u otros cambios en el flujo de ejecución. Su viabilidad
-  depende de la organización del procesador y de cómo se coordinen la
-  búsqueda de instrucciones y el resto de las etapas.
+        Otra posibilidad consiste en aprovechar el tiempo durante el cual se ejecuta una instrucción para calcular y presentar a la memoria la dirección de la siguiente. De esta manera, al llegar el flanco de reloj correspondiente, la memoria puede iniciar la lectura requerida para el próximo ciclo de ejecución. Si se utiliza una configuración de memoria compatible y se satisfacen los requisitos de temporización, la nueva instrucción puede estar disponible sin introducir un ciclo de espera adicional por cada búsqueda.
+
+        Esta estrategia requiere que la dirección de lectura corresponda a la siguiente instrucción que realmente debe ejecutarse. En el flujo secuencial, dicha dirección puede determinarse a partir del contador de programa (PC, por sus siglas en inglés). Cuando se produce un salto u otra modificación del flujo de control, es necesario seleccionar oportunamente la nueva dirección o aplicar el mecanismo de corrección que corresponda. Su viabilidad depende de que la dirección llegue a la memoria con la anticipación requerida y de que la instrucción obtenida esté disponible a tiempo para las operaciones posteriores.
 \end{enumerate}
 
-La elección de la memoria de instrucciones influye directamente en las
-condiciones de comparación de las dos microarquitecturas. Según la solución
-adoptada, pueden variar el CPI, la frecuencia máxima y el uso de recursos
-lógicos y de memoria. Por esta razón, en el capítulo ~\ref{chap:implementacion} se
-describe cómo se resolvió el acceso a memoria en cada diseño. Esta
-información permite interpretar los resultados experimentales considerando
-tanto las diferencias entre la organización monociclo y la segmentada como
-las restricciones impuestas por la memoria de la FPGA.
+Estas alternativas muestran que la latencia de acceso a memoria y el número de ciclos necesarios para completar una instrucción son aspectos relacionados, pero no equivalentes. Una memoria síncrona puede integrarse en un procesador que complete una instrucción ordinaria por ciclo si la búsqueda y las demás operaciones se coordinan adecuadamente. La elección de esta estrategia puede afectar el CPI, la frecuencia máxima y la distribución de los recursos lógicos y de memoria. En el \cref{chap:implementacion} se describe cómo se resolvió el acceso a memoria en ambas microarquitecturas y las implicaciones de las soluciones adoptadas para la comparación experimental.
+
+\section{Verificación funcional de procesadores}
+\label{sec:fundamentos_verificacion}
+
+La verificación funcional tiene como propósito comprobar que el procesador produce los resultados establecidos por la arquitectura del conjunto de instrucciones. Cuando se comparan dos microarquitecturas que implementan la misma ISA, sus diferencias en el tiempo de ejecución no deben alterar el comportamiento arquitectónico esperado. Por ejemplo, una instrucción aritmética debe producir el mismo resultado en ambas implementaciones, independientemente del número de ciclos que cada una necesite para completarla.
+
+Las pruebas dirigidas permiten evaluar comportamientos concretos mediante secuencias de instrucciones y estados iniciales seleccionados previamente. Una secuencia formada por una instrucción de carga seguida de otra que utiliza inmediatamente el dato leído de memoria permite comprobar si el procesador resuelve correctamente esa dependencia. De manera similar, una secuencia con saltos puede utilizarse para comprobar que las instrucciones pertenecientes a un flujo de ejecución descartado no produzcan modificaciones indebidas en el estado arquitectónico.
+
+Una prueba es autocomprobable cuando incorpora los mecanismos necesarios para determinar y comunicar si el resultado obtenido coincide con el esperado. Una prueba dirigida puede ser, al mismo tiempo, autocomprobable. Los programas incluidos en \texttt{riscv-tests}, por ejemplo, contienen comprobaciones y mecanismos para comunicar sus resultados al entorno de ejecución \parencite{RISCVFoundation2019}.
+
+Otro método es la comparación diferencial, en la que se ejecuta el mismo programa, con condiciones iniciales equivalentes, tanto en el diseño evaluado como en un modelo de referencia. Al comparar los estados arquitectónicos finales es posible detectar diferencias en los registros y en la memoria. Sin embargo, esta comparación no identifica necesariamente el momento en que se originó una divergencia ni permite detectar todos los errores intermedios que no afectan el resultado final. Cuando se necesita localizar el origen de un fallo, resulta útil comparar estados intermedios o trazas de ejecución.
+
+La cobertura por mnemónico permite determinar cuáles instrucciones del conjunto implementado se han ejercitado durante las pruebas. No obstante, ejecutar al menos una vez cada instrucción no es suficiente para demostrar la conformidad completa con la ISA. Una misma operación puede presentar comportamientos diferentes según los valores de sus operandos, las dependencias existentes o las condiciones excepcionales aplicables. Por ello, la cobertura debe interpretarse junto con los casos de prueba realizados y sus resultados. El \cref{chap:verificacion} describe las comprobaciones efectuadas sobre ambas microarquitecturas y delimita el alcance de la evidencia obtenida.
+
+\section{Programas de evaluación de desempeño}
+\label{sec:fundamentos_cargas}
+
+La selección de los programas de evaluación determina qué aspectos del funcionamiento de un procesador pueden analizarse mediante las métricas de rendimiento. Las cargas sintéticas permiten estudiar comportamientos específicos mediante secuencias de instrucciones construidas para ejercer de manera repetida un mecanismo microarquitectónico. Al conocer la composición de la secuencia, es posible relacionar el número de ciclos transcurridos con las operaciones realizadas y las condiciones que afectan su avance.
+
+Por ejemplo, una secuencia de instrucciones aritméticas dependientes permite evaluar si la derivación de datos evita detenciones innecesarias mientras se propagan los resultados entre etapas. Una secuencia en la que se utiliza inmediatamente el valor obtenido por una instrucción de carga permite analizar los ciclos adicionales asociados a la espera de ese dato. Estas pruebas facilitan la interpretación de los resultados porque se conoce de antemano el patrón de dependencias que se desea estudiar.
+
+CoreMark, por otra parte, reúne en una misma carga operaciones de procesamiento de listas enlazadas, operaciones matriciales, procesamiento de máquinas de estados y cálculo de comprobaciones de redundancia cíclica (CRC, por sus siglas en inglés) \parencite{EEMBC2009CoreMark}. Su ejecución combina operaciones aritméticas, accesos a memoria y cambios en el flujo de control, lo que permite observar el comportamiento del procesador ante una carga más diversa que la de una secuencia sintética dirigida a un único mecanismo.
+
+El conteo total de ciclos y las métricas derivadas de la ejecución de CoreMark reflejan el efecto conjunto de estos comportamientos. Sin embargo, no permiten determinar por sí solos cuántos ciclos adicionales corresponden a cada tipo de riesgo o a una unidad funcional particular. Para realizar esa atribución se requieren observaciones complementarias, como trazas, contadores específicos o pruebas dirigidas. La combinación de cargas sintéticas y programas de evaluación como CoreMark permite estudiar tanto mecanismos individuales como el comportamiento global de las microarquitecturas. La \cref{sec:benchmarks_programas} describe los programas seleccionados y las condiciones bajo las cuales se realizaron las mediciones.
 
 \section{Estado del arte}
 \label{sec:estado_arte}
 
-\subsection{Implementaciones monociclo de RISC-V en FPGA}
+\subsection{Organización monociclo y optimizaciones de la segmentada}
 
-Los procesadores monociclo constituyen una de las formas más sencillas de organizar la ejecución de instrucciones.
-Como explican \textcite{Harris2021Digital}, en esta arquitectura cada instrucción se completa en
-un único ciclo de reloj, siempre que todas las operaciones estén implementadas para respetar esa condición. Esta
-organización facilita la comprensión del funcionamiento interno del procesador, ya que permite observar el
-recorrido de una instrucción desde su búsqueda hasta la escritura del resultado sin que varias instrucciones se
-encuentren simultáneamente en distintas etapas de ejecución. Por esta razón, los diseños monociclo son habituales
-en el ámbito educativo y sirven como punto de partida para estudiar microarquitecturas más complejas.
+\textcite{LaGala2024SingleCycle} presentan el diseño y la implementación
+de un procesador RISC-V monociclo basado en el conjunto de instrucciones
+RV32I, desarrollado en Verilog sobre la FPGA Xilinx Spartan-7 de la
+tarjeta Digilent Cmod S7. El procesador opera a una frecuencia de
+\SI{12}{\mega\hertz} y completa una instrucción por ciclo de reloj.
+La implementación utiliza 4671 tablas de búsqueda (LUT),
+3964 registros y 2,5 bloques de memoria dedicados (BRAM).
 
-Sin embargo, esta sencillez tiene una consecuencia importante para el rendimiento. Como señalan \textcite{Patterson2017Computer}, el período de reloj debe ser suficiente para que se complete la
-instrucción que atraviesa el camino combinacional más largo. En una implementación sobre FPGA, este recorrido puede
-incluir la búsqueda de instrucciones, la lectura del banco de registros, la operación de la unidad
-aritmético-lógica, el acceso a la memoria de datos y la escritura del resultado. Por tanto, el tiempo necesario
-para completar la instrucción más lenta condiciona la frecuencia máxima del procesador. \textcite{Chu2011FPGA}
-explica, desde la perspectiva del diseño sobre FPGA, cómo la estructura lógica y la organización de los recursos
-disponibles influyen en los resultados de síntesis y en los tiempos de operación alcanzables.
+Uno de los principales aspectos abordados por los autores es el acceso
+a memoria en una organización monociclo. Para evitar la introducción
+de ciclos adicionales durante la búsqueda de instrucciones, la
+dirección de la siguiente instrucción se presenta directamente a la
+memoria antes del siguiente flanco activo del reloj, mientras que
+la dirección de la instrucción actual se conserva en el contador de
+programa. Esta organización permite utilizar bloques de memoria
+dedicados para almacenar las instrucciones sin interrumpir el ritmo
+de ejecución, incluso cuando se producen saltos. Por su parte, la
+memoria de datos se implementa mediante elementos de almacenamiento
+que permiten la lectura asíncrona, de modo que las instrucciones de
+carga puedan obtener el dato y escribirlo en el banco de registros
+dentro del mismo período de reloj.
 
-Las características de la memoria también deben considerarse al evaluar estas implementaciones. Como se explicó en
-la \cref{sec:memoria_sincrona}, el uso de memoria embebida síncrona puede introducir restricciones temporales que
-no aparecen necesariamente cuando se utiliza una memoria de lectura asíncrona. En consecuencia, la frecuencia
-máxima y el CPI efectivo no dependen únicamente de que la arquitectura sea monociclo, sino también de las
-decisiones adoptadas para implementar el acceso a instrucciones y datos, así como de la posible utilización de
-unidades que requieran varios ciclos para completar una operación.
+La verificación funcional se realizó inicialmente mediante bancos de
+pruebas específicos para los componentes del procesador y,
+posteriormente, mediante el conjunto de pruebas \texttt{rv32ui} de
+\texttt{riscv-tests} sobre la FPGA. Para automatizar este procedimiento,
+los autores desarrollaron una interfaz en Python que permite cargar
+los programas de prueba, iniciar su ejecución y recuperar los
+resultados mediante comunicación serial. Los autores reportan la
+superación de todas las pruebas correspondientes al conjunto entero
+evaluado. Este trabajo constituye un antecedente relevante para
+la presente investigación, tanto por la solución adoptada para
+el acceso a la memoria de instrucciones como por el procedimiento
+de verificación funcional en hardware. No obstante, las diferencias
+en el conjunto de instrucciones implementado y en la plataforma
+FPGA utilizada limitan la comparación directa de sus resultados
+de rendimiento y utilización de recursos con los procesadores
+RV32IM desarrollados en esta investigación.
 
-\textcite{LaGala2024SingleCycle} implementaron un procesador RV32I
-monociclo en una tarjeta Cmod S7 con FPGA Spartan-7. Los autores reportan
-una frecuencia objetivo de 12~MHz y una utilización de \num{4671} LUT,
-\num{3964} flip-flops y \num{2.5} bloques de memoria dedicada. Por su
-parte, \textcite{Medek2024SingleCycle} implementaron un núcleo RV32I
-monociclo en una Basys~3 con FPGA Artix-7. Definieron una restricción de
-20~ns en Vivado y reportaron que el diseño cumplía la temporización a
-50~MHz. Cada frecuencia corresponde a las condiciones de implementación
-descritas en su estudio.
+En el caso de las microarquitecturas segmentadas, \textcite{Li2024NRP} estudiaron el efecto de la decodificación temprana y la predicción de saltos sobre un procesador RV32I de cinco etapas. Los autores evaluaron tres configuraciones del mismo núcleo en la tarjeta Arty A7-35T y utilizaron CoreMark para medir su desempeño a una frecuencia de prueba de \SI{50}{\mega\hertz}. Al mantener el número de etapas y la ISA, el estudio permite examinar la influencia de las modificaciones introducidas en la organización interna del procesador.
 
+Este antecedente resulta pertinente para la investigación porque muestra que la segmentación no es el único factor que determina el desempeño de un procesador. Las decisiones relacionadas con la decodificación y el control del flujo de instrucciones también pueden modificar el número de ciclos necesarios para ejecutar un programa. No obstante, las configuraciones evaluadas corresponden a variantes segmentadas de un núcleo RV32I y no a una comparación entre una organización monociclo y otra segmentada que implementen RV32IM.
 
-\subsection{Implementaciones segmentadas de RV32I/RV32IM en FPGA}
+\subsection{Extensión M y uso de recursos en FPGA}
 
-Las arquitecturas segmentadas dividen la ejecución de las instrucciones en cinco etapas, conocidas como IF, ID, EX,
-MEM y WB. Esta organización permite que varias instrucciones se encuentren en distintas etapas al mismo tiempo, en
-lugar de esperar a que una termine por completo para iniciar la siguiente. Como explican \textcite{Patterson2017Computer,Harris2021Digital}, la segmentación permite reducir el
-trabajo combinacional que debe completarse en cada ciclo y, con ello, aumentar la frecuencia de operación potencial
-del procesador. En condiciones ideales, el CPI puede aproximarse a uno una vez que el pipeline alcanza un flujo
-continuo de instrucciones. Sin embargo, este comportamiento depende de la presencia de riesgos de datos y de
-control, que pueden requerir mecanismos de derivación de resultados, paradas temporales y descarte de
-instrucciones. Por tanto, el CPI efectivo puede ser superior a uno, según las instrucciones ejecutadas y la forma
-en que se resuelven estos riesgos.
+\textcite{Islam2020RVCoreP32IM} estudiaron la incorporación de la extensión M en un procesador segmentado RV32I y evaluaron distintas implementaciones de las unidades encargadas de realizar las operaciones aritméticas. Mediante programas de evaluación como Dhrystone, CoreMark y Embench, los autores examinaron la relación entre la implementación de la multiplicación y la división por hardware, el desempeño del procesador y la utilización de recursos de la FPGA.
 
-\textcite[tabla~I]{Islam2020RVCoreP32IM} reportan frecuencias de 174~MHz
-para RV32I y de 169~MHz para sus dos variantes RV32IM en una FPGA
-Artix-7 de grado de velocidad $-1$, con memorias de instrucciones y de
-datos de \SI{4}{\kibi\byte} cada una. Con \SI{64}{\kibi\byte} por
-memoria, las frecuencias fueron de 164~MHz para RV32I y 162~MHz para
-ambas variantes RV32IM. La variación dentro de una misma configuración
-de la ISA muestra que la capacidad de memoria también debe considerarse
-al comparar la frecuencia alcanzada en cada implementación.
+Este trabajo resulta relevante porque la incorporación de la extensión M introduce decisiones de diseño que pueden afectar tanto el comportamiento temporal de un procesador como su ocupación de recursos. En la presente investigación, ambas microarquitecturas implementan RV32IM y utilizan el mismo divisor iterativo. De este modo, la presencia de las instrucciones de multiplicación y división constituye una condición común de la comparación, en lugar de una diferencia en el conjunto de instrucciones disponible. Esto no implica que el costo total en ciclos de ejecutar dichas operaciones sea necesariamente idéntico, puesto que cada microarquitectura debe coordinar el funcionamiento de la unidad con su propia organización de la ejecución.
 
-Por su parte, \textcite{Li2024NRP} presentan resultados de rendimiento mediante la métrica CoreMark/MHz,
-que permite relacionar el desempeño obtenido con la frecuencia de operación. Aunque este indicador facilita la
-caracterización de una implementación, no basta por sí solo para determinar cuánto rendimiento adicional aporta la
-segmentación frente a una arquitectura monociclo. Para establecer esa diferencia sería necesario contar con una
-variante monociclo equivalente, evaluada con la misma carga de trabajo y bajo condiciones de implementación
-comparables.
+\textcite{Wei2024NEORV32} evaluaron distintas configuraciones del procesador NEORV32 mediante CoreMark y documentaron la utilización de recursos obtenida con Quartus Prime. Entre las configuraciones estudiadas se introdujeron variaciones en las extensiones de la ISA, incluidas M, C y \texttt{Zfinx}, además del estudio de aceleradores.
 
-% En conjunto, los trabajos revisados aportan información sobre el comportamiento de procesadores segmentados en
-% FPGA, pero no permiten establecer directamente la diferencia de rendimiento entre las organizaciones monociclo y
-% pipeline de un mismo diseño bajo condiciones experimentales homogéneas. Además, la frecuencia máxima reportada
-% depende de la implementación completa, no únicamente de la segmentación del camino de datos. Como se explicó en la
-% \cref{sec:sintesis_fpga}, las restricciones temporales de otros componentes del sistema también pueden limitar la
-% frecuencia alcanzable. Esta consideración es importante al interpretar los resultados publicados y justifica la
-% necesidad de evaluar ambas microarquitecturas sobre una misma plataforma, con criterios de medición comunes.
+El interés de este antecedente radica en la evaluación conjunta del desempeño y de la ocupación de recursos en FPGA. Sin embargo, cuando varias características de un procesador cambian entre configuraciones, las diferencias observadas corresponden al efecto conjunto de esas modificaciones y no pueden atribuirse a un único factor sin un análisis adicional. Esta limitación refuerza la necesidad de mantener condiciones comunes al comparar las dos microarquitecturas RV32IM de la presente investigación.
 
-\subsection{Optimizaciones sobre la ruta de control y evaluación de la extensión M}
+\subsection{Evaluaciones comparativas y brecha de investigación}
 
-En un procesador segmentado, el rendimiento no depende únicamente de la frecuencia de reloj que puede alcanzar el
-diseño, sino también de la forma en que se resuelven las dependencias entre instrucciones y los cambios en el flujo
-de ejecución. En este sentido, \textcite{Li2024NRP} presentan un procesador RV32I de cinco etapas implementado en
-una FPGA Xilinx Artix-7, cuyo diseño incorpora mejoras en la unidad de decodificación y en el tratamiento de los
-saltos de control. Estas modificaciones buscan reducir los ciclos adicionales ocasionados por los riesgos de datos
-y de control, manteniendo la organización IF-ID-EX-MEM-WB.
+\textcite{Heinz2019Catalog} realizaron una evaluación comparativa de procesadores RISC-V de código abierto mediante una infraestructura común de pruebas en distintas familias de FPGA. El estudio utilizó programas de evaluación como Dhrystone, CoreMark y Embench, y examinó la influencia de factores como el compilador y la plataforma de implementación sobre los resultados obtenidos. Su principal aporte metodológico para esta investigación consiste en mostrar la importancia de controlar las condiciones de evaluación cuando se comparan diferentes diseños de procesadores.
 
-Para la implementación evaluada sobre la placa Arty A7-35T, los autores reportan una puntuación de 3{,}11~CoreMark/
-MHz, con una mejora aproximada del 11{,}07\,\% respecto a una versión base sin las optimizaciones propuestas. Este
-resultado muestra la importancia de las decisiones de diseño relacionadas con el control del pipeline. Aunque la
-segmentación permite reducir el trabajo combinacional de cada etapa, las dependencias entre instrucciones y los
-saltos pueden introducir ciclos adicionales que afectan al CPI efectivo. Por ello, las mejoras en la resolución de
-estos riesgos pueden contribuir al rendimiento sin necesidad de modificar la ISA ni el número de etapas del
-procesador.
+La \cref{tab:nucleos_comparados} reúne los antecedentes seleccionados y permite identificar las características de las implementaciones evaluadas. La interpretación de sus resultados debe considerar las diferencias entre los dispositivos utilizados, las extensiones de la ISA, la organización de los procesadores y los criterios de medición empleados. En particular, las frecuencias de operación y la ocupación de recursos reportadas en diferentes familias de FPGA no pueden interpretarse directamente como diferencias atribuibles exclusivamente a la microarquitectura.
 
-Por otro lado, \textcite{Wei2024NEORV32} estudian el comportamiento del núcleo NEORV32 mediante Quartus
-Prime y reportan la utilización de recursos sobre la DE1-SoC, comparando distintas configuraciones de sus extensiones y capacidades. Entre ellas se encuentra una
-configuración basada en RV32I y otra que incorpora las extensiones M, C y Zfinx, identificada como \texttt
-{RV32I\_MC\_zfinx}. Según los resultados reportados, la configuración extendida utiliza un 55\,\% más de LUT y un
-65\,\% más de registros, mientras que la incorporación de aceleradores se asocia con un incremento del 48\,\% en la
-puntuación CoreMark. Estos resultados permiten observar que ampliar las capacidades de un procesador puede mejorar
-su rendimiento, pero también implica un mayor consumo de recursos de hardware.
+\input{tables/tab_compared_cores}
 
-Ambos trabajos aportan perspectivas complementarias para el análisis de microarquitecturas sobre FPGA. Li et al.
-muestran la importancia de optimizar la resolución de riesgos para reducir los ciclos adicionales durante la
-ejecución, mientras que el estudio de NEORV32 cuantifica los cambios en rendimiento y utilización de recursos asociados a
-configuraciones más completas de un núcleo RISC-V. Sin embargo, ninguno de estos resultados permite establecer por
-sí solo la ventaja de una arquitectura pipeline frente a una monociclo equivalente. Además, en el caso de NEORV32,
-las diferencias observadas corresponden a configuraciones que incorporan varias extensiones y aceleradores, por lo
-que no deben atribuirse exclusivamente a la extensión M. Esta distinción es relevante para el presente proyecto, en
-el que ambas microarquitecturas se evalúan con la misma ISA y bajo condiciones de medición comunes.
+Los antecedentes examinados aportan evidencia sobre la implementación de procesadores monociclo, la optimización de procesadores segmentados, la incorporación de la extensión M y el uso de protocolos comunes de evaluación. Sin embargo, entre los estudios revisados no se identificó una comparación directa entre una microarquitectura monociclo y otra segmentada de cinco etapas del mismo procesador RV32IM, implementadas sobre la misma FPGA y evaluadas mediante condiciones comunes de verificación y medición.
 
-
-\subsection{Catálogo y evaluación in-hardware de núcleos de código abierto}
-
-\textcite{Heinz2019Catalog} realizan una evaluación de diferentes núcleos RISC-V de código abierto implementados
-físicamente en FPGA. El estudio abarca cuatro plataformas de Xilinx, la VC709 con Virtex-7, la AU250 con Virtex
-UltraScale+, la ZCU102 con Zynq UltraScale+ y la PYNQ con Zynq-7000. En el catálogo se incluyen desde procesadores
-de diseño sencillo, orientados a reducir el consumo de recursos, hasta implementaciones que buscan un mayor
-rendimiento. Para comparar sus características, los autores realizan las etapas de síntesis, ubicación y
-enrutamiento y ejecutan Dhrystone, CoreMark y Embench en las plataformas evaluadas. El estudio proporciona
-una referencia para comparar núcleos bajo un entorno común, pero no documenta el procedimiento de cinco
-semillas de ubicación y enrutamiento adoptado en el presente proyecto.
-
-Los resultados muestran que los núcleos ofrecen distintos equilibrios entre rendimiento y utilización de
-recursos. PicoRV32 es un ejemplo de diseño orientado a reducir la ocupación de lógica, mientras que otras
-implementaciones utilizan más recursos para alcanzar un mayor rendimiento. Los autores reportan
-valores que van desde menos de 0{,}5 hasta más de 2{,}5~CoreMark/MHz, lo que permite apreciar las diferencias entre
-las implementaciones evaluadas. En otras palabras, un núcleo que ocupa menos recursos no necesariamente ofrece el
-mayor rendimiento, del mismo modo que una implementación más compleja no garantiza por sí sola una mejor relación
-entre área y desempeño.
-
-Este estudio resulta relevante para el presente proyecto porque muestra la importancia de considerar tanto los
-recursos de hardware como el rendimiento al evaluar procesadores implementados en FPGA. También pone de manifiesto
-que los resultados dependen de las condiciones de implementación, entre ellas el dispositivo utilizado y el flujo
-de herramientas de síntesis. Por esta razón, una comparación entre arquitecturas debe mantener condiciones
-equivalentes para que las diferencias observadas puedan relacionarse con las decisiones microarquitecturales y no
-con cambios en la plataforma de evaluación.
-
-
-\subsection{Balance de la evidencia sobre frecuencia y área}
-
-Los antecedentes muestran distintas formas de intercambiar recursos por
-capacidad de procesamiento. Los estudios de control y extensión de la ISA
-describen mecanismos que modifican los ciclos de ejecución, mientras que
-las evaluaciones en FPGA relacionan esos mecanismos con la frecuencia y
-la ocupación. El trabajo de \textcite{Lazzeri2024Comparison} amplía la
-comparación de núcleos a desempeño, potencia, área y seguridad. Estas
-perspectivas son complementarias, pero no proporcionan una ganancia
-cuantitativa directamente transferible a los diseños de este proyecto.
-
-La interpretación requiere distinguir los mecanismos arquitectónicos de
-su implementación física, según las
-\cref{sec:sintesis_fpga,sec:memoria_sincrona}. Por ello, el estudio utiliza
-los antecedentes para seleccionar métricas y explicar comportamientos,
-sin adoptar sus frecuencias ni sus recursos como resultados esperados.
-La brecha específica de comparación se delimita al final de esta sección.
-
-\subsection{Técnicas de resolución de riesgos en arquitecturas segmentadas}
-
-En un procesador segmentado, las instrucciones se ejecutan de forma
-superpuesta, por lo que varias de ellas pueden encontrarse en distintas etapas
-al mismo tiempo. Aunque esta organización permite aprovechar mejor los ciclos
-de reloj, también puede generar situaciones en las que una instrucción deba
-esperar a que otra termine una operación o se conozca el resultado de una
-decisión. Estas situaciones se conocen como riesgos y pueden interrumpir el
-flujo normal de ejecución, aumentar el CPI efectivo y reducir el rendimiento
-del procesador.
-
-De acuerdo con la clasificación presentada por
-\textcite{Patterson2017Computer}, los riesgos se agrupan en tres categorías.
-Los riesgos de datos aparecen cuando una instrucción necesita información
-producida por una instrucción anterior que todavía no ha completado su
-ejecución. Los riesgos de control se presentan cuando cambia el flujo de
-ejecución, como ocurre con las instrucciones de salto y bifurcación, y el
-procesador debe determinar qué instrucción debe ejecutar a continuación.
-Finalmente, los riesgos estructurales ocurren cuando dos o más instrucciones
-necesitan utilizar al mismo tiempo un recurso del hardware que no puede
-atenderlas simultáneamente.
-
-\subsubsection{Análisis sistemático de técnicas de resolución de riesgos}
-
-\textcite{Najjar2018Pipeline} estudian diferentes técnicas para identificar y
-resolver los riesgos que pueden presentarse en un procesador RISC de 32 bits
-con una organización segmentada de cinco etapas. Su trabajo parte de la
-clasificación de los riesgos presentes en la arquitectura y, a partir de ella,
-desarrolla mecanismos específicos que se integran en la unidad de control para
-mantener el funcionamiento correcto del procesador.
-
-Entre las soluciones implementadas se encuentra el reenvío de datos
-(\textit{bypass}), que permite utilizar un resultado directamente desde una
-etapa posterior sin tener que esperar a que se escriba en el banco de
-registros. Cuando este mecanismo no es suficiente para resolver una
-dependencia, el procesador puede detener temporalmente algunas etapas hasta
-que el dato necesario esté disponible. Para los riesgos de control, los
-autores incorporan un predictor dinámico de saltos de un nivel, acompañado de
-un búfer que almacena las direcciones de destino. Con este mecanismo se busca
-anticipar el resultado de las instrucciones de salto y reducir las interrupciones
-en el flujo de ejecución.
-
-
-\subsection{Efecto de la extensión M en el rendimiento y el área}
-
-Además de los mecanismos de segmentación y resolución de riesgos, las
-instrucciones soportadas por el procesador también influyen en su rendimiento
-y en los recursos de hardware necesarios para implementarlo. En particular,
-la extensión M del conjunto de instrucciones RISC-V incorpora operaciones de
-multiplicación y división de enteros, que requieren unidades funcionales
-adicionales o mecanismos específicos para su ejecución.
-
-\textcite{Islam2020RVCoreP32IM} estudian el efecto de incorporar esta extensión
-en un procesador segmentado de cinco etapas implementado como softcore sobre
-una FPGA Artix-7. Para ello, parten de RVCoreP, una implementación compatible
-con RV32I, y desarrollan RVCoreP-32IM, que añade soporte hardware para las
-operaciones de la extensión M. El trabajo también compara distintas formas de
-implementar la multiplicación, entre ellas versiones iterativas basadas en
-radix-4 y alternativas que utilizan los bloques DSP disponibles en la FPGA.
-
-La evaluación utiliza Dhrystone, CoreMark y programas de Embench.
-Para el conjunto de programas evaluados, los autores reportan ganancias
-medias de rendimiento de 1,87 veces con multiplicador radix-4 y de 3,13 veces
-con multiplicador basado en DSP, respecto a la versión base RV32I. Estos
-valores resumen ese conjunto y no corresponden exclusivamente a CoreMark.
-El estudio también analiza el aumento en el uso de recursos
-lógicos y de bloques DSP asociado a las diferentes implementaciones. Estos
-resultados muestran que la incorporación de operaciones de multiplicación y
-división puede mejorar el desempeño en determinadas cargas de trabajo, pero
-también implica decisiones de diseño que afectan los recursos utilizados por
-el procesador.
-
-
-\subsection{Identificación de la brecha en la literatura}
-
-A partir de los trabajos revisados, se identifican algunas limitaciones que dificultan establecer con claridad las
-diferencias de desempeño entre las arquitecturas monociclo y segmentada cuando se implementan en una FPGA. Estas
-limitaciones están relacionadas principalmente con la falta de comparaciones directas entre ambas organizaciones,
-las diferencias entre las plataformas utilizadas y la diversidad de criterios empleados para evaluar los
-procesadores. A continuación, se presentan los aspectos más relevantes que justifican el desarrollo de este trabajo.
-
-
-\subsubsection{Ausencia de comparaciones controladas directas}
-
-En los trabajos analizados es habitual encontrar implementaciones de una sola
-microarquitectura. Los antecedentes monociclo describen núcleos RV32I
-\parencite{LaGala2024SingleCycle,Medek2024SingleCycle}, mientras que
-\textcite{Li2024NRP} describen un procesador RV32I segmentado sobre una
-FPGA Artix-7. Otros trabajos evalúan configuraciones de un mismo núcleo,
-como NEORV32 \parencite{Wei2024NEORV32}, o reúnen procesadores con
-distintas organizaciones, como el catálogo de \textcite{Heinz2019Catalog}.
-
-Aunque estos trabajos aportan información sobre la implementación y el comportamiento de distintos procesadores,
-sus resultados no permiten determinar directamente qué diferencias se producen al utilizar una arquitectura
-monociclo o una segmentada en un mismo diseño. Esto se debe a que las implementaciones pueden diferir en aspectos
-como la versión de la ISA, la organización del camino de datos, las optimizaciones aplicadas y las condiciones de
-síntesis. Por tanto, resulta necesario realizar una comparación en la que ambas variantes compartan una base de
-diseño y sean evaluadas bajo condiciones equivalentes.
-
-\subsubsection{Diferencias entre plataformas FPGA}
-
-Los trabajos revisados utilizan distintas familias de FPGA, entre ellas Xilinx Artix-7, Virtex-7, UltraScale+ y
-Zynq-7000, además de la plataforma Intel Cyclone V de la DE1-SoC \parencite{Heinz2019Catalog,Wei2024NEORV32,
-Li2024NRP}. Estas plataformas presentan diferencias en su arquitectura interna, recursos disponibles y
-características de implementación. Por esta razón, las frecuencias máximas y los recursos utilizados que reporta
-cada estudio no pueden compararse directamente para determinar cuál organización microarquitectural ofrece un mejor
-resultado. Parte de las diferencias observadas puede estar relacionada con las características del dispositivo y no
-necesariamente con la arquitectura del procesador \parencite{Chu2011FPGA}.
-
-Esta situación hace necesario distinguir entre las métricas relacionadas con la implementación física, como la
-frecuencia máxima y la utilización de recursos, y aquellas que permiten analizar el comportamiento durante la
-ejecución, como los ciclos por instrucción (CPI) y las instrucciones por ciclo (IPC). Aunque estas últimas permiten
-estudiar aspectos propios de la organización microarquitectural, sus valores también dependen de las instrucciones
-ejecutadas, las cargas de trabajo y las condiciones de evaluación. Por ello, este trabajo considera ambas
-categorías de métricas dentro de una misma plataforma y bajo condiciones de prueba definidas.
-
-\subsubsection{Diversidad en las métricas y condiciones de evaluación}
-
-Otro aspecto identificado en la literatura es la variedad de métricas utilizadas para evaluar los procesadores.
-Algunos estudios presentan resultados mediante puntuaciones de CoreMark o CoreMark/MHz, mientras que otros recurren
-a Dhrystone, informan la frecuencia máxima alcanzada o utilizan valores de CPI para describir el comportamiento del
-procesador \parencite{Heinz2019Catalog,Wei2024NEORV32}. Aunque estas métricas aportan información sobre diferentes
-aspectos del desempeño, no representan exactamente lo mismo y, por tanto, sus resultados no siempre pueden
-contrastarse de manera directa.
-
-A esto se suman las diferencias en las cargas de trabajo, las opciones de compilación y el nivel de detalle con el
-que se describen las condiciones de prueba. Cuando estos elementos no son equivalentes o no se encuentran
-suficientemente documentados, resulta difícil determinar si las diferencias reportadas se deben a la
-microarquitectura, al programa ejecutado o a las condiciones de evaluación. En consecuencia, se requiere una
-metodología común que permita estudiar ambas implementaciones utilizando las mismas cargas de trabajo y criterios
-de medición.
-
-\subsubsection{Alcance de los antecedentes sobre la DE1-SoC}
-
-La evaluación de NEORV32 presenta resultados de recursos sobre la misma
-tarjeta DE1-SoC \parencite{Wei2024NEORV32}. Por tanto, la brecha no puede
-justificarse como una ausencia de estudios en esa plataforma. Ese
-antecedente compara extensiones y opciones de un núcleo con organización
-multiciclo segmentada, en lugar de variantes monociclo y de cinco etapas
-del mismo procesador RV32IM. A su vez, otros trabajos utilizan FPGA de
-Xilinx \parencite{Li2024NRP,Heinz2019Catalog,Islam2020RVCoreP32IM}, cuyas
-frecuencias y recursos no se trasladan directamente a la Cyclone V.
-
-Por esta razón, es importante evaluar ambas organizaciones microarquitecturales en la misma plataforma en la que se
-desarrolla este proyecto. Esto permitirá observar cómo se comportan las dos implementaciones frente a las
-características y los recursos disponibles en la tarjeta, sin depender de resultados obtenidos en dispositivos con
-condiciones de implementación diferentes.
-
-
-La brecha delimitada por esta revisión es la falta, entre los trabajos
-examinados, de una comparación de ambas organizaciones de un mismo
-procesador RV32IM sobre la DE1-SoC con programas y criterios de conteo
-comunes. El experimento de los capítulos siguientes responde a esa
-limitación mediante frecuencias, recursos y ciclos documentados para
-las dos implementaciones.
+La presente investigación aborda esta comparación mediante la implementación de ambas microarquitecturas sobre la FPGA Cyclone V de la tarjeta DE1-SoC. Para ello, se utilizan los mismos programas ejecutables y se analizan los ciclos de ejecución, las instrucciones retiradas, el desempeño y los resultados de temporización y utilización de recursos. Este enfoque permite estudiar en qué medida las diferencias en la organización de la ejecución se traducen en cambios de rendimiento y qué costo de implementación representan en la plataforma seleccionada.
