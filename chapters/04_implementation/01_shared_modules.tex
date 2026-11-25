@@ -1,17 +1,16 @@
 ﻿\section{Módulos compartidos}
 \label{sec:modulos_compartidos}
 
-Las dos microarquitecturas reutilizan las unidades que realizan las
-mismas operaciones. Esta base común incluye la unidad
-aritmético-lógica, el banco de registros, la generación de
-inmediatos y el cálculo de saltos. Las memorias se describen junto
-con estos bloques porque cumplen la misma función arquitectónica,
-aunque su temporización depende de cada camino de datos.
+Aunque las dos microarquitecturas organizan de manera diferente la ejecución de las instrucciones, ambas deben realizar las mismas operaciones para cumplir con la arquitectura del conjunto de instrucciones (ISA) RISC-V RV32IM. Por esta razón, se reutilizaron los módulos encargados de las operaciones aritméticas y lógicas, el almacenamiento de los registros, la generación de inmediatos y la evaluación de las condiciones de salto. Esta decisión permite mantener una base funcional común y concentrar las diferencias entre los diseños en la organización del camino de datos y en los mecanismos de control.
+
+En esta sección también se describen las memorias de instrucciones y datos. Aunque cumplen la misma función y tienen capacidades equivalentes en ambas microarquitecturas, los mecanismos que controlan sus accesos son diferentes debido a las restricciones temporales de cada organización.
 
 \subsection{Unidad aritmético-lógica (\texttt{alu\_rv32im})}
 \label{subsec:alu}
 
-El módulo \texttt{alu\_rv32im} reúne las operaciones aritméticas y lógicas utilizadas por el procesador. Su implementación se divide en dos partes con comportamientos diferentes. La primera es un bloque combinacional que realiza las operaciones del conjunto base RV32I y las cuatro variantes de multiplicación de la extensión M. La segunda es una máquina de estados finitos que ejecuta las operaciones de división y resto mediante un algoritmo iterativo radix-2 restaurador.
+La unidad aritmético-lógica (ALU) realiza las operaciones de cálculo necesarias durante la ejecución de las instrucciones. Además de las operaciones aritméticas y lógicas del conjunto base RV32I, incorpora las instrucciones de multiplicación, división y cálculo del resto correspondientes a la extensión M.
+
+La implementación se divide en dos bloques, como se muestra en la \cref{fig:bloque_alu}. El primero utiliza lógica combinacional para obtener los resultados de las operaciones básicas y de las cuatro variantes de multiplicación. El segundo utiliza una máquina de estados finitos para ejecutar las operaciones de división y resto a lo largo de varios ciclos de reloj. Esta separación permite que las operaciones de menor latencia se completen sin ciclos adicionales, mientras que la división reutiliza los mismos recursos aritméticos durante varias iteraciones.
 
 \begin{figure}[H]
   \centering
@@ -21,43 +20,22 @@ El módulo \texttt{alu\_rv32im} reúne las operaciones aritméticas y lógicas u
 \end{figure}
 
 \paragraph{Operaciones combinacionales.}
-Las operaciones aritméticas y lógicas del conjunto RV32I incluyen suma, resta, desplazamientos, comparaciones y operaciones XOR, OR y AND. También se implementan las cuatro variantes de multiplicación de la extensión M, MUL, MULH, MULHSU y MULHU. En estos casos, los operandos ingresan a la ALU y el resultado se obtiene mediante lógica combinacional, sin requerir ciclos adicionales de ejecución.
 
-La multiplicación se expresa mediante el operador \texttt{*} de SystemVerilog. Durante la síntesis, Quartus puede utilizar los bloques DSP de precisión variable del dispositivo Cyclone~V para implementar esta operación, de acuerdo con las características del circuito y las decisiones de optimización de la herramienta~\cite{intel2018variable}. Esto permite aprovechar los recursos dedicados de la FPGA en lugar de construir necesariamente el multiplicador con lógica general.
+Entre las operaciones del conjunto base RV32I realizadas por la ALU se encuentran la suma, la resta, los desplazamientos de bits, las comparaciones y las operaciones lógicas XOR, OR y AND. Estas operaciones se utilizan tanto para producir resultados aritméticos y lógicos como para calcular direcciones efectivas y otros valores requeridos por el procesador. Una vez seleccionada la operación, el resultado se obtiene a partir de los operandos de entrada sin necesidad de mantener un estado interno entre ciclos de reloj.
 
-La instrucción MULHSU requiere un tratamiento particular porque multiplica un operando con signo por otro sin signo y devuelve la parte alta del producto. Para conservar la interpretación de ambos operandos, \texttt{a} se extiende a~\SI{33}{\bit} replicando su bit de signo, mientras que \texttt{b} se extiende con un cero en el bit más significativo. De esta manera, ambos operandos pueden tratarse como valores con signo durante la multiplicación de~\SI{33}{\bit}. El resultado se obtiene seleccionando los bits correspondientes a la parte alta del producto, de acuerdo con la operación definida por la ISA.
+La extensión M incorpora cuatro instrucciones de multiplicación. La instrucción \texttt{MUL} devuelve los 32 bits menos significativos del producto, mientras que \texttt{MULH}, \texttt{MULHSU} y \texttt{MULHU} devuelven sus 32 bits más significativos. Estas tres últimas se diferencian en la interpretación de los operandos, que pueden ser valores con signo, sin signo o una combinación de ambos. En la implementación desarrollada, las cuatro operaciones se realizan de forma combinacional.
+
+Para describir la multiplicación se utilizó el operador \texttt{*} de SystemVerilog. Durante la síntesis, Quartus Prime puede asignar esta operación a los bloques de procesamiento digital de señales (DSP) de precisión variable disponibles en la matriz de puertas programable en campo (FPGA) Cyclone~V, dependiendo de las características de la operación y de las decisiones de optimización de la herramienta~\cite{intel2018variable}. El aprovechamiento de estos bloques permite reducir la necesidad de implementar el multiplicador exclusivamente mediante recursos de lógica programable.
+
+La instrucción \texttt{MULHSU} requiere un tratamiento particular, puesto que el primer operando representa un entero con signo y el segundo un entero sin signo. Si ambos se interpretaran directamente como valores con signo de 32 bits, un segundo operando cuyo bit más significativo fuera uno se interpretaría incorrectamente como un número negativo.
+
+Para evitar este problema, el primer operando se amplía a~\SI{33}{\bit} mediante extensión de signo, mientras que al segundo se le agrega un cero en la posición más significativa. De esta manera, ambos pueden representarse como enteros con signo de 33 bits sin alterar sus valores originales. Una vez obtenido el producto, se seleccionan los bits correspondientes a las posiciones 63 a 32, que constituyen la parte alta del producto de 64 bits definida por la instrucción original.
 
 \paragraph{Divisor secuencial.}
-Las instrucciones DIV, DIVU, REM y REMU se implementan mediante una máquina de estados finitos de tres estados que ejecuta un algoritmo de división radix-2 restaurador~\cite{Harris2021Digital}. La~\cref{fig:alu_fsm} presenta el diagrama de estados de esta unidad.
 
-\begin{description}
-  \item[DIV\_IDLE] Es el estado de reposo. Al recibir una división se comprueban los casos especiales.
-  Con divisor cero se obtiene \texttt{0xFFFFFFFF} en DIV y DIVU, o el dividendo en REM y REMU.
-  En el desbordamiento con signo $-2^{31}/-1$, el resultado es \texttt{0x80000000} en DIV
-  y cero en REM. En ambos casos, el resultado se registra durante la recepción de la
-  operación y la máquina pasa directamente al estado final.
+Las instrucciones \texttt{DIV}, \texttt{DIVU}, \texttt{REM} y \texttt{REMU} se implementaron mediante un algoritmo de división restauradora en base 2~\cite{Harris2021Digital}. En lugar de efectuar todo el cálculo de manera combinacional, el algoritmo obtiene progresivamente los bits del cociente a partir del dividendo y el divisor. En términos generales, cada iteración desplaza el resto parcial y comprueba si puede restarse el divisor. Si la resta es posible, se establece el bit correspondiente del cociente; en caso contrario, se conserva el resto anterior a la resta y se establece dicho bit en cero. Así, la misma lógica aritmética puede reutilizarse para procesar los 32 bits del cociente.
 
-  \item[DIV\_RUNNING] Ejecuta una iteración del algoritmo radix-2 restaurador por ciclo,
-  con el contador interno de~\num{0} a~\num{31}. En el último flanco de este estado,
-  se registra el cociente o el resto y se activa \texttt{div\_done}.
-
-  \item[DIV\_DONE] Mantiene disponible el resultado durante un ciclo de cierre.
-  Durante ese ciclo, \texttt{div\_done} y \texttt{div\_busy} permanecen activas.
-  Ambas señales se desactivan al regresar a DIV\_IDLE y el procesador puede avanzar
-  en el ciclo siguiente.
-\end{description}
-
-Si se numera como ciclo~\num{1} aquel en el que la unidad recibe la operación,
-las \num{32} iteraciones de una división ordinaria se ejecutan en los ciclos~\num{2}
-a~\num{33}. El resultado queda registrado al final del ciclo~\num{33},
-\num{32} períodos después del flanco que aceptó la operación. La retención
-abarca también el ciclo~\num{34}, en el que transcurre el cierre. Por tanto, en
-ejecución continua, el divisor retiene el avance durante \num{34} ciclos en ambas
-microarquitecturas. En la división por cero y el desbordamiento con signo, la
-retención se reduce a \num{2} ciclos, uno de recepción y otro de cierre. El retiro
-de la instrucción se contabiliza después y depende del camino de datos de cada
-microarquitectura (\cref{sec:monociclo,sec:pipeline}). El fragmento de control se
-reproduce en el~\cref{app:rtl}.
+La ejecución de este algoritmo se controla mediante la máquina de estados finitos de tres estados presentada en la \cref{fig:alu_fsm}. Cada estado corresponde a una fase de recepción, cálculo o cierre de la operación.
 
 \begin{figure}[H]
   \centering
@@ -66,16 +44,32 @@ reproduce en el~\cref{app:rtl}.
   \label{fig:alu_fsm}
 \end{figure}
 
-La división se implementó de forma secuencial para evitar que su lógica combinacional aumentara la profundidad del camino crítico. Un divisor combinacional de~\SI{32}{\bit} podría introducir una ruta lógica considerablemente más extensa que la de las operaciones aritméticas habituales de la ALU. En consecuencia, su presencia podría limitar la frecuencia máxima de ambas microarquitecturas y dificultar la identificación de los efectos asociados con la segmentación.
+\begin{description}
+  \item[Reposo (\texttt{DIV\_IDLE})] La unidad permanece a la espera de una operación. Al recibirla, comprueba si se presenta alguno de los casos especiales definidos por RISC-V. Cuando el divisor es cero, las instrucciones \texttt{DIV} y \texttt{DIVU} devuelven \texttt{0xFFFFFFFF}, mientras que \texttt{REM} y \texttt{REMU} devuelven el dividendo original. En el caso de desbordamiento de la división con signo, producido por $-2^{31}/(-1)$, el cociente es \texttt{0x80000000} y el resto es cero. Estos resultados se registran durante la recepción de la operación y la máquina pasa directamente al estado de cierre, sin realizar las iteraciones aritméticas.
 
-A diferencia de la multiplicación, que puede aprovechar bloques DSP dedicados, la división entera requiere una lógica más compleja y puede implementarse mediante algoritmos iterativos que distribuyen el cálculo en varios ciclos~\cite{Harris2021Digital,Islam2020RVCoreP32IM}. Al utilizar una unidad secuencial, las operaciones de división dejan de formar parte del camino combinacional de ejecución ordinario. Así, la comparación de la frecuencia máxima permite evaluar con mayor claridad las diferencias introducidas por la organización de cada microarquitectura, aunque sigue dependiendo del resto de la lógica implementada en el diseño.
+  \item[Cálculo (\texttt{DIV\_RUNNING})] Se ejecuta una iteración del algoritmo por cada ciclo de reloj. Un contador interno, cuyos valores van de 0 a 31, controla el número de iteraciones efectuadas. Al finalizar la última, se registra el cociente o el resto solicitado por la instrucción y se activa la señal \texttt{div\_done}, que indica que el resultado está disponible.
+
+  \item[Cierre (\texttt{DIV\_DONE})] El resultado permanece disponible durante un ciclo adicional. En este estado se mantienen activas las señales \texttt{div\_done} y \texttt{div\_busy}. Ambas se desactivan cuando la máquina retorna al estado de reposo, permitiendo que el procesador reanude su avance en el ciclo siguiente.
+\end{description}
+
+Para determinar el costo de la división en ciclos de reloj, es necesario diferenciar el cálculo aritmético del intervalo durante el cual se mantiene detenido el avance del procesador. Si se considera como ciclo 1 aquel en el que se recibe la operación, las 32 iteraciones del algoritmo se realizan entre los ciclos 2 y 33. El resultado se registra en el último flanco del ciclo 33, es decir, 32 períodos de reloj después del flanco en el que se aceptó la operación.
+
+Sin embargo, la disponibilidad del resultado no implica que el procesador pueda avanzar inmediatamente. El estado de cierre mantiene activa la señal de ocupación durante el ciclo 34. Por tanto, el intervalo de retención de una división ordinaria comprende 34 ciclos en ambas microarquitecturas. En los casos de división por cero y desbordamiento con signo, este intervalo se reduce a dos ciclos, correspondientes a la recepción y al cierre de la operación.
+
+El retiro de la instrucción se produce posteriormente, de acuerdo con la organización del camino de datos de cada microarquitectura. Por esta razón, los ciclos de retención del divisor no deben interpretarse como la latencia total hasta el retiro de la instrucción. La integración de esta unidad y el tratamiento de sus señales de control se describen en las \cref{sec:monociclo,sec:pipeline}. El fragmento de código correspondiente se incluye en el~\cref{app:rtl}.
+
+La decisión de utilizar un divisor secuencial responde a las restricciones temporales y de recursos del diseño. Un divisor combinacional de~\SI{32}{\bit} puede requerir una sucesión de operaciones aritméticas y de selección considerablemente más extensa que la de una suma o una operación lógica. Si todo el cálculo debiera completarse dentro de un único período de reloj, su retardo podría convertirse en una de las principales limitaciones de frecuencia del procesador.
+
+Al distribuir la división entre varios ciclos, se reduce la cantidad de lógica que debe atravesarse en una sola iteración a cambio de incrementar el número de ciclos necesarios para obtener el resultado~\cite{Harris2021Digital,Islam2020RVCoreP32IM}. Además, ambas microarquitecturas utilizan la misma unidad de división. De este modo, el algoritmo aritmético se mantiene como una condición común de la comparación, aunque su integración y la duración de los ciclos pueden producir diferencias en el tiempo de ejecución. Esta solución no elimina la posibilidad de que la lógica interna del divisor o sus señales de control formen parte de una ruta crítica.
 
 \subsection{Banco de registros (\texttt{register\_file})}
 \label{subsec:register_file}
 
-El banco de registros contiene~\num{32} registros de~\SI{32}{\bit}, de acuerdo con la arquitectura RISC-V. El registro \texttt{x0} mantiene permanentemente el valor cero. Por esta razón, cualquier lectura de la dirección \texttt{5'b00000} devuelve \texttt{32'b0}, mientras que los intentos de escritura sobre esa dirección se ignoran.
+El banco de registros almacena los operandos y los resultados que las instrucciones necesitan durante la ejecución. En RV32IM, el procesador dispone de 32 registros de propósito general de~\SI{32}{\bit}, identificados desde \texttt{x0} hasta \texttt{x31}. De acuerdo con la especificación RISC-V, el registro \texttt{x0} siempre devuelve cero, independientemente de las operaciones realizadas sobre él. Por tanto, la implementación ignora cualquier intento de escritura dirigido a este registro y devuelve directamente cero cuando se solicita su lectura.
 
-Los demás registros se implementan mediante un arreglo de flip-flops que se inicializa en cero mediante un reinicio síncrono activo en alto. En los módulos superiores, esta señal se obtiene invirtiendo el reinicio activo en bajo proveniente del botón \texttt{KEY[0]} de la tarjeta DE1-SoC.
+Los 31 registros restantes se implementan mediante un arreglo de biestables que conserva los valores escritos por las instrucciones. Al aplicar el reinicio síncrono activo en alto, sus contenidos se establecen en cero. En los módulos superiores, la señal de reinicio se obtiene a partir de la entrada activa en bajo del pulsador \texttt{KEY[0]} de la tarjeta DE1-SoC, adaptándola a la polaridad requerida por el banco de registros.
+
+La \cref{fig:bloque_registros} muestra la organización del módulo y sus conexiones con el camino de datos.
 
 \begin{figure}[H]
   \centering
@@ -84,16 +78,18 @@ Los demás registros se implementan mediante un arreglo de flip-flops que se ini
   \label{fig:bloque_registros}
 \end{figure}
 
-El módulo dispone de dos puertos de lectura combinacionales (\texttt{rs1\_data} y \texttt{rs2\_data}) y un puerto de escritura síncrono (\texttt{rd\_data}). La escritura se realiza en el flanco de subida del reloj cuando la señal \texttt{wr\_en} está activa.
+El banco dispone de dos puertos de lectura combinacional, lo que permite obtener simultáneamente los valores de los dos registros fuente de una instrucción. Los operandos se entregan mediante las salidas \texttt{rs1\_data} y \texttt{rs2\_data} sin esperar un flanco de reloj, una vez transcurrido el retardo de propagación de la lógica de lectura. En cambio, el puerto de escritura recibe el dato \texttt{rd\_data} y actualiza el registro de destino únicamente en el flanco de subida del reloj, siempre que la señal de habilitación \texttt{wr\_en} se encuentre activa.
 
-Esta diferencia entre los puertos de lectura y escritura tiene una implicación en la microarquitectura segmentada. Cuando una instrucción se encuentra en WB y debe escribir un registro, otra instrucción puede estar intentando leer ese mismo registro en ID. Debido a que la escritura es síncrona, el valor nuevo no está disponible necesariamente para la lectura durante ese mismo ciclo. Para resolver esta dependencia sin introducir ciclos de espera adicionales, se utiliza el mecanismo de reenvío de datos descrito en la~\cref{subsec:forwarding}. La unidad de detección de riesgos también debe considerar los casos en los que el valor requerido se encuentra en las etapas MEM o WB.
+Esta organización tiene una implicación particular en el procesador segmentado. Una instrucción puede encontrarse en la etapa de escritura de resultados (WB) mientras otra intenta leer el mismo registro en la etapa de decodificación (ID). Si el nuevo valor se escribe en el mismo flanco en que la segunda instrucción captura sus operandos, el dato leído antes de ese flanco puede corresponder al valor anterior del registro.
+
+La resolución de esta dependencia requiere considerar la disponibilidad del resultado y el momento en que la instrucción consumidora lo captura. Los mecanismos de derivación de datos y detección de riesgos de la microarquitectura segmentada se describen en la \cref{subsec:forwarding}. Su integración debe asegurar que cada instrucción utilice el valor producido por la instrucción precedente que corresponda, aunque todavía no pueda obtenerlo mediante la lectura ordinaria del banco de registros.
 
 \subsection{Generador de inmediatos (\texttt{imm\_gen})}
 \label{subsec:imm_gen}
 
-El generador de inmediatos recibe la instrucción completa de~\SI{32}{\bit} y una señal de selección de~\SI{3}{\bit} (\texttt{imm\_src}), proveniente de la unidad de control. A partir de estos datos, extrae y organiza los campos correspondientes al formato de la instrucción para producir un inmediato de~\SI{32}{\bit}.
+Algunas instrucciones de RISC-V contienen valores numéricos codificados directamente en sus propios bits. Estos valores, denominados inmediatos, se utilizan como operandos de operaciones aritméticas y lógicas, desplazamientos para acceder a memoria y desplazamientos para calcular direcciones de salto. Debido a que la posición y la longitud de estos campos varían según el formato de instrucción, se requiere un módulo que los reconstruya antes de utilizarlos en el camino de datos.
 
-La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos, I, S, B, U y J. La señal \texttt{imm\_src} permite seleccionar el formato que debe procesarse, como se muestra en la~\cref{tab:imm_formats}.
+El generador de inmediatos recibe la instrucción de~\SI{32}{\bit} y una señal de selección de~\SI{3}{\bit}, denominada \texttt{imm\_src}, generada por la unidad de control. A partir del formato seleccionado, extrae los bits correspondientes, los organiza en el orden requerido y completa el valor hasta obtener una salida de~\SI{32}{\bit}. La \cref{fig:bloque_inmediatos} presenta el módulo y la \cref{tab:imm_formats} detalla las codificaciones utilizadas para seleccionar los formatos I, S, B, U y J.
 
 \begin{figure}[H]
   \centering
@@ -111,15 +107,15 @@ La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos, I,
     \texttt{imm\_src}    & Formato & Instrucciones & Extracción de bits                                                                      \\
     \midrule
     \texttt{3'b000}      & I       &
-    Load, ALU inm., JALR &
+    Cargas, ALU con inmediato, JALR &
     \texttt{instruction[31:20]}: inmediato de 12 bits con extensión de signo                                                                 \\
 
     \texttt{3'b001}      & S       &
-    Store                &
+    Almacenamientos                &
     \texttt{\{instruction[31:25], instruction[11:7]\}}: inmediato de 12 bits con extensión de signo                                          \\
 
     \texttt{3'b010}      & B       &
-    Branch               &
+    Saltos condicionales               &
     \texttt{\{instruction[31], instruction[7], instruction[30:25], instruction[11:8], 1'b0\}}: inmediato de 13 bits con extensión de signo   \\
 
     \texttt{3'b011}      & U       &
@@ -133,14 +129,20 @@ La ISA RISC-V define cinco formatos de instrucción que contienen inmediatos, I,
   \end{tabular}
 \end{table}
 
-En los formatos B y J, utilizados para calcular destinos relativos al contador de programa, los bits del inmediato se encuentran distribuidos en posiciones no contiguas de la instrucción. El generador los reordena para reconstruir el desplazamiento y agrega un bit cero en la posición menos significativa, ya que estos destinos están alineados a direcciones pares. Posteriormente, el inmediato se extiende con signo hasta completar los~\SI{32}{\bit}. En los formatos I, S, B y J, el bit~\texttt{instruction[31]} determina el signo del inmediato. El formato U, en cambio, se construye desplazando el campo de 20 bits doce posiciones hacia la izquierda y completando con ceros los doce bits menos significativos.
+En los formatos I y S, el inmediato representa un valor de 12 bits que se amplía a 32 bits mediante extensión de signo. Para ello, el bit más significativo del inmediato, situado en la posición 31 de la instrucción, se replica en las posiciones superiores de la salida. Esta operación permite conservar el valor numérico de los inmediatos negativos al ampliar su representación. En las instrucciones de desplazamiento con inmediato del formato I, la cantidad de desplazamiento se obtiene de los bits correspondientes a dicho campo.
+
+Los formatos B y J se utilizan para calcular destinos relativos al contador de programa (PC). En estos formatos, los bits del desplazamiento se encuentran distribuidos en posiciones no contiguas de la instrucción. El generador los reordena y agrega un cero en el bit menos significativo, puesto que la codificación representa desplazamientos múltiplos de dos bytes. A continuación, realiza la extensión de signo para obtener el desplazamiento de 32 bits. Esta característica de la codificación no sustituye la comprobación de alineación de la dirección de destino exigida por la ISA implementada.
+
+El formato U presenta una organización diferente. Sus 20 bits de inmediato se sitúan en la parte superior del valor de salida, mientras que los 12 bits menos significativos se completan con ceros. De esta manera, el generador produce directamente el valor requerido por las instrucciones \texttt{LUI} y \texttt{AUIPC}, sin necesidad de efectuar un desplazamiento adicional en la ALU.
 
 \subsection{Unidad de saltos (\texttt{branch\_unit})}
 \label{subsec:branch_unit}
 
-La unidad de saltos evalúa las condiciones de las instrucciones de salto condicional e incondicional. Como resultado, genera dos señales de control. La señal \texttt{branch} indica si el salto debe ejecutarse y \texttt{mask\_pc\_lsb} fuerza a cero el bit menos significativo de la dirección de destino en las instrucciones JALR, conforme a la especificación de RISC-V~\cite{RISCV2019Manual}.
+La unidad de saltos determina si una instrucción debe modificar el flujo secuencial del programa. En el caso de los saltos condicionales, esta decisión depende de la comparación entre dos operandos. En los saltos incondicionales, el cambio de dirección se solicita sin necesidad de evaluar una condición de comparación.
 
-La entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto mediante sus dos bits más significativos y utiliza los tres bits restantes para identificar la condición de comparación, cuando corresponde. La~\cref{tab:br_op} presenta esta codificación.
+Como resultado de este proceso se generan dos señales de control. La primera, denominada \texttt{branch}, indica si debe seleccionarse la dirección de destino del salto. La segunda, \texttt{mask\_pc\_lsb}, indica que el bit menos significativo de dicha dirección debe establecerse en cero cuando se ejecuta una instrucción \texttt{JALR}, conforme a la especificación RISC-V~\cite{RISCV2019Manual}.
+
+La organización del módulo se presenta en la \cref{fig:bloque_saltos}. Para identificar la operación solicitada, la unidad recibe una señal de control de~\SI{5}{\bit}, denominada \texttt{br\_op}. Sus dos bits más significativos identifican el tipo de salto y los tres restantes seleccionan la comparación que debe efectuarse cuando se trata de un salto condicional. La \cref{tab:br_op} presenta la codificación adoptada.
 
 \begin{figure}[H]
   \centering
@@ -166,69 +168,43 @@ La entrada \texttt{br\_op}, de~\SI{5}{\bit}, codifica el tipo de salto mediante 
   \end{tabular}
 \end{table}
 
-Para los saltos condicionales, el campo \texttt{funct3} determina la comparación que debe realizarse. Las
-condiciones implementadas son BEQ (igualdad), BNE (desigualdad), BLT (menor que, con signo), BGE (mayor o igual
-que, con signo), BLTU (menor que, sin signo) y BGEU (mayor o igual que, sin signo). Los operandos utilizados en
-estas comparaciones provienen del camino de datos. En la microarquitectura segmentada, pueden obtenerse
-mediante el mecanismo de reenvío de datos o directamente desde el banco de registros, según la disponibilidad
-de los valores.
+Para los saltos condicionales, la comparación se determina a partir del campo \texttt{funct3} de la instrucción. Se implementan las seis condiciones definidas por RV32I, correspondientes a igualdad (\texttt{BEQ}), desigualdad (\texttt{BNE}), menor que y mayor o igual que con signo (\texttt{BLT} y \texttt{BGE}), y sus respectivas variantes sin signo (\texttt{BLTU} y \texttt{BGEU}). Los operandos provienen del camino de datos. En el procesador segmentado, pueden proceder directamente del banco de registros o del mecanismo de derivación de datos, de acuerdo con la disponibilidad de los resultados de instrucciones anteriores.
 
-La evaluación de las condiciones de salto se implementó en un módulo independiente de la ALU. Esta
-separación permite realizar la comparación de los operandos en paralelo con el cálculo de la dirección de
-destino, que utiliza la operación correspondiente de la ALU. Si ambas tareas dependieran de una única unidad,
-sería necesario compartir sus recursos mediante multiplexores o distribuir el cálculo en ciclos adicionales.
-Esto introduciría restricciones en la ejecución de la microarquitectura monociclo y en la etapa EX de la
-arquitectura segmentada. Con la unidad de saltos independiente, la comparación y el cálculo de la dirección
-pueden realizarse en paralelo, y sus resultados se utilizan en la lógica de actualización del contador de
-programa.
+Para resolver un salto condicional, el procesador debe determinar si se cumple la condición y calcular la dirección desde la que continuará la ejecución en caso de que el salto sea tomado. El cálculo de esa dirección y la comparación de los operandos son operaciones independientes. Por tanto, se implementó la unidad de saltos de forma separada de la ALU para que ambas operaciones puedan realizarse en paralelo.
 
-
+Mientras la unidad de saltos evalúa la condición, la ALU calcula la dirección de destino a partir del contador de programa o del registro fuente correspondiente, según el tipo de instrucción. Una única unidad aritmética que no pudiera realizar ambas operaciones simultáneamente requeriría recursos adicionales, una secuencia combinacional más extensa o ciclos de ejecución adicionales. La separación adoptada evita serializar estas dos operaciones y permite utilizar sus resultados en la lógica de actualización del contador de programa durante el mismo ciclo del monociclo o dentro de la etapa de ejecución (EX) del procesador segmentado.
 
 \subsection{Memorias de instrucciones y datos}
 \label{subsec:memorias}
 
-Las dos microarquitecturas usan una organización Harvard, con
-memorias independientes de instrucciones y datos. Ambas se
-implementan en bloques M10K de la FPGA Cyclone V. Cada camino de
-datos controla cuándo se realiza el acceso y cuándo queda
-disponible el valor leído.
+Ambas microarquitecturas utilizan una organización Harvard, en la que las instrucciones del programa y los datos se almacenan en memorias independientes. Esta separación permite acceder a los datos sin utilizar el mismo puerto que se emplea para buscar instrucciones. En el procesador segmentado, también evita el conflicto estructural que se produciría si las etapas de búsqueda y acceso a memoria necesitaran utilizar simultáneamente una memoria de un solo puerto.
 
-La organización interna de cada bloque admite distintas combinaciones de
-ancho y profundidad. En configuraciones de un puerto, un bloque puede
-organizarse, por ejemplo, en \num{256} palabras de 32 bits o en
-\num{1024} palabras de 8 bits \parencite[cap.~2]{intel2016cyclone}.
-Las dimensiones adoptadas para cada memoria corresponden al arreglo
-lógico completo y pueden requerir varios bloques físicos.
+Las dos memorias se implementaron mediante bloques de memoria dedicados M10K de la FPGA Cyclone~V. Cada bloque admite distintas combinaciones de ancho y profundidad, según su modo de operación. Por ejemplo, puede organizarse en 256 palabras de 32 bits o en 1024 palabras de 8 bits, en las configuraciones correspondientes descritas por el fabricante~\parencite[cap.~2]{intel2016cyclone}. Las capacidades de memoria definidas para cada procesador corresponden al arreglo lógico completo y pueden requerir la combinación de varios bloques físicos.
+
+El uso de bloques M10K introduce restricciones en los instantes en los que se capturan las direcciones y se obtienen los datos. Por esta razón, aunque las capacidades de almacenamiento son iguales para las dos microarquitecturas, se adoptaron mecanismos de acceso adaptados a la organización temporal de cada camino de datos.
 
 \paragraph{Memoria de instrucciones.}
 
-En la microarquitectura monociclo, la memoria de instrucciones utiliza lectura registrada y se
-direcciona mediante el valor siguiente del contador de programa. Esta
-dirección se calcula combinacionalmente durante el ciclo en el que se ejecuta la instrucción actual, por lo que
-puede presentarse a la memoria antes del siguiente flanco de subida del reloj. En ese flanco, la memoria
-captura la dirección y entrega la instrucción correspondiente durante el ciclo siguiente. De esta manera,
-mientras se procesa una instrucción se prepara la búsqueda de la siguiente, sin introducir ciclos adicionales
-entre instrucciones consecutivas. Así, una vez iniciado el flujo de ejecución, se mantiene un ciclo por
-instrucción (CPI) de 1, siempre que no intervengan otras condiciones que detengan el procesador. Quartus
-infiere esta memoria como una ROM síncrona implementada en bloques M10K.
+En una microarquitectura monociclo, la instrucción debe estar disponible al comienzo del intervalo en el que se realizan las operaciones necesarias para ejecutarla. Si se presentara a la memoria síncrona la dirección del contador de programa únicamente después de actualizarlo, habría que esperar al siguiente flanco de reloj para obtener la instrucción correspondiente. Esto dificultaría mantener la ejecución de una instrucción por ciclo.
 
-En la microarquitectura segmentada, la memoria de instrucciones también usa lectura síncrona. La
-dirección se presenta durante un ciclo y la instrucción obtenida queda disponible
-a través de un registro de salida asociado a la memoria. Esta organización permite utilizar el patrón de
-descripción requerido para inferir una memoria ROM síncrona y aprovechar los bloques M10K del dispositivo. Para
-orientar la síntesis hacia este tipo de recurso, el módulo incorpora el atributo de implementación \texttt{ramstyle = "M10K"} y registra el resultado de la lectura antes de entregarlo al resto del procesador.
+Para resolver este problema, la memoria de instrucciones del monociclo se direcciona mediante el siguiente valor del contador de programa. Durante la ejecución de la instrucción actual, la lógica de actualización del PC calcula la dirección desde la que continuará el programa, ya sea la dirección secuencial o la correspondiente a un cambio de flujo. Esta dirección se presenta a la memoria antes del siguiente flanco de subida del reloj.
 
-La salida registrada de esta memoria constituye la frontera entre búsqueda y decodificación. Un registro
-paralelo conserva la dirección asociada a la instrucción. No se añade otro registro IF/ID entre la memoria
-y la etapa de decodificación. La habilitación de la lectura permite retener esa frontera durante las
-dependencias, y la dirección de búsqueda incorpora el destino cuando se redirige el flujo.
+En dicho flanco, se actualiza el contador de programa y la memoria realiza la lectura asociada a la nueva dirección. Una vez transcurrido el retardo de salida de la memoria, la instrucción queda disponible para su procesamiento durante el ciclo que comienza. Así, la búsqueda de la siguiente instrucción se prepara mientras se ejecuta la instrucción actual. Una vez iniciado el flujo de ejecución, este mecanismo permite mantener un promedio de ciclos por instrucción (CPI) de uno para secuencias de instrucciones de un ciclo, siempre que no se presenten otras condiciones de detención.
+
+Esta organización permite que Quartus infiera una memoria de solo lectura (ROM) síncrona mediante bloques M10K, en lugar de requerir una memoria de instrucciones con lectura asíncrona implementada mediante lógica programable. El mecanismo debe garantizar que la dirección de lectura y el contador de programa permanezcan coordinados cuando se producen cambios en el flujo o detenciones. La \cref{fig:bloque_mem_instr_sc} presenta la memoria utilizada en esta microarquitectura.
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/single_cycle/instruction_memory.pdf}
-  \caption[Memoria de instrucciones del monociclo.]{Memoria de instrucciones del monociclo. La lectura fuera del espacio del programa devuelve una instrucción nula.}
+  \caption{Memoria de instrucciones del monociclo.}
   \label{fig:bloque_mem_instr_sc}
 \end{figure}
+
+En el procesador segmentado, la memoria de instrucciones también utiliza lectura síncrona. En este caso, la lectura forma parte de la etapa de búsqueda de instrucciones (IF), y la instrucción obtenida queda disponible mediante la salida registrada de la memoria para su procesamiento en la etapa de decodificación (ID). Para orientar la síntesis hacia los bloques M10K, se incorporó el atributo \texttt{ramstyle = "M10K"} en la descripción del módulo.
+
+La salida registrada de la memoria cumple la función de almacenar la instrucción en la frontera entre las etapas IF e ID. En paralelo, otro registro conserva la dirección del contador de programa asociada a esa instrucción. De esta manera, no se requiere un registro adicional IF/ID para almacenar nuevamente la instrucción después de la salida de la memoria.
+
+Cuando una dependencia impide el avance de la etapa de decodificación, la habilitación de lectura permite conservar la instrucción pendiente. Cuando se produce un cambio en el flujo de ejecución, la dirección de búsqueda se actualiza con el destino correspondiente. La organización de esta memoria se presenta en la \cref{fig:bloque_mem_instr_pipe}.
 
 \begin{figure}[H]
   \centering
@@ -237,49 +213,23 @@ dependencias, y la dirección de búsqueda incorpora el destino cuando se rediri
   \label{fig:bloque_mem_instr_pipe}
 \end{figure}
 
-Durante la síntesis, la profundidad de la memoria de instrucciones se establece en \num{4096} palabras (\SI{16}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{16384} palabras
-(\SI{64}{\kibi\byte}), con el propósito de disponer de espacio suficiente para ejecutar programas de mayor
-tamaño, como CoreMark.
+En las implementaciones destinadas a la FPGA, la memoria de instrucciones tiene una profundidad de 4096 palabras de~\SI{32}{\bit}, equivalente a~\SI{16}{\kibi\byte}. Para las simulaciones se amplió esta capacidad a 16384 palabras, equivalentes a~\SI{64}{\kibi\byte}, con el propósito de disponer de mayor espacio para los programas de prueba, incluido CoreMark. En cada entorno de evaluación se mantuvo la misma capacidad para las dos microarquitecturas.
 
 \paragraph{Memoria de datos.}
 
-En la microarquitectura monociclo, la memoria de datos utiliza cuatro arreglos de un byte de ancho
-implementados en bloques M10K y realiza la lectura en la segunda mitad del ciclo. La escritura se
-realiza en el flanco de subida del reloj y dispone de habilitación individual para
-cada byte. Para las lecturas, la dirección se captura en el flanco de bajada y el dato queda disponible durante
-el resto del ciclo.
+La memoria de datos almacena los valores que el procesador consulta o modifica durante la ejecución de los programas. Las instrucciones de carga y almacenamiento de RV32IM permiten acceder a datos de 8, 16 y 32 bits. Para facilitar estos accesos y la inferencia de bloques M10K, en ambas microarquitecturas la memoria se organizó en cuatro arreglos independientes de~\SI{8}{\bit}. Cada arreglo contiene una posición de byte de las palabras de 32 bits, lo que permite seleccionar los bytes que deben modificarse sin alterar los demás.
 
-Este mecanismo permite completar una operación de carga dentro del mismo ciclo de reloj. Cuando se ejecuta una
-instrucción de carga, la dirección efectiva se obtiene después del flanco de subida. En el siguiente flanco de
-bajada, la memoria captura esa dirección y presenta el contenido correspondiente en su salida. El dato
-permanece disponible antes del siguiente flanco de subida, momento en el que puede almacenarse en el banco de
-registros. De esta manera, la lectura de memoria y la escritura del resultado se realizan dentro de un mismo
-ciclo, sin introducir ciclos adicionales para las operaciones de carga. Durante la ejecución normal, esto
-permite mantener un CPI de 1 para dichas instrucciones.
+El campo \texttt{funct3} de la instrucción determina el tipo de acceso que debe realizarse. En las codificaciones válidas de carga y almacenamiento implementadas, sus dos bits menos significativos identifican el tamaño del acceso. En las cargas de 8 y 16 bits, el bit más significativo permite distinguir entre la extensión de signo y la extensión con ceros del dato leído. De este modo, se obtiene un resultado de 32 bits que puede escribirse en el banco de registros.
 
-El tipo de acceso a memoria se determina mediante el campo \texttt{funct3} de la instrucción, que permite
-identificar las operaciones de carga y almacenamiento. Sus dos bits menos significativos indican el ancho del
-acceso, mientras que el bit más significativo permite distinguir las cargas con extensión de signo de aquellas
-que utilizan extensión con ceros.
+Para las instrucciones de almacenamiento, la dirección y el tamaño del acceso determinan cuáles de los cuatro arreglos deben habilitarse. Por ejemplo, al almacenar un byte solo se modifica la posición seleccionada por la dirección, mientras que los otros tres bytes conservan sus valores. En los almacenamientos de media palabra (16 bits) y de palabra completa (32 bits), se habilitan respectivamente dos y cuatro posiciones, de acuerdo con la dirección y el ancho del acceso.
 
-La lógica de escritura por byte determina qué posiciones de la palabra deben modificarse según la dirección y
-el ancho del acceso. Por ejemplo, en una operación de almacenamiento de un byte, únicamente se habilita la
-posición correspondiente a la dirección indicada, mientras que los otros tres bytes conservan sus valores. Para
-las operaciones de medio byte-palabra y palabra completa, se habilitan respectivamente dos o cuatro posiciones,
-de acuerdo con el acceso solicitado.
+La principal diferencia entre las dos microarquitecturas se encuentra en los instantes en los que se realiza la lectura. En el monociclo, el procesador necesita calcular la dirección efectiva, obtener el dato almacenado y escribir el resultado en el banco de registros dentro de un mismo período de reloj. El uso de una memoria síncrona que capture la dirección en el flanco de subida impediría completar esta secuencia en un solo período si la dirección efectiva todavía no estuviera disponible en dicho flanco.
 
-En la microarquitectura segmentada, la memoria de datos utiliza lectura y
-escritura síncronas. Para conservar la posibilidad de realizar accesos de uno, dos o cuatro bytes y facilitar
-la inferencia de bloques M10K, el diseño utiliza cuatro arreglos independientes de \SI{8}{\bit}, cada uno
-destinado a almacenar una de las posiciones de byte de una palabra. Esta organización permite controlar de
-manera independiente las operaciones de lectura y escritura de cada posición.
+Para resolver esta situación, la memoria de datos del monociclo utiliza flancos opuestos del reloj para sus accesos. La escritura se realiza en el flanco de subida, mientras que la dirección de lectura se captura en el flanco de bajada. Durante la primera parte del ciclo, la ALU calcula la dirección efectiva de la instrucción de carga. En el flanco de bajada, la memoria captura dicha dirección y proporciona el dato solicitado durante la segunda parte del ciclo. Este dato se selecciona y se extiende según el tipo de carga, de modo que pueda escribirse en el banco de registros en el siguiente flanco de subida.
 
-Durante una lectura, la información necesaria para interpretar el acceso, incluido el tipo de operación y la
-posición de los bytes involucrados, se registra junto con la solicitud. Esto permite conservar la
-correspondencia entre los datos obtenidos de la memoria y las características de la instrucción que originó el
-acceso. Debido a que la lectura es síncrona, transcurre un ciclo entre la presentación de la dirección y la
-disponibilidad del dato solicitado. Esta latencia debe considerarse en la organización de las etapas de la
-línea de procesamiento y en la transferencia del resultado hacia la etapa de escritura.
+De esta manera, la lectura de memoria se incorpora dentro del ciclo de ejecución de la instrucción y no requiere un período de reloj adicional. Sin embargo, esta solución introduce restricciones temporales particulares. Con un ciclo de trabajo nominal del 50\%, la lógica encargada de calcular la dirección dispone de aproximadamente medio período antes de la captura de la memoria, y la lógica que prepara el resultado dispone del otro medio período antes de su escritura en el banco de registros. Estos intervalos deben considerar los retardos de propagación y los requisitos temporales de los elementos secuenciales. Por tanto, el cumplimiento de estas restricciones es indispensable para mantener la ejecución de las cargas en un ciclo. El análisis de las transferencias entre flancos opuestos se aborda en la \cref{subsec:timequest_relojes}.
+
+La \cref{fig:bloque_mem_datos_sc} muestra el módulo de memoria de datos utilizado por el procesador monociclo.
 
 \begin{figure}[H]
   \centering
@@ -288,6 +238,12 @@ línea de procesamiento y en la transferencia del resultado hacia la etapa de es
   \label{fig:bloque_mem_datos_sc}
 \end{figure}
 
+En el procesador segmentado, el cálculo de la dirección efectiva y el acceso a memoria se distribuyen entre etapas diferentes. La memoria utiliza lectura y escritura síncronas, por lo que la solicitud de lectura se presenta durante un ciclo y el dato queda disponible después del flanco correspondiente. Esta organización debe coordinarse con el avance de la instrucción entre las etapas de acceso a memoria (MEM) y escritura de resultados (WB).
+
+Para interpretar correctamente el dato leído, se registra junto con la solicitud la información que identifica el tipo de acceso y la posición de los bytes solicitados. Esto permite que el dato obtenido de la memoria se procese de acuerdo con las características de la instrucción que originó la lectura, aunque otras instrucciones se encuentren avanzando por las etapas anteriores del procesador.
+
+La disponibilidad del resultado de una carga también determina cuándo puede utilizarlo una instrucción dependiente. Si el dato aún no se encuentra disponible cuando una instrucción lo necesita, el mecanismo de detección de riesgos debe retener su avance hasta que pueda recibirlo. Por tanto, la temporización de la memoria influye directamente en la resolución de las dependencias de datos de la microarquitectura segmentada. La \cref{fig:bloque_mem_datos_pipe} presenta la organización de esta memoria.
+
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/pipeline/data_memory.pdf}
@@ -295,33 +251,18 @@ línea de procesamiento y en la transferencia del resultado hacia la etapa de es
   \label{fig:bloque_mem_datos_pipe}
 \end{figure}
 
-Durante la síntesis, la profundidad de la memoria de datos se establece en \num{1024} palabras (\SI{4}{\kibi\byte}) para ambas arquitecturas. En simulación, ambas utilizan una profundidad de \num{8192} palabras (\SI{32}{\kibi\byte}).
+Para las implementaciones sobre la FPGA se estableció una profundidad de 1024 palabras de~\SI{32}{\bit}, equivalente a~\SI{4}{\kibi\byte}, mientras que en simulación se utilizaron 8192 palabras, equivalentes a~\SI{32}{\kibi\byte}. Estas capacidades se mantuvieron iguales para ambas microarquitecturas.
 
-Si una carga o un almacenamiento utiliza una dirección
-desalineada, el procesador genera una excepción antes de cambiar
-el estado arquitectónico. Las dos memorias se inicializan con
-imágenes separadas del mismo ejecutable ELF, una para el programa
-y otra para los datos iniciales.
+El direccionamiento interno se obtiene a partir de los bits inferiores de la dirección efectiva. Los dos bits menos significativos identifican la posición del byte dentro de la palabra. Los 10 bits siguientes en la implementación física, o los 13 siguientes en simulación, identifican la palabra dentro del arreglo de memoria. Debido a que los bits superiores no forman parte del índice, diferentes direcciones lógicas pueden corresponder a una misma ubicación física. Por ejemplo, en la configuración implementada sobre la tarjeta, las direcciones \texttt{0x6000} y \texttt{0x7000} seleccionan la misma posición del arreglo. Para evitar que diferentes regiones de un programa se superpongan en la memoria física, su ventana de datos se establece durante el enlazado, conforme a lo descrito en la \cref{sec:benchmarks_programas}.
+
+La comprobación de alineación se realiza de manera independiente del cálculo del índice. Cuando una instrucción intenta acceder a una dirección que no satisface la alineación requerida por el tamaño de la operación, el procesador genera una excepción e impide que la instrucción escriba su resultado en el banco de registros o modifique la memoria de datos. En la memoria de instrucciones, por su parte, se comprueban los bits superiores de la dirección y se devuelve una palabra de instrucción nula cuando se solicita una lectura fuera del rango de la memoria.
+
+Las memorias se inicializan mediante dos imágenes obtenidas del mismo archivo ejecutable en formato ELF (\textit{Executable and Linkable Format}). Una contiene las instrucciones y la otra los datos iniciales del programa. Esta separación permite cargar el mismo ejecutable en las dos microarquitecturas de acuerdo con la organización Harvard adoptada.
 
 \paragraph{Ordenamiento de los accesos a memoria.}
 
-Ambas microarquitecturas se diseñaron como procesadores de
-un solo núcleo, con ejecución en orden y acceso directo a
-las memorias internas, sin utilizar memorias caché ni
-mecanismos de reordenamiento de las operaciones de memoria.
-Bajo esta organización, los accesos se realizan siguiendo
-el orden establecido por el programa, por lo que no se
-requiere incorporar un mecanismo adicional de ordenamiento.
+Los procesadores desarrollados utilizan un solo núcleo, ejecutan las instrucciones en orden y acceden directamente a las memorias internas, sin memorias caché ni mecanismos de reordenamiento de accesos. Dentro de la organización de memoria descrita, las operaciones de carga y almacenamiento conservan el orden establecido por el programa. Por tanto, no se requieren mecanismos adicionales para restablecer un orden que haya sido alterado por la ejecución interna.
 
-Por esta razón, la instrucción \texttt{FENCE} se implementó
-como una operación nula, alternativa contemplada por la
-especificación RISC-V para implementaciones sencillas
-\parencite[cap.~2]{RISCV2019Manual}. La unidad de excepciones
-reconoce su codificación como una instrucción válida,
-mientras que la unidad de control permite continuar la
-ejecución sin modificar el contenido del banco de registros
-ni de la memoria de datos. De esta manera, se conserva la
-compatibilidad con los programas RV32I que utilizan esta
-instrucción, sin incorporar recursos de hardware que no
-resultan necesarios para la organización de memoria adoptada.
+En este contexto, la instrucción \texttt{FENCE} se implementó como una operación nula, alternativa contemplada por la especificación RISC-V para implementaciones sencillas que ya satisfacen las restricciones de ordenamiento requeridas~\parencite[cap.~2]{RISCV2019Manual}. La unidad de excepciones reconoce su codificación como válida y la unidad de control permite que la instrucción complete su ejecución sin modificar el banco de registros ni la memoria de datos.
 
+Esta decisión es aplicable a la organización de memoria empleada en los procesadores desarrollados. Si posteriormente se incorporaran periféricos, mecanismos de almacenamiento intermedio o componentes capaces de modificar el orden en que otros agentes observan los accesos, sería necesario comprobar nuevamente que la implementación satisface las restricciones de ordenamiento definidas por \texttt{FENCE}.

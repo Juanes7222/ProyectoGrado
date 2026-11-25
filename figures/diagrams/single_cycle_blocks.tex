@@ -23,6 +23,7 @@
 % ===== Blocks =====
 \node[state, minimum width=1.0cm, minimum height=1.1cm] (pc) at (1.2,8.6) {PC};
 \node[mem, minimum width=1.8cm, minimum height=1.6cm] (imem) at (4.3,8.6) {Memoria de\\instrucciones};
+\node[blk, font=\scriptsize] (fetchaddr) at (2.55,8.6) {Selector\\de inicio};
 \node[blk, minimum width=19.5cm, minimum height=0.8cm] (cu) at (10.65,12.9) {Unidad de control};
 \node[state, minimum width=2.0cm, minimum height=1.7cm] (rf) at (7.6,9.45) {Banco de\\registros};
 \node[blk, minimum width=2.0cm, minimum height=0.7cm] (immgen) at (7.6,3.4) {Generador de\\inmediatos};
@@ -62,8 +63,8 @@
 \node[sig, anchor=west] at (6.52,8.3) {br\_op};
 
 % ===== Datapath =====
-\draw[bus] (pc.east) -- (3.4,8.6) node[lbl, pos=0.42, above] {PC};
-\node[w] at (2.5,8.45) {32};
+\draw[bus] (pc.east) -- (fetchaddr.west);
+\draw[bus] (fetchaddr.east) -- (imem.west);
 
 \draw[bus] (5.2,9.0) -- (6.6,9.0);
 \node[lbl] at (5.55,9.17) {instr};
@@ -126,6 +127,8 @@
 \node[w] at (9.0,1.82) {32};
 
 \draw[bus] (1.2,6.94) -- (1.2,8.05);
+\draw[bus] (1.2,7.47) -- (2.55,7.47) -- (fetchaddr.south);
+\node[lbl] at (2.12,7.68) {PC siguiente};
 
 % --- branch condition: selects the next-PC multiplexer ---
 \draw[ctl] (6.6,6.2) -- (6.2,6.2) -- (6.2,6.6) -- (1.51,6.6);
@@ -144,6 +147,7 @@
 
 % ===== Junction dots =====
 \fill (1.2,10.9) circle (1.1pt);
+\fill (1.2,7.47) circle (1.1pt);
 \fill (0.3,6.26) circle (1.1pt);
 \fill (5.35,9.0) circle (1.1pt);
 \fill (13.15,9.86) circle (1.1pt);

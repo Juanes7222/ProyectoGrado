@@ -1,52 +1,110 @@
 ﻿\section{Infraestructura de medición y visualización}
 \label{sec:medicion_visualizacion}
 
+Además de los componentes necesarios para ejecutar las instrucciones, ambas
+microarquitecturas incorporan circuitos que permiten observar el estado del
+procesador durante su funcionamiento sobre la tarjeta DE1-SoC. Esta
+infraestructura cumple dos propósitos. Por una parte, permite obtener los
+conteos de ejecución utilizados en la comparación experimental. Por otra,
+facilita la inspección de los estados internos mediante una consola de
+visualización y un mecanismo de avance paso a paso, orientados al estudio
+de la arquitectura de computadores.
 
 \subsection{Contadores de rendimiento}
 \label{subsec:perf_counters}
 
-El sistema registra los ciclos transcurridos y las instrucciones retiradas
-mediante dos contadores de 64 bits. Su función es observar la ejecución y
-proporcionar los valores necesarios para calcular los ciclos por instrucción
-(CPI) y las tasas de procesamiento. Los contadores no seleccionan operandos
-ni deciden el flujo de instrucciones, pero forman parte del circuito
-sintetizado y su costo se incluye en los recursos y la temporización.
+Para obtener las métricas de rendimiento directamente durante la ejecución
+de los programas en la FPGA, se incorporaron dos contadores de
+\SI{64}{\bit} en cada microarquitectura. El primero registra el número de
+ciclos de reloj transcurridos dentro de la ventana de medición, mientras que
+el segundo contabiliza las instrucciones retiradas. A partir de estos
+valores se calculan los ciclos por instrucción (CPI) y la tasa de
+procesamiento, de acuerdo con el procedimiento establecido en la
+\cref{subsec:medicion_cpi}.
 
-En monociclo, el conteo comienza cuando está disponible la primera
-instrucción y registra una instrucción por ciclo ordinario. Durante la
-ocupación del divisor se acumulan ciclos sin contabilizar retiros
-adicionales. En la segmentada, los ciclos de llenado inicial se
-cuentan desde que se habilita la ejecución. Cada instrucción lleva
-un indicador de validez hasta la etapa de escritura de resultados.
-El retiro se reconoce cuando esa posición válida puede avanzar.
+Aunque los contadores no intervienen en la selección de los operandos ni en
+las decisiones que determinan el flujo de ejecución, su implementación
+requiere elementos de almacenamiento y lógica de actualización. Por esta
+razón, su ocupación de recursos y las restricciones temporales asociadas se
+incluyen en los resultados correspondientes al sistema completo sintetizado
+sobre la FPGA.
 
-Una posición invalidada no representa trabajo del programa y no se cuenta.
-Una instrucción nula legítima sí se retira, aunque no cambie ningún registro.
-También se cuentan los saltos y los almacenamientos. El indicador de
-validez distingue una instrucción real de una posición descartada.
+\paragraph{Conteo de ciclos e instrucciones retiradas.}
 
-El modo de paso retiene los contadores junto con el procesador. La ventana
-de medición termina cuando se retira una escritura no nula en la dirección
-reservada para \texttt{tohost}. La escritura de finalización queda incluida
-y los valores activos y sus copias finales se congelan al mismo tiempo.
-El estado de terminación permanece disponible hasta el reinicio. Un código
-de fallo también finaliza la medición, pero se distingue de un resultado
-funcionalmente correcto antes de utilizar sus métricas.
+En la microarquitectura monociclo, el conteo comienza cuando se encuentra
+disponible la primera instrucción válida. Durante la ejecución ordinaria
+se contabiliza una instrucción retirada por ciclo de reloj. Sin embargo,
+cuando se ejecuta una operación de división o cálculo del resto, el
+contador de ciclos continúa incrementándose mientras el procesador espera
+la finalización del divisor. La instrucción se contabiliza una sola vez,
+cuando se libera la retención y avanza el contador de programa, según se
+explica en la \cref{sec:monociclo}.
 
-La consola presenta las copias congeladas para permitir su lectura física.
-El programa puede haber terminado aunque un campo de pantalla todavía no
-se haya actualizado, por lo que la captura se realiza cuando la consola
-ha presentado el estado final estable. En CoreMark, además de los contadores,
-se observa el resultado de las comprobaciones funcionales conservado en un
-registro arquitectónico.
+En la microarquitectura segmentada, el conteo de ciclos comienza cuando se
+habilita la ejecución e incluye los ciclos necesarios para el llenado
+inicial de las etapas. Para determinar cuándo se retira una instrucción,
+se utiliza el indicador de validez que acompaña su información a través
+de los registros interetapa. El contador de instrucciones retiradas se
+incrementa cuando una instrucción válida completa la etapa de escritura
+de resultados (WB) y se permite su retiro. Esta condición evita
+contabilizar varias veces una instrucción que permanece retenida durante
+ciclos consecutivos.
 
-CoreMark de 2000 iteraciones acumula aproximadamente 628 millones de ciclos
-en monociclo y 802 millones en segmentada. Estos conteos caben en 32 bits,
-pero se utilizaron 64 bits para disponer de margen en ejecuciones más
-extensas. Los dos contadores requieren 128 bits de estado lógico, además
-de las dos copias de 64 bits y del control de finalización. Esa cantidad de
-estado no equivale necesariamente a igual número de registros físicos
-después de la optimización de síntesis.
+El retiro de una instrucción no depende de que esta produzca una escritura
+en el banco de registros. Por ejemplo, los saltos y las instrucciones de
+almacenamiento también se contabilizan cuando completan válidamente su
+recorrido. Lo mismo ocurre con una instrucción nula (NOP, por sus siglas en
+inglés) que forma parte del programa. En cambio, las burbujas introducidas
+para resolver los riesgos y las instrucciones invalidadas no se incluyen
+en el conteo. El indicador de validez permite distinguir estas situaciones,
+incluso cuando una posición invalidada contiene la misma codificación
+binaria que una instrucción NOP legítima.
+
+\paragraph{Finalización de la medición y conservación de los resultados.}
+
+La ventana de medición termina cuando se retira la instrucción que escribe
+un valor distinto de cero en la dirección de memoria reservada para
+\texttt{tohost}. Esta escritura forma parte del programa de prueba y, por
+tanto, se incluye tanto en el conteo de instrucciones retiradas como en el
+de ciclos. En ese momento se detiene la actualización de los contadores y
+se conservan sus valores finales en registros destinados a su consulta
+posterior. El estado de finalización permanece disponible hasta que se
+reinicia el procesador.
+
+La escritura en \texttt{tohost} indica que el programa ha concluido, pero
+no implica necesariamente que su ejecución haya sido correcta. Tanto los
+códigos de éxito como los de fallo permiten finalizar la medición. La
+validez funcional del resultado se determina por separado, de acuerdo con
+los criterios establecidos en la \cref{sec:protocolo_revision}, antes de
+utilizar los conteos en la comparación de rendimiento.
+
+Los valores finales se presentan mediante la consola de visualización.
+Como la actualización de la pantalla no se realiza de manera instantánea,
+la finalización del programa puede producirse antes de que todos los
+campos de la consola reflejen el estado correspondiente. Por esta razón,
+la lectura de los resultados se realiza una vez que la información
+presentada se ha estabilizado. En el caso de CoreMark, también se consulta
+el registro arquitectónico que conserva el resultado de las comprobaciones
+funcionales del programa.
+
+\paragraph{Capacidad de los contadores.}
+
+La elección de contadores de \SI{64}{\bit} permite disponer de un margen
+amplio para ejecutar programas que requieran un elevado número de ciclos.
+Como referencia, la ejecución de CoreMark con \num{2000} iteraciones
+requiere aproximadamente 628 millones de ciclos en el monociclo y 802
+millones en el segmentado. Aunque ambos conteos pueden representarse
+mediante un contador de \SI{32}{\bit}, se adoptó una capacidad mayor para
+reducir el riesgo de desbordamiento en ejecuciones más extensas.
+
+Los dos contadores requieren en conjunto \SI{128}{\bit} de estado lógico.
+A estos se suman los \SI{128}{\bit} correspondientes a las copias de los
+valores finales y la información de control necesaria para gestionar la
+finalización. Estas cantidades describen el estado previsto en el diseño
+lógico y no necesariamente el número de registros físicos asignados por
+Quartus Prime, puesto que la herramienta puede aplicar optimizaciones
+durante la síntesis. La \cref{fig:bloque_contadores} presenta el módulo
+encargado de realizar estos conteos.
 
 \begin{figure}[H]
   \centering
@@ -58,103 +116,62 @@ después de la optimización de síntesis.
 \subsection{Módulo de visualización}
 \label{subsec:visualizacion}
 
-Además de permitir la medición del rendimiento, el diseño incorpora un módulo de visualización que facilita la observación del funcionamiento interno del procesador sobre la tarjeta DE1-SoC. Este componente responde al tercer objetivo específico del proyecto, orientado al desarrollo de una herramienta de apoyo docente para el estudio de la arquitectura de computadores. Su propósito es mostrar cómo avanzan las instrucciones, cómo se modifican los datos y cómo se resuelven las situaciones que afectan la ejecución, sin depender de un simulador externo.
+El módulo de visualización se desarrolló como una herramienta de apoyo
+docente que permite examinar el funcionamiento interno del procesador
+sobre la tarjeta DE1-SoC, sin depender de un simulador externo. Mediante
+esta interfaz es posible observar el avance de las instrucciones, los
+cambios en el banco de registros y las memorias, así como las condiciones
+que afectan la ejecución. En la microarquitectura segmentada, la
+visualización de las etapas permite relacionar estos cambios con los
+mecanismos de resolución de riesgos descritos anteriormente.
 
 \paragraph{Indicadores físicos y consola de visualización.}
 
-La información del procesador se presenta mediante tres recursos de la tarjeta. Los diez LED rojos muestran los
-diez bits menos significativos del contador de programa, lo que permite observar visualmente el avance de la
-ejecución. Los seis displays de siete segmentos presentan, mediante dígitos hexadecimales, los 24 bits menos
-significativos de la instrucción en ejecución. En la arquitectura monociclo se muestra la instrucción que se
-encuentra en la etapa de decodificación, mientras que en la arquitectura segmentada se presenta la instrucción
-ubicada en la etapa de escritura de resultados (WB), que corresponde a la última etapa de su recorrido. La
-conversión del valor de la instrucción al patrón de segmentos correspondiente se realiza mediante un controlador
-específico, cuya estructura se presenta en la Figura~\ref{fig:bloque_displays}.
+La información del procesador se presenta mediante tres recursos de la
+tarjeta. Los indicadores luminosos muestran parte del contador de programa
+(PC), mientras que los visualizadores de siete segmentos representan parte
+de la instrucción. Estos elementos permiten consultar información básica
+de la ejecución directamente en la tarjeta, sin necesidad de utilizar un
+monitor.
 
-\begin{figure}[H]
-  \centering
-  \blockdiagram{figures/diagrams/modules/processor/seven_seg.pdf}
-  \caption{Controlador de displays de siete segmentos.}
-  \label{fig:bloque_displays}
-\end{figure}
-
-Finalmente, una consola de texto mediante la salida VGA proporciona una vista más completa del estado del procesador y constituye el principal recurso de visualización. Esta permite consultar información sobre las instrucciones, el banco de registros, las memorias y la actividad de ejecución, incluyendo las situaciones particulares de la arquitectura segmentada.
-
-\paragraph{Generación de la señal VGA.}
-
-La consola utiliza una resolución de 1280 $\times$ 720 píxeles a \SI{60}{\hertz} (720p60), organizada en 160
-columnas y 45 filas de caracteres. La señal de video requiere un reloj de píxel de \SI{74.25}{\mega\hertz}, que
-se obtiene a partir del reloj de \SI{50}{\mega\hertz} disponible en la tarjeta mediante un circuito PLL. La
-estructura de este generador de reloj se presenta en la Figura~\ref{fig:bloque_pll}.
-
-\begin{figure}[H]
-  \centering
-  \blockdiagram{figures/diagrams/modules/console/pll.pdf}
-  \caption{Generador del reloj de píxel para la salida VGA.}
-  \label{fig:bloque_pll}
-\end{figure}
-
-El barrido de la pantalla se controla mediante dos contadores, uno horizontal y otro vertical, que determinan la
-posición del píxel que se está generando. Estos contadores también permiten producir las señales de
-sincronización horizontal y vertical, así como identificar la región visible de la pantalla. La Figura~\ref{fig:bloque_vga_ctrl} muestra la organización del controlador encargado de realizar estas operaciones.
-
-\begin{figure}[H]
-  \centering
-  \blockdiagram{figures/diagrams/modules/console/vga_controller.pdf}
-  \caption{Controlador de barrido VGA.}
-  \label{fig:bloque_vga_ctrl}
-\end{figure}
-
-\paragraph{Almacenamiento y representación de caracteres.}
-
-El contenido de la consola se almacena en una memoria de video organizada en posiciones que representan cada celda de la pantalla. Cada posición ocupa 16 bits, distribuidos entre ocho bits para representar el carácter y ocho bits para definir su apariencia. Estos últimos se dividen en cuatro bits para el color del texto y cuatro para el color del fondo.
-
-La memoria de video se implementa en bloques dedicados M10K de la
-FPGA Cyclone V y se inicializa con la plantilla de la consola, que
-establece las etiquetas y las posiciones reservadas para los valores.
-La pantalla dispone así de una estructura inicial sobre la cual se
-actualiza la información que cambia durante la ejecución. La
-\cref{fig:bloque_mem_video} muestra la organización de esta memoria.
-
-\begin{figure}[H]
-  \centering
-  \blockdiagram{figures/diagrams/modules/console/video_mem.pdf}
-  \caption{Memoria de video de la consola.}
-  \label{fig:bloque_mem_video}
-\end{figure}
-
-Para representar los caracteres almacenados, el sistema utiliza una memoria ROM que contiene los glifos de la fuente. Cada carácter se representa mediante una matriz de 8 $\times$ 16 píxeles, por lo que su apariencia se obtiene consultando las filas correspondientes al código del carácter. La dirección de esta memoria se forma combinando el código del carácter con la fila del glifo que se necesita representar. La estructura de esta memoria se muestra en la Figura~\ref{fig:bloque_fuente}.
-
-\begin{figure}[H]
-  \centering
-  \blockdiagram{figures/diagrams/modules/console/font_rom.pdf}
-  \caption{Memoria de la fuente de caracteres.}
-  \label{fig:bloque_fuente}
-\end{figure}
-
-La conversión de la información almacenada en las memorias a los píxeles que aparecen en pantalla se realiza mediante un generador de texto. Este circuito coordina las lecturas de la memoria de video y de la memoria de caracteres para determinar qué píxeles corresponden a cada posición de la consola. Además, incorpora una paleta de colores que interpreta los atributos almacenados en cada celda y determina los colores del texto y del fondo. Debido a que las lecturas de las memorias son registradas, la posición del barrido se retrasa dos etapas para mantener la correspondencia entre los datos obtenidos y el píxel que debe representarse. La Figura~\ref{fig:bloque_texto} muestra la organización de este proceso.
-
-\begin{figure}[H]
-  \centering
-  \blockdiagram{figures/diagrams/modules/console/text_gen.pdf}
-  \caption{Generador de píxeles para el texto de la consola.}
-  \label{fig:bloque_texto}
-\end{figure}
-
-La FPGA DE1-SoC utiliza el convertidor ADV7123 para producir los colores
-de la salida VGA \parencite[sec.~3.6.6, fig.~3-22]{Terasic2019DE1SoCManual}.
-La etapa de salida \texttt{vga\_output\_stage} registra los colores y
-retrasa el borrado y los sincronismos para mantener su correspondencia
-con los píxeles obtenidos de las memorias. El reloj enviado al convertidor
-se invierte para separar la actualización de los datos de su muestreo,
-que el ADV7123 realiza en el flanco ascendente
-\parencite[tabla~8, p.~10]{AnalogDevices2010ADV7123}.
+Para presentar una mayor cantidad de información se incorporó una consola
+de texto accesible mediante la salida de video VGA
+(\textit{Video Graphics Array}). A diferencia de los indicadores físicos,
+esta consola reúne en una misma pantalla la información de las
+instrucciones, el banco de registros, las memorias y los contadores de
+rendimiento. Los circuitos auxiliares encargados de generar estas
+indicaciones se describen en el apéndice
+\ref{app:circuitos_visualizacion}.
 
 \paragraph{Actualización de la información de la consola.}
 
-Para mantener actualizada la información, un circuito de escritura recorre periódicamente las posiciones de la memoria de video y actualiza una celda por cada ciclo del reloj de píxel. Como la consola contiene 7200 posiciones, el recorrido completo requiere aproximadamente 97 microsegundos. Este tiempo es considerablemente menor que la duración de un cuadro de video, de aproximadamente 16.67 milisegundos. Por tanto, el contenido de la pantalla puede actualizarse repetidamente entre dos refrescos consecutivos del monitor.
+El procesador y el módulo de visualización funcionan con señales de reloj
+diferentes. Mientras que el primero actualiza su estado de acuerdo con la
+frecuencia configurada para la ejecución de instrucciones, el segundo
+utiliza el reloj de píxel necesario para generar la señal de video. Por
+consiguiente, ambos circuitos pertenecen a dominios de reloj distintos.
 
-La lógica encargada de realizar esta actualización captura el estado del procesador, lo organiza de acuerdo con la distribución de la consola y lo convierte en los caracteres que deben escribirse en la memoria de video. Su implementación presenta diferencias entre las dos microarquitecturas, debido a que la versión segmentada también necesita representar el estado de sus registros interetapa y las situaciones relacionadas con los riesgos de ejecución. La Figura~\ref{fig:bloque_escritor} presenta la estructura de este circuito y su función dentro del módulo de visualización.
+Transferir directamente un conjunto de señales que puede cambiar mientras
+se está leyendo podría producir una captura cuyos campos correspondieran
+a instantes diferentes de la ejecución. Para evitar esta situación, se
+utiliza un mecanismo de intercambio mediante señales de solicitud y
+confirmación. El procedimiento comienza con la captura conjunta de los
+campos de estado en el dominio del procesador. La información se mantiene
+estable mientras se envía una solicitud al dominio de video. Al recibirla,
+la consola registra el conjunto de datos y envía una confirmación al
+procesador, que permite iniciar una nueva captura una vez completado el
+intercambio. Las señales de solicitud y confirmación se sincronizan en sus
+respectivos dominios de reloj.
+
+A partir de la información capturada, el circuito de escritura genera los
+caracteres que deben presentarse en cada grupo de campos de la pantalla.
+Como este proceso requiere varios ciclos del reloj de píxel, existe un
+retardo entre los cambios de estado del procesador y su representación en
+la consola. Por ello, durante la ejecución continua la pantalla ofrece
+actualizaciones sucesivas del estado y no una representación de todos los
+ciclos de reloj. Las ventanas de memoria, por su parte, se actualizan
+mediante un mecanismo independiente. La \cref{fig:bloque_escritor} muestra
+el circuito encargado de actualizar los campos de la consola.
 
 \begin{figure}[H]
   \centering
@@ -163,25 +180,48 @@ La lógica encargada de realizar esta actualización captura el estado del proce
   \label{fig:bloque_escritor}
 \end{figure}
 
-La generación de video utiliza un dominio de reloj independiente del procesador. Esta separación se contempla en las restricciones de temporización de la síntesis para evitar que las rutas propias de la generación de imágenes se consideren parte de los caminos de datos sincronizados con el reloj principal. No obstante, esta separación debe respetar los mecanismos de transferencia de información entre ambos dominios de reloj, especialmente cuando se comparte la memoria de video. De esta manera, el análisis de temporización de cada microarquitectura se concentra en su lógica de procesamiento, sin confundirla con los requisitos temporales propios de la salida VGA.
-
 \paragraph{Información presentada en la consola.}
 
-El contenido de la consola se organiza en cuatro bloques de información. El primero presenta el contador de programa y la descomposición de la instrucción en ejecución. Se muestra la palabra completa en hexadecimal, su mnemónico, los registros involucrados y el valor del inmediato cuando corresponde. Los campos que no forman parte del formato de una instrucción se identifican mediante marcadores, lo que permite distinguir los datos válidos de aquellos que no aplican.
+La interfaz se organiza en cuatro bloques de información que permiten
+examinar distintos aspectos del funcionamiento del procesador y relacionar
+el contenido de una instrucción con sus efectos sobre la ejecución.
 
-El segundo bloque muestra el banco de registros completo, desde \texttt{x0} hasta \texttt{x31}, junto con el valor almacenado en cada posición. Esto permite observar los cambios producidos durante la ejecución y relacionarlos con las instrucciones que modifican el estado del procesador.
+El primer bloque presenta el contador de programa y los campos de la
+instrucción observada. Además de mostrar su representación hexadecimal de
+\SI{32}{\bit}, identifica el mnemónico, los registros involucrados y el
+valor inmediato cuando el formato de la instrucción lo requiere. Los
+campos que no intervienen en la operación se distinguen mediante
+marcadores. Esta organización facilita la interpretación de la palabra
+binaria y permite relacionar su codificación con la operación que realiza
+el procesador.
 
-El tercer bloque contiene dos ventanas de memoria de 32 filas cada una. La primera permite consultar el programa almacenado en la memoria de instrucciones, mientras que la segunda presenta los datos de la memoria correspondiente. Ambas ventanas ajustan automáticamente su posición para mantener visible la región de interés. La primera sigue la dirección asociada al contador de programa y la segunda se desplaza de acuerdo con la última dirección de memoria accedida. Cuando la dirección observada se encuentra fuera del rango visible, la ventana se recentra para mostrar su entorno.
+El segundo bloque muestra el contenido de los \num{32} registros
+arquitectónicos, desde \texttt{x0} hasta \texttt{x31}. La consulta del banco
+completo permite identificar los valores utilizados como operandos y
+observar cómo se modifican los registros destino a medida que se ejecutan
+las instrucciones.
 
-Las dos ventanas consultan copias de las memorias para evitar la
-competencia con el procesador por sus puertos de acceso. La copia de
-la memoria de instrucciones se inicializa con el mismo programa y
-conserva su contenido durante la ejecución, pues el programa es de
-solo lectura. La~\cref{fig:bloque_espejo_programa} muestra su
-estructura. La copia de la memoria de datos se mantiene actualizada
-al replicar las escrituras del procesador y se consulta desde el
-dominio del reloj de píxel, como se muestra en la
-\cref{fig:bloque_espejo_datos}.
+El tercer bloque está compuesto por dos ventanas de memoria de \num{32}
+filas cada una. La primera presenta el contenido de la memoria de
+instrucciones, mientras que la segunda permite consultar la memoria de
+datos. Ambas ajustan automáticamente la región visible en función de la
+actividad del procesador. La ventana de instrucciones sigue la dirección
+asociada al contador de programa y la de datos toma como referencia la
+última dirección de memoria accedida. Cuando la dirección de interés
+queda fuera de la región visible, la ventana se desplaza para mostrar su
+entorno.
+
+Para consultar estas memorias sin competir con el procesador por sus
+puertos de acceso, se incorporaron copias destinadas exclusivamente a la
+visualización. De esta manera, la lectura realizada por la consola no
+requiere solicitar un turno de acceso a las memorias que utiliza el
+camino de datos durante la ejecución.
+
+La copia de la memoria de instrucciones se inicializa con el mismo
+programa cargado en el procesador. Como la memoria de instrucciones es de
+solo lectura durante la ejecución, no es necesario modificar su copia
+cuando el procesador avanza. La \cref{fig:bloque_espejo_programa} presenta
+la organización de esta memoria auxiliar.
 
 \begin{figure}[H]
   \centering
@@ -190,6 +230,14 @@ dominio del reloj de píxel, como se muestra en la
   \label{fig:bloque_espejo_programa}
 \end{figure}
 
+A diferencia del programa, el contenido de la memoria de datos puede
+modificarse mediante las instrucciones de almacenamiento. Por ello, su
+copia se mantiene actualizada replicando las escrituras realizadas por el
+procesador. Esta organización permite que la consola consulte los datos
+desde el dominio del reloj de píxel sin utilizar el puerto de acceso del
+procesador. La \cref{fig:bloque_espejo_datos} muestra la estructura del
+circuito que cumple esta función.
+
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/console/data_shadow.pdf}
@@ -197,59 +245,106 @@ dominio del reloj de píxel, como se muestra en la
   \label{fig:bloque_espejo_datos}
 \end{figure}
 
-El cuarto bloque resume la actividad de ejecución. En la arquitectura segmentada, las cinco etapas se representan mediante elementos gráficos que se resaltan según la posición de las instrucciones. También se utilizan indicadores visuales para mostrar situaciones como las detenciones, las dependencias inmediatas después de una carga, los vaciados de etapas, las operaciones de almacenamiento en memoria y los saltos tomados. En conjunto, estos elementos permiten relacionar el comportamiento de las instrucciones con las decisiones que debe tomar el procesador durante cada ciclo. Además, se presentan los contadores de ciclos e instrucciones ejecutadas, junto con el CPI acumulado, lo que permite observar simultáneamente el estado de la ejecución y sus métricas de rendimiento.
+El cuarto bloque reúne la información relacionada con el avance de la
+ejecución. En la microarquitectura segmentada, las cinco etapas se
+representan mediante elementos gráficos que se resaltan según la posición
+de las instrucciones. También se presentan indicadores de las detenciones,
+las dependencias inmediatas después de una carga, las invalidaciones de
+etapas, los almacenamientos en memoria y los saltos tomados. Esta
+información facilita la identificación de las condiciones que alteran el
+avance ordinario de las instrucciones.
+
+Como complemento, se muestran los contadores de ciclos e instrucciones
+retiradas y el CPI acumulado. Estos valores permiten relacionar el
+comportamiento observado con su efecto sobre las métricas de ejecución.
+Por ejemplo, una detención causada por una dependencia de datos puede
+introducir ciclos en los que no se retire ninguna instrucción, lo que
+contribuye al incremento del CPI efectivo del programa.
 
 \paragraph{Modo de ejecución paso a paso.}
 
-Los ciclos físicos duran \SI{25}{\nano\second} en monociclo y \SI{20}{\nano\second} en segmentada,
-con relojes de \SI{40}{\mega\hertz} y \SI{50}{\mega\hertz}, respectivamente. Esos intervalos
-dificultan observar directamente la evolución del estado. El modo de paso permite retener el procesador
-y avanzar un ciclo con cada pulsación de \texttt{KEY[1]}, mientras \texttt{SW[9]} mantiene habilitada
-la pausa. La Figura~\ref{fig:bloque_modo_paso} muestra el circuito de control.
+Durante la ejecución continua, el procesador actualiza su estado a una
+velocidad que no permite observar individualmente todos los ciclos
+mediante la consola. Para facilitar el análisis de secuencias concretas
+de instrucciones se incorporó un modo de avance paso a paso, controlado
+mediante los interruptores y pulsadores de la tarjeta DE1-SoC.
+
+Al activar el interruptor \texttt{SW[9]}, se retiene el avance del camino
+de datos. Cada pulsación de \texttt{KEY[1]} habilita un ciclo de avance,
+tras el cual se vuelve a retener el estado correspondiente. Esta operación
+se realiza mediante las señales de habilitación de los registros y del
+contador de programa, sin interrumpir la señal de reloj. Los contadores de
+rendimiento también se retienen durante la pausa, de modo que los ciclos
+transcurridos mientras no se habilita el avance no se incorporan al conteo.
+La \cref{fig:bloque_modo_paso} presenta el circuito de control de este modo
+de ejecución.
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/modules/console/step_mode.pdf}
-  \caption{Circuito de control del modo de paso.}
+  \caption{Circuito de control del modo de ejecución paso a paso.}
   \label{fig:bloque_modo_paso}
 \end{figure}
 
-El congelamiento se realiza mediante la retención de los registros que almacenan el estado del procesador y de la unidad encargada de actualizar el contador de programa, sin detener el reloj principal de la FPGA. Esta distinción es importante porque detener directamente el reloj podría introducir problemas en la distribución y sincronización de las señales internas. Mientras el procesador permanece congelado, también se impide que se apliquen las operaciones de vaciado de etapas. Esto evita que se pierda la información que se desea observar y permite conservar el estado de las instrucciones durante la pausa. Cuando se libera la ejecución, las operaciones de vaciado que se encontraban pendientes se aplican en el siguiente ciclo correspondiente. Este mecanismo permite examinar el comportamiento de la arquitectura segmentada de manera controlada y obtener capturas de pantalla que documentan la evolución de las instrucciones sobre la FPGA física.
+En la microarquitectura segmentada, la retención conserva la información
+de las etapas. Si existe una redirección pendiente, las invalidaciones
+asociadas se aplican cuando se habilita nuevamente el avance. Esto permite
+examinar el estado anterior y posterior a una modificación del flujo de
+instrucciones.
 
-\paragraph{Inspección de riesgos en modo de paso.}
+Sin embargo, el modo paso a paso no implica que todos los componentes
+internos de ambas microarquitecturas queden detenidos de la misma manera.
+En el monociclo, el divisor secuencial conserva su estado durante la pausa.
+En el segmentado, en cambio, esta unidad puede continuar sus iteraciones
+internas aunque las etapas permanezcan retenidas. Por tanto, cada
+pulsación permite inspeccionar el estado de las etapas después de un avance
+habilitado, pero no necesariamente observar una sola iteración del divisor
+ni reproducir todos los estados que se presentarían durante la ejecución
+continua. Esta diferencia debe tenerse en cuenta al utilizar la consola
+para estudiar las operaciones de varios ciclos.
 
-Los programas sintéticos descritos en la \cref{sec:benchmarks_programas}
-también proporcionan secuencias concretas para guiar una demostración de
-la consola. Con el procesador pausado, cada pulsación permite examinar
-el estado después de un ciclo y relacionarlo con los mecanismos
-descritos en la \cref{sec:verificacion_hazards}. Después de cada avance
-debe esperarse a que la consola actualice sus campos. La inspección puede
-centrarse en tres situaciones.
+\paragraph{Inspección de riesgos en modo paso a paso.}
+
+Además de utilizarse para la comparación de rendimiento, los programas
+sintéticos descritos en la \cref{sec:benchmarks_programas} proporcionan
+secuencias de instrucciones que pueden emplearse en demostraciones del
+funcionamiento de la microarquitectura segmentada. El modo paso a paso
+permite relacionar la información presentada en la consola con los
+mecanismos de resolución de riesgos descritos en la
+\cref{sec:verificacion_hazards}. Después de cada pulsación, se debe esperar
+a que los campos de la pantalla reflejen el nuevo estado antes de continuar
+con la inspección.
+
+Se proponen las siguientes secuencias para orientar la observación de tres
+situaciones representativas.
+
 \begin{itemize}
-  \item En \textit{Dependencias}, las sumas consecutivas que escriben
-  \texttt{x3} y utilizan ese resultado para obtener \texttt{x4} permiten
-  seguir una dependencia y contrastar los operandos con el resultado
-  del productor mientras las instrucciones ocupan etapas distintas.
-  \item En \textit{Carga y uso}, la carga en \texttt{x10} seguida
-  de \texttt{addi x11, x10, 1} permite examinar la retención de la
-  instrucción dependiente y el avance de la carga hasta que el dato
-  esté disponible.
-  \item En \textit{Saltos}, la bifurcación
-  \texttt{beq x0, x0, target} permite seguir la redirección del contador
-  de programa y la invalidación de las posiciones del camino descartado.
+  \item En el programa \textit{Dependencias}, las sumas consecutivas que
+  escriben en \texttt{x3} y utilizan ese resultado para obtener
+  \texttt{x4} permiten examinar una dependencia entre operaciones
+  aritméticas. Al seguir la posición de las instrucciones en las etapas,
+  se pueden relacionar los operandos de la instrucción consumidora con
+  el resultado de la instrucción que produce el dato.
+
+  \item En el programa \textit{Carga y uso}, la carga en \texttt{x10}
+  seguida de \texttt{addi x11, x10, 1} permite observar una dependencia
+  cuyo resultado no está disponible inmediatamente. La inspección se
+  centra en la retención de la instrucción consumidora y en el avance de
+  la carga hasta que el valor leído de memoria puede utilizarse.
+
+  \item En el programa \textit{Saltos}, la instrucción
+  \texttt{beq x0, x0, target} permite examinar un salto condicional cuya
+  condición siempre se cumple. Al avanzar por ciclos, se puede seguir la
+  redirección del contador de programa hacia el destino y la invalidación
+  de las instrucciones que pertenecen al camino descartado.
 \end{itemize}
-Esta guía propone una demostración que relaciona los campos de la pantalla
-con fenómenos del procesador. La evidencia física disponible corresponde
-a las lecturas de estado final y contadores de la
-\cref{sec:resultados_placa}.
 
-\paragraph{Verificación del módulo.}
-
-La verificación del módulo de visualización se realizó mediante bancos de pruebas desarrollados en SystemVerilog. Las pruebas comprueban que la generación de video respete la duración esperada de cada cuadro, correspondiente a 1650 ciclos horizontales por 750 líneas verticales y una frecuencia de actualización de \SI{60}{\hertz}. También se verifica que las direcciones de lectura de la memoria de video permanezcan dentro del espacio asignado a la pantalla, que los caracteres pertenecientes a un mismo campo correspondan a una única captura del estado del procesador y que los valores presentados en el banco de registros coincidan con los datos disponibles en el bus de escritura.
-
-El costo de la consola se incluye en la implementación completa de cada diseño.
-La campaña no sintetiza variantes sin visualización ni desagrega su ocupación,
-por lo que no se asigna un costo aislado a ese subsistema. La presencia de
-excepciones de temporización entre los dominios de procesador y vídeo tampoco
-demuestra por sí sola la captura coherente de todas sus transferencias.
-
+Estas secuencias constituyen una propuesta de uso didáctico de la consola
+y no una evaluación experimental de su efecto sobre el aprendizaje. La
+\cref{subsec:verificacion_consola} describe las comprobaciones efectuadas
+sobre el modo paso a paso y la presentación del estado del procesador,
+mientras que la \cref{sec:resultados_placa} documenta las lecturas físicas
+del estado final y de los contadores utilizadas en la comparación
+experimental. La ocupación de los circuitos de visualización y de las
+memorias auxiliares se incluye en los recursos del sistema completo
+implementado sobre la FPGA.

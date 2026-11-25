@@ -22,14 +22,14 @@ representan datos y las discontinuas, señales de control.
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/single_cycle_blocks.pdf}
-  \caption[Camino de datos de la arquitectura monociclo.]{Camino de datos de la arquitectura monociclo. Los trapecios representan multiplexores, el bloque en forma de V representa la unidad aritmético-lógica y las cifras indican anchos de bus en bits.}
+  \caption[Camino de datos de la arquitectura monociclo.]{Camino de datos de la arquitectura monociclo. Para direccionar la memoria de instrucciones, la selección de arranque usa el PC registrado en la primera lectura y el PC siguiente cuando la búsqueda ya es válida.}
   \label{fig:bloques_monociclo}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \blockdiagram{figures/diagrams/pipeline_blocks.pdf}
-  \caption[Camino de datos de la arquitectura segmentada de cinco etapas.]{Camino de datos de la arquitectura segmentada de cinco etapas. IF/ID identifica la frontera integrada en la memoria de instrucciones. ID/EX, EX/MEM y MEM/WB identifican los registros interetapa independientes.}
+  \caption[Camino de datos de la arquitectura segmentada de cinco etapas.]{Camino de datos de la arquitectura segmentada de cinco etapas. En la frontera IF/ID, la memoria registra la instrucción y un registro paralelo conserva su dirección. ID/EX, EX/MEM y MEM/WB identifican los registros interetapa independientes.}
   \label{fig:bloques_pipeline}
 \end{figure}
 
@@ -38,4 +38,3 @@ representan datos y las discontinuas, señales de control.
 \input{chapters/04_implementation/02_single_cycle}
 \input{chapters/04_implementation/03_pipeline}
 \input{chapters/04_implementation/04_measurement_visualization}
-\input{chapters/04_implementation/05_rtl_organization}

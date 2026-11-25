@@ -30,6 +30,7 @@
 \node[state, minimum width=0.9cm, minimum height=1.0cm] (pc) at (1.4,10.27) {PC};
 \node[blk, minimum width=0.9cm, minimum height=0.55cm] (pc4) at (1.4,14.075) {PC+4};
 \node[mem, minimum width=1.8cm, minimum height=1.2cm] (imem) at (4.9,10.27) {Memoria de\\instrucciones};
+\node[blk, font=\scriptsize] (fetchaddr) at (3.03,10.27) {Selector\\de inicio};
 \node[state, minimum width=1.6cm, minimum height=1.6cm] (rf) at (9.65,11.07) {Banco de\\registros};
 \node[blk, minimum width=1.7cm, minimum height=0.6cm, font=\scriptsize] (immgen) at (9,8.47) {Generador de\\inmediatos};
 \node[blk, minimum width=6.571cm, minimum height=0.75cm] (cu) at (9.514,15.995) {Unidad de control};
@@ -48,26 +49,30 @@
 
 % ===== Pipeline registers =====
 \node[reg,dashed,fill=green!12] at (6.9,10.72) {};
-\node[font=\scriptsize,rotate=90] at (6.9,11.2) {IF/ID integrado en memoria};
+\node[font=\scriptsize,rotate=90] at (6.9,11.2) {Frontera IF/ID};
 \foreach \x/\regname in {11.55/{ID/EX}, 19.95/{EX/MEM}, 24/{MEM/WB}} {
   \node[reg] at (\x,10.72) {};
   \node[font=\scriptsize, rotate=90] at (\x,11.92) {\regname};
 }
 
 % ===== IF stage =====
-\draw[bus] (1.85,10.27) -- (4,10.27);
-\node[lbl] at (3.6,10.47) {PC};
-\node[wt] at (3.6,10.05) {32};
-\fill (2.7,10.27) circle (1pt);
-\draw[bus] (2.7,10.27) -- (2.7,12.27) -- (6.55,12.27);
-\node[lbl] at (4.9,12.42) {PC};
-\fill (2.7,12.27) circle (1pt);
-\draw[bus] (2.7,12.27) -- (2.7,14.075) -- (1.85,14.075);
+\draw[bus] (pc.east) -- (fetchaddr.west);
+\draw[bus] (fetchaddr.east) -- (imem.west);
+\fill (2.12,10.27) circle (1pt);
+\draw[bus] (2.12,10.27) -- (2.12,14.075) -- (pc4.east);
+\fill (3.82,10.27) circle (1pt);
+\draw[bus] (3.82,10.27) -- (3.82,12.27) -- (6.55,12.27);
+\node[lbl] at (5.22,12.48) {Dirección capturada};
 \draw[bus] (1.25,13.8) -- (1.25,11.99);
-\draw[bus] (4.1,12.58) -- (2.82,12.58) arc[start angle=0, end angle=180, radius=0.12]
+\draw[bus] (4.1,12.58) -- (2.24,12.58) arc[start angle=0, end angle=180, radius=0.12]
   -- (1.68,12.58) -- (1.68,11.99);
 \node[lbl] at (2.04,12.34) {redir.};
 \draw[bus] (1.4,11.35) -- (1.4,10.77);
+\draw[bus] (1.4,11.07) -- (2.02,11.07)
+  arc[start angle=180,end angle=0,radius=0.1]
+  -- (3.03,11.07) -- (fetchaddr.north);
+\fill (1.4,11.07) circle (1pt);
+\node[lbl] at (2.93,11.32) {PC siguiente};
 \draw[bus] (5.8,10.27) -- (6.55,10.27);
 \node[w] at (6.271,10.49) {instr.};
 
