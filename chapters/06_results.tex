@@ -25,10 +25,11 @@ y cuál es el costo asociado en términos de utilización de recursos.
 \section{Verificación funcional previa a la medición}
 \label{sec:resultados_verificacion}
 
-Como condición previa a la comparación de desempeño, se verificó la
-corrección funcional de ambas microarquitecturas. Las pruebas de regresión
-funcional registraron un total de \num{268} casos aprobados entre los dos
-diseños.
+La regresión en simulación de la revisión de referencia registró
+\num{268} casos aprobados entre las dos microarquitecturas. El
+cotejo de archivos con la revisión definitiva y la validación de
+las configuraciones seleccionadas en placa se documentan en la
+\cref{sec:verificacion_placa}.
 
 En las doce simulaciones correspondientes a la ejecución completa de los
 programas de medición, el contenido de los registros, el estado de la
@@ -644,6 +645,7 @@ permite establecer por sí solo la eficiencia global de los sistemas
 implementados.
 
 \subsection{Compromiso entre recursos y desempeño en CoreMark}
+\label{subsec:compromiso_coremark}
 
 En CoreMark de 2000 iteraciones, la \cref{fig:fc_full_compromiso_coremark}
 reúne las variaciones de frecuencia, ciclos, recursos y aceleración
@@ -652,6 +654,16 @@ frecuencia media validada respecto al monociclo fue mayor que el
 de los ciclos ejecutados, aunque la aceleración media se mantuvo
 cerca de la unidad. La ventaja temporal coexistió con un aumento
 en la utilización de ALM y registros del sistema completo.
+
+Para cuantificar ese compromiso se dividió la tasa nominal de
+instrucciones retiradas por segundo entre la ocupación en miles
+de ALM de cada configuración validada. El promedio de las cinco
+semillas fue de \num{9.94} millones de instrucciones por segundo
+por cada mil ALM en el monociclo y de \num{8.48} millones en la
+segmentada. La segmentada obtuvo un valor un \SI{14.72}{\percent}
+menor en este indicador y completó la carga en un tiempo nominal
+menor en los cinco pares. La ocupación utilizada en el cálculo
+incluye las memorias, los contadores y la consola.
 
 \begin{figure}[htbp]
   \centering
@@ -722,60 +734,209 @@ rutas sean las limitantes en todas las implementaciones
 obtenidas durante la búsqueda de frecuencias.
 
 
+\subsection{Rutas de menor holgura de establecimiento}
+\label{subsec:rutas_campana_definitiva}
+
+Para identificar las transferencias que presentan las mayores
+restricciones temporales en ambas microarquitecturas, se analizaron
+los informes de establecimiento generados por TimeQuest para las
+50 configuraciones validadas durante la evaluación experimental.
+En cada configuración se identificó la ruta de menor holgura dentro
+del dominio de reloj del procesador, considerando los cuatro
+modelos de temporización empleados. La
+\cref{tab:rutas_campana_definitiva} presenta la distribución de
+estas rutas según sus elementos de origen y destino.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Distribución de las rutas de menor holgura de
+    establecimiento en ambas microarquitecturas.}
+  \label{tab:rutas_campana_definitiva}
+  \begin{tabular}{@{}l p{0.25\textwidth} p{0.25\textwidth} r@{}}
+    \toprule
+    \textbf{Microarquitectura} &
+    \textbf{Origen} &
+    \textbf{Destino} &
+    \textbf{Configuraciones} \\
+    \midrule
+    Monociclo
+      & Memoria de instrucciones
+      & Registro de dirección de la memoria de datos
+      & 25 \\
+    Segmentada
+      & Memoria de datos
+      & Registro EX/MEM
+      & 14 \\
+    Segmentada
+      & Registro MEM/WB
+      & Registro EX/MEM
+      & 10 \\
+    Segmentada
+      & Registro EX/MEM
+      & Registro EX/MEM
+      & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+En las 25 configuraciones de la microarquitectura monociclo,
+la ruta de menor holgura se originó en la memoria de
+instrucciones y finalizó en el registro de dirección de la
+memoria de datos. La recurrencia de esta ruta, independientemente
+del programa y de la semilla de ajuste utilizados, permite
+identificar el cálculo de la dirección efectiva de memoria
+como una de las principales restricciones temporales del
+diseño implementado.
+
+Este resultado se explica por la organización de los accesos
+a memoria descrita en la \cref{subsec:monociclo_fmax}. Durante
+una instrucción de carga, la decodificación, la selección de
+operandos y el cálculo de la dirección efectiva deben
+completarse antes del flanco de bajada del reloj, momento en
+el que la memoria de datos captura dicha dirección. Aunque
+esta solución permite completar la carga dentro de un único
+ciclo de reloj mediante memorias síncronas, también reduce
+a medio período nominal el intervalo disponible para realizar
+las operaciones del primer tramo.
+
+Por ejemplo, en la configuración de CoreMark correspondiente
+a la semilla de ajuste tres, con una frecuencia nominal de
+\SI{46}{\mega\hertz}, el intervalo entre los flancos de emisión
+y captura fue de \SI{10.869}{\nano\second}. Bajo el modelo de
+temporización lento a \SI{85}{\celsius}, la ruta presentó una
+holgura de establecimiento de \SI{0.594}{\nano\second}, por lo
+que satisfizo la restricción temporal con un margen positivo.
+
+En la microarquitectura segmentada se observó una mayor
+variabilidad en los elementos de origen de las rutas. Como
+se muestra en la \cref{tab:rutas_campana_definitiva}, el
+\SI{56}{\percent} de las configuraciones presentó rutas
+originadas en la memoria de datos, el \SI{40}{\percent}
+en el registro MEM/WB y el \SI{4}{\percent} restante en
+el registro EX/MEM. Sin embargo, todas las rutas finalizaron
+en el registro EX/MEM, lo que permite identificar la frontera
+entre las etapas de ejecución y acceso a memoria como un punto
+recurrente de restricción temporal en esta implementación.
+
+A diferencia del monociclo, las transferencias identificadas
+en la microarquitectura segmentada disponen de un período
+completo de reloj. No obstante, la etapa de ejecución debe
+realizar tanto las operaciones aritméticas y lógicas como
+la selección de los operandos que pueden proceder de distintas
+etapas del procesador. La incorporación de los mecanismos de
+derivación de datos introduce rutas adicionales de propagación,
+cuyos retardos dependen de la lógica implementada y de la
+distribución física de sus interconexiones.
+
+Este comportamiento se observa en la configuración de
+CoreMark correspondiente a la semilla de ajuste tres,
+validada a una frecuencia nominal de \SI{59}{\mega\hertz}.
+En este caso, la ruta de menor holgura se originó en un bit
+del registro que conserva la instrucción en la frontera
+EX/MEM, atravesó la lógica de selección de los operandos
+derivados y el multiplicador, y finalizó en el registro
+que almacena el resultado en esa misma frontera. Bajo el
+modelo de temporización lento a \SI{85}{\celsius}, esta ruta
+presentó una holgura de establecimiento de
+\SI{0.315}{\nano\second}.
+
+La comparación de las rutas identificadas permite comprender
+cómo las decisiones de organización del camino de datos
+condicionan la frecuencia de operación. En el monociclo,
+la principal restricción observada está asociada con la
+necesidad de calcular la dirección efectiva de memoria
+dentro de medio período de reloj. En la microarquitectura
+segmentada, las rutas de menor holgura disponen de un
+período completo, pero están condicionadas por los retardos
+de la lógica de ejecución, la derivación de datos y las
+interconexiones entre los componentes.
+
+Por tanto, el límite de frecuencia no depende únicamente
+del retardo de propagación de una ruta, sino también del
+intervalo disponible para completar la transferencia.
+Esta diferencia ayuda a explicar la mayor frecuencia de
+operación alcanzada por la microarquitectura segmentada
+en las configuraciones evaluadas.
+
+Estos resultados corresponden a las implementaciones
+realizadas sobre la FPGA Intel Cyclone V y se circunscriben
+a las comprobaciones de establecimiento dentro del dominio
+de reloj del procesador. La aceptación de cada configuración
+también requirió el cumplimiento de las demás restricciones
+temporales y funcionales establecidas en la
+\cref{subsec:busqueda_frecuencia}.
+
+
 \subsection{Alcance de los resultados}
 
-Los resultados de desempeño se calcularon a partir de los conteos
-obtenidos durante la ejecución de los programas y las frecuencias
-nominales de las configuraciones validadas. Por tanto, los tiempos
-de ejecución y las tasas de procesamiento corresponden a las
-condiciones de operación establecidas mediante el protocolo
-experimental y no a mediciones instrumentales directas del tiempo
-o de la frecuencia.
+Las métricas de desempeño presentadas en este capítulo se
+obtuvieron a partir de los conteos de ciclos e instrucciones
+retiradas durante la ejecución de los programas sobre la
+tarjeta DE1-SoC. Los tiempos de ejecución y las tasas de
+procesamiento se calcularon utilizando las frecuencias
+nominales de las configuraciones validadas. En consecuencia,
+estas métricas representan el desempeño calculado bajo las
+condiciones de operación establecidas en el protocolo
+experimental, y no mediciones instrumentales directas del
+tiempo de ejecución o de la frecuencia del reloj.
 
-Los intervalos de frecuencia obtenidos se encuentran condicionados
-por las características de la tarjeta DE1-SoC, las configuraciones
-de reloj consideradas durante la búsqueda y el flujo de implementación
-utilizado, conforme a las limitaciones descritas en la
+Las frecuencias alcanzadas y la utilización de recursos
+físicos están condicionadas por las características de la
+FPGA Intel Cyclone V, las configuraciones de reloj evaluadas
+y el flujo de implementación utilizado. Por esta razón,
+los resultados permiten comparar las dos microarquitecturas
+sobre una plataforma común, pero no establecer directamente
+los valores que podrían alcanzarse en otros dispositivos
+o tecnologías de fabricación.
+
+La repetición de la ejecución de cada configuración permitió
+comprobar la concordancia de los conteos y del estado de
+salida del programa entre ambos arranques. Por su parte,
+la dispersión presentada en los resultados caracteriza las
+diferencias entre las implementaciones físicas obtenidas
+mediante las cinco semillas de ajuste. Esta dispersión no
+representa, por tanto, variaciones del desempeño entre
+ejecuciones de una misma implementación.
+
+En CoreMark, los conteos de ciclos e instrucciones retiradas
+permitieron cuantificar la diferencia global en el número
+de ciclos requeridos por ambas microarquitecturas. Sin
+embargo, dado que los contadores registran valores acumulados,
+no es posible determinar qué proporción de esta diferencia
+corresponde a los riesgos de datos, las redirecciones del
+flujo de control o las operaciones de varios ciclos. Para
+realizar esta descomposición sería necesario incorporar
+contadores específicos de eventos o mecanismos de registro
+de trazas que permitan identificar dichas situaciones
+durante la ejecución.
+
+Asimismo, la adaptación de CoreMark utilizada en la
+investigación no incorpora un mecanismo funcional de
+medición directa del tiempo, puesto que su temporizador
+devuelve un valor igual a cero. Por esta razón, las tasas
+de iteraciones por segundo se calcularon a partir de los
+conteos registrados y de la frecuencia nominal de operación.
+Estos resultados permiten comparar el desempeño de ambas
+microarquitecturas utilizando el mismo ejecutable, pero no
+constituyen puntuaciones oficiales de CoreMark, conforme
+a lo establecido en la \cref{sec:benchmarks_programas}.
+
+En cuanto al módulo de visualización, las comprobaciones
+realizadas permitieron evaluar su funcionamiento como
+instrumento de inspección del procesador y de recuperación
+de los resultados experimentales. Aunque su diseño está
+orientado al apoyo docente en el estudio de la arquitectura
+de computadores, la investigación no comprende una
+evaluación de su incidencia sobre el aprendizaje de los
+estudiantes.
+
+Finalmente, no se realizaron mediciones del consumo
+energético de las implementaciones, por lo que no es
+posible establecer conclusiones sobre su eficiencia
+energética. El alcance de la comparación se limita al
+comportamiento microarquitectural, las características
+temporales, la utilización de recursos físicos y las
+métricas de desempeño definidas en el protocolo experimental,
+de acuerdo con las limitaciones establecidas en la
 \cref{sec:alcance_limitaciones}.
-
-Las dos ejecuciones realizadas para cada configuración permitieron
-comprobar la repetibilidad de los conteos y del estado de salida
-del programa. Por su parte, la dispersión reportada en los
-resultados corresponde a las diferencias entre las implementaciones
-obtenidas mediante las cinco semillas de ubicación y enrutamiento,
-y no a variaciones entre ejecuciones de una misma configuración.
-
-En el caso de CoreMark, los conteos globales de ciclos e
-instrucciones retiradas permitieron cuantificar el costo adicional
-de la segmentación. Sin embargo, estos conteos no permiten
-determinar de manera individual cuánto contribuye cada tipo de
-riesgo, operación de varios ciclos o redirección del flujo de
-control al tiempo total de ejecución.
-
-Para realizar dicho análisis sería necesario incorporar
-instrumentación adicional mediante contadores específicos de
-eventos o registros de trazas que permitan identificar estas
-situaciones durante la ejecución del programa.
-
-Asimismo, las métricas de desempeño de CoreMark se calcularon
-a partir de los contadores internos del procesador y de su
-frecuencia nominal, debido a que el temporizador de la
-adaptación utilizada devuelve un valor igual a cero. En
-consecuencia, los resultados caracterizan el desempeño del
-ejecutable empleado en la investigación y no constituyen una
-puntuación estandarizada de CoreMark, conforme a lo descrito
-en la \cref{sec:benchmarks_programas}.
-
-El módulo de visualización permitió consultar los estados
-internos del procesador y recuperar los conteos al finalizar
-la ejecución de los programas, como se describe en la
-\cref{subsec:visualizacion}. No obstante, la investigación
-no comprende una evaluación del efecto de esta herramienta
-sobre el aprendizaje de los estudiantes.
-
-Finalmente, no se realizaron mediciones del consumo energético
-de las implementaciones. Por tanto, las conclusiones de la
-comparación se limitan al comportamiento microarquitectural,
-las características temporales, la utilización de recursos
-físicos y las métricas de desempeño consideradas en el
-protocolo experimental.

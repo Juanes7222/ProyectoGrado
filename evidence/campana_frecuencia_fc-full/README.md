@@ -31,3 +31,21 @@ en la raíz de la tesis. El segundo comando comprueba las huellas y usa la
 exportación del repositorio vecino por defecto. Acepta también la ruta de otra
 copia del paquete. La compilación habitual del manuscrito incluye las gráficas
 mediante `\input` y las filas de las tablas mediante `\inputtablerows`.
+
+## Auditorías utilizadas en el manuscrito
+
+- [Comparación de fuentes](auditoria_fuentes.csv). Cada fila corresponde
+  a una combinación de programa, microarquitectura y semilla. Se comparan
+  las huellas de los archivos RTL y de síntesis de la microarquitectura
+  activa y de sus módulos compartidos. La comparación usa `meta.json`
+  de la campaña preliminar y `frozen_inputs.json` de `fc-full`. Los
+  archivos de programa y las entradas generadas se registran por separado
+  en los manifiestos de la campaña. Las rutas del manifiesto preliminar
+  son relativas a `results/` y las del definitivo, a `fc-full/`.
+- [Rutas de establecimiento](auditoria_temporal.csv). Para cada uno de los
+  50 candidatos seleccionados se conservó la primera ruta de cada uno de
+  los informes de establecimiento del reloj del procesador para las cuatro
+  esquinas (`slow_85C`, `slow_0C`, `fast_85C`, `fast_0C`). El CSV registra
+  la de menor holgura entre las cuatro, sus extremos, la separación nominal
+  entre flancos y la huella del informe. Las rutas son relativas a `fc-full/`.
+  La selección de candidatos puede consultarse en `academic/data/candidates.csv`.

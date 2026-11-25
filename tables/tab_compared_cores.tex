@@ -1,41 +1,33 @@
 \begin{table}[H]
 \centering
-\caption{Estudios revisados, clasificados por ISA, organización
-microarquitectural, plataforma y métricas reportadas. La última columna indica si
-el trabajo compara una variante monociclo y una segmentada del mismo núcleo.}
+\caption{Alcance y comparabilidad de los antecedentes seleccionados.}
 \label{tab:nucleos_comparados}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{1.8cm}p{2.2cm}p{2.2cm}p{2.3cm}p{2.6cm}p{1.8cm}@{}}
+\begin{tabular}{@{}p{0.15\textwidth}p{0.19\textwidth}p{0.18\textwidth}p{0.21\textwidth}p{0.21\textwidth}@{}}
 \toprule
-\textbf{Trabajo} & \textbf{ISA} & \textbf{Organización} &
-\textbf{Plataforma} & \textbf{Métricas reportadas} &
-\textbf{¿Mismo núcleo, ambas?} \\
+\textbf{Trabajo} & \textbf{ISA y diseño} & \textbf{Plataforma} &
+\textbf{Cargas y métricas} & \textbf{Límite de comparación} \\
 \midrule
-\textcite{Li2024NRP} & RV32I & Segmentada, 5 etapas &
-Xilinx Artix-7 (Arty A7-35T) & CoreMark/MHz, mejora relativa &
-No \\
+\textcite{Li2024NRP} & RV32I, cinco etapas &
+Artix-7 (Arty A7-35T) & CoreMark por MHz &
+Compara optimizaciones de un núcleo segmentado. \\
 \addlinespace
-\textcite{Wei2024NEORV32} & RV32I y\newline RV32IMC\newline +Zfinx &
-Segmentada (NEORV32) &
-FPGA Intel, Quartus Prime & CoreMark, LUT, registros &
-No (configuraciones de ISA) \\
+\textcite{Wei2024NEORV32} & Configuraciones RV32I y RV32IMC con \texttt{Zfinx} &
+FPGA Intel, Quartus Prime & CoreMark y utilización de recursos &
+Varían extensiones y opciones de aceleración. \\
 \addlinespace
-\textcite{Heinz2019Catalog} & RV32I / RV32IM & Mixta (catálogo) &
-Xilinx Virtex-7, Virtex UltraScale+, Zynq UltraScale+, Zynq-7000 &
-CoreMark/MHz, área & No (núcleos distintos) \\
+\textcite{Heinz2019Catalog} & Núcleos de distinta organización y extensiones &
+Familias Xilinx Virtex y Zynq & Dhrystone, CoreMark, Embench y ocupación &
+Compara núcleos distintos en una infraestructura común. \\
 \addlinespace
-\textcite{Islam2020RVCoreP32IM} & RV32I, RV32IM & Segmentada, 5 etapas &
-Xilinx Artix-7 & Dhrystone, CoreMark, Embench, LUT, DSP &
-No (RV32I frente a RV32IM) \\
+\textcite{Islam2020RVCoreP32IM} & RV32I y RV32IM, cinco etapas &
+Xilinx Artix-7 (Nexys A7) & Dhrystone, CoreMark, Embench y recursos &
+Varían la extensión M y su implementación. \\
 \addlinespace
-\textcite{Najjar2018Pipeline} & RISC de 32 bits & Segmentada, 5 etapas &
-No especificada (simulación RTL) & Ciclos de espera, CPI, recursos &
-No \\
-\addlinespace
-Este trabajo & RV32IM & Monociclo y segmentada, 5 etapas &
-Intel Cyclone~V (DE1-SoC) & F\textsubscript{max}, CPI, IPC, MIPS,
-ALM, FF, DSP, M10K & Sí \\
+Presente trabajo & RV32IM, monociclo y cinco etapas &
+Cyclone V (DE1-SoC) & Sintéticos y CoreMark. Ciclos, frecuencia y recursos &
+Mismo conjunto de instrucciones y condiciones comunes de evaluación. \\
 \bottomrule
 \end{tabular}
 \end{table}

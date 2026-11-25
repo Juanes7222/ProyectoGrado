@@ -18,10 +18,9 @@ microarquitecturas, realizando únicamente las adaptaciones
 necesarias para acceder a las señales y estructuras de memoria
 propias de cada diseño.
 
-Los programas utilizados durante la verificación se compilaron
-mediante \texttt{riscv-none-elf-gcc}
-\parencite{xpackRISCVGCC1420}, generando archivos ejecutables en
-formato ELF (\textit{Executable and Linkable Format}). Para cargar
+El compilador \texttt{riscv-none-elf-gcc}
+\parencite{xpackRISCVGCC1420} generó los ejecutables de las pruebas
+en formato ELF (\textit{Executable and Linkable Format}). Para cargar
 estos programas en el procesador, se extrajeron de cada ejecutable
 las secciones destinadas a las memorias de instrucciones y datos,
 a partir de las cuales se generaron dos imágenes de memoria

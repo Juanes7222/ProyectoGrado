@@ -54,14 +54,6 @@ en las variantes de CoreMark de una y diez iteraciones simuladas
 hasta su finalización, como se describe en la
 \cref{sec:modelo_referencia}.
 
-Las implementaciones utilizadas durante la búsqueda de frecuencias
-se obtuvieron a partir de una revisión del diseño que permite
-parametrizar la configuración del reloj mediante los módulos
-superiores y los archivos de compilación. Como consecuencia de
-estas modificaciones, las huellas digitales de los archivos fuente
-difieren de las correspondientes a la revisión utilizada en la
-regresión funcional mediante simulación.
-
 Para mantener la trazabilidad entre ambas etapas de verificación,
 los manifiestos de la campaña relacionan cada arranque con el
 ejecutable utilizado, el archivo de configuración de la FPGA y
@@ -86,3 +78,22 @@ Cada configuración aceptada aportó una observación al análisis
 comparativo. Los dos arranques realizados por configuración
 permitieron comprobar la repetibilidad de los resultados funcionales,
 sin constituir réplicas independientes del proceso de implementación.
+
+\subsection{Comprobación de la consola de visualización}
+\label{subsec:verificacion_consola}
+
+Las pruebas de integración descritas en la
+\cref{sec:organizacion_tests} comprobaron en simulación la retención
+del procesador y la reanudación del avance. En la segmentada se
+comprobó también la aplicación de una redirección pendiente al
+reanudar la ejecución. Los bancos de pruebas del subsistema de
+video comprueban la duración del cuadro, el direccionamiento de la
+memoria de video y la coherencia de los campos que se escriben a
+partir de una misma captura. Estas comprobaciones corresponden
+al mecanismo de la \cref{subsec:visualizacion}.
+
+En placa, la consola se utilizó para leer el estado de finalización
+y los contadores conservados en los arranques de la campaña. Estas
+lecturas acreditan su uso como interfaz de observación al finalizar
+un programa. La inspección ciclo a ciclo de los riesgos se documenta
+como guía de demostración, cuya evidencia física queda pendiente.
