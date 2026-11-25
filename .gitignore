@@ -17,7 +17,8 @@
 *.lol
 *.xml
 # Build artifacts and temporary files (do not commit)
-out_dir/
+out_dir/*
+!out_dir/main.pdf
 preview*/
 prueba_ajuste*
 *.SAVE-ERROR
@@ -25,7 +26,7 @@ pdf.txt
 # Keep diagram PDFs/sources tracked; ignore compiled LaTeX outputs inside figures
 figures/diagrams/out_dir/
 figures/diagrams/modules/*/out_dir/
-!*.pdf
+figures/out_dir/
 
 # Archivos de Quartus
 quartus/db/
