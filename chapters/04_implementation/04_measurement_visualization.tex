@@ -18,7 +18,7 @@ de los programas en la FPGA, se incorporaron dos contadores de
 \SI{64}{\bit} en cada microarquitectura. El primero registra el número de
 ciclos de reloj transcurridos dentro de la ventana de medición, mientras que
 el segundo contabiliza las instrucciones retiradas. A partir de estos
-valores se calculan los ciclos por instrucción (CPI) y la tasa de
+valores se calculan los \ac{cpi} y la tasa de
 procesamiento, de acuerdo con el procedimiento establecido en la
 \cref{subsec:medicion_cpi}.
 
@@ -53,9 +53,9 @@ ciclos consecutivos.
 El retiro de una instrucción no depende de que esta produzca una escritura
 en el banco de registros. Por ejemplo, los saltos y las instrucciones de
 almacenamiento también se contabilizan cuando completan válidamente su
-recorrido. Lo mismo ocurre con una instrucción nula (NOP, por sus siglas en
-inglés) que forma parte del programa. En cambio, las burbujas introducidas
-para resolver los riesgos y las instrucciones invalidadas no se incluyen
+recorrido. Lo mismo ocurre con una \ac{nop} que forma parte del
+programa. En cambio, las burbujas introducidas para resolver los riesgos y
+las instrucciones invalidadas no se incluyen
 en el conteo. El indicador de validez permite distinguir estas situaciones,
 incluso cuando una posición invalidada contiene la misma codificación
 binaria que una instrucción NOP legítima.

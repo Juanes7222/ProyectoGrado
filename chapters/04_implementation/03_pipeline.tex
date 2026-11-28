@@ -323,7 +323,7 @@ cuando el resultado ya se encuentra disponible en otra etapa del procesador.
 Para reducir estas esperas se utiliza la derivación de datos, un mecanismo
 que permite transferir directamente el resultado de una instrucción
 productora hacia aquella que lo necesita. Su propósito es resolver los
-riesgos de lectura después de escritura (RAW, por sus siglas en inglés)
+riesgos de \ac{raw}
 cuando el dato puede obtenerse de una etapa posterior. La
 \cref{fig:bloque_derivacion} presenta la unidad encargada de seleccionar los
 caminos de derivación hacia EX.
@@ -639,9 +639,9 @@ instrucción debe descartarse.
 \paragraph{Manejo de excepciones y registros de control y estado.}
 
 La información asociada a una excepción síncrona acompaña a la instrucción
-que la provocó hasta WB. Cuando se atiende la excepción, los registros de
-control y estado (CSR, por sus siglas en inglés) almacenan la dirección
-de la instrucción en \texttt{mepc}, la causa de la excepción en
+que la provocó hasta WB. Cuando se atiende la excepción, los \acp{csr}
+almacenan la dirección de la instrucción en \texttt{mepc}, la causa de la
+excepción en
 \texttt{mcause} y el valor asociado en \texttt{mtval}. La dirección del
 manejador se obtiene a partir de \texttt{mtvec}, mientras que
 \texttt{mepc} proporciona la dirección utilizada por \texttt{MRET} para

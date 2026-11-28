@@ -1,7 +1,7 @@
 \chapter{Introducción}
 \label{chap:introduccion}
 
-La literatura recoge diversas implementaciones de procesadores RISC-V RV32I y RV32IM en matrices de puertas programables en campo (FPGA), tanto monociclo como segmentadas en cinco etapas. Estos trabajos reportan frecuencia máxima, ciclos por instrucción (CPI) y desempeño para distintos programas. Sin embargo, muchos evalúan una sola microarquitectura o utilizan plataformas y metodologías diferentes, lo que dificulta comparar ambas alternativas. Se requiere, por tanto, evidencia que permita contrastar dos organizaciones de un mismo procesador RV32IM sobre una FPGA y bajo condiciones de evaluación equivalentes.
+La literatura recoge diversas implementaciones de procesadores RISC-V RV32I y RV32IM en matrices de puertas programables en campo (FPGA), tanto monociclo como segmentadas en cinco etapas. Estos trabajos reportan frecuencia máxima, \ac{cpi} y desempeño para distintos programas. Sin embargo, muchos evalúan una sola microarquitectura o utilizan plataformas y metodologías diferentes, lo que dificulta comparar ambas alternativas. Se requiere, por tanto, evidencia que permita contrastar dos organizaciones de un mismo procesador RV32IM sobre una FPGA y bajo condiciones de evaluación equivalentes.
 
 Este proyecto aborda esa necesidad mediante dos organizaciones de un procesador RISC-V RV32IM descritas en SystemVerilog \parencite{IEEE2017SystemVerilog}, una monociclo y otra segmentada. En esta última, las instrucciones se distribuyen entre búsqueda (IF), decodificación (ID), ejecución (EX), acceso a memoria (MEM) y escritura de resultados (WB), con mecanismos para resolver dependencias y cambios de flujo. Ambas se implementaron sobre la tarjeta DE1-SoC, equipada con una FPGA Intel Cyclone V \parencite{terasicDE1SoC}, y se verificaron con programas de \texttt{riscv-tests} \parencite{RISCVFoundation2019}, bancos de pruebas en cocotb \parencite{cocotbDocs} y un modelo de referencia funcional. La comparación considera la frecuencia máxima, el CPI efectivo, la tasa de procesamiento y el uso de recursos de la FPGA.
 
@@ -71,7 +71,7 @@ Determinar en qué medida la microarquitectura RISC-V RV32IM segmentada en cinco
 
 \item Desarrollar un módulo de visualización de los estados internos del pipeline sobre la DE1-SoC como contribución al uso docente en el curso de arquitectura de computadores.
 
-\item Comparar experimentalmente ambas microarquitecturas midiendo frecuencia máxima, ciclos por instrucción (CPI) efectivo, desempeño (throughput) y utilización de recursos sobre la DE1-SoC.
+\item Comparar experimentalmente ambas microarquitecturas midiendo frecuencia máxima, \ac{cpi} efectivo, desempeño (throughput) y utilización de recursos sobre la DE1-SoC.
 
 \end{enumerate}
 

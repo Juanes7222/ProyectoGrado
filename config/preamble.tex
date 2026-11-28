@@ -203,6 +203,10 @@
     pdfkeywords={RISC-V, RV32IM, FPGA, pipeline, SystemVerilog, Cyclone V}
 ]{hyperref}
 
+% Siglas gestionadas con acro. Se carga después de hyperref para que los
+% marcadores y los enlaces del glosario se construyan correctamente.
+\usepackage{acro}
+
 \usepackage[
     spanish,
     capitalise,
@@ -234,3 +238,7 @@
 \newcommand{\thecity}{Pereira, Colombia}
 \newcommand{\theyear}{2026}
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+% Declaración centralizada de siglas. Cada capítulo reinicia el estado de
+% primera aparición mediante \acresetall en main.tex.
+\input{config/acronyms}
